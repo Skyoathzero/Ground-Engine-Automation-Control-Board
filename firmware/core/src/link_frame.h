@@ -1,0 +1,73 @@
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+namespace peerlink {
+
+constexpr uint16_t kMagic = 0xE617;
+constexpr uint8_t kVersion = 1;
+constexpr size_t kControlFrameSize = 25;
+constexpr size_t kTelemetryFrameSize = 37;
+constexpr size_t kMaxFrameSize = 40;
+
+enum class FrameType : uint8_t { Heartbeat = 1, Command = 2, Telemetry = 3 };
+
+enum TelemetryFlag : uint8_t {
+  FlagIgnition = 1 << 0,
+  FlagLatch = 1 << 1,
+  FlagLocked = 1 << 2,
+  FlagLinkAlive = 1 << 3,
+  FlagThrottleOpen = 1 << 4,
+  FlagButton = 1 << 5,
+};
+
+enum FeatureBit : uint8_t {
+  FeatureIgnition = 1 << 0,
+  FeatureStarter = 1 << 1,
+  FeatureServo = 1 << 2,
+  FeatureRpm = 1 << 3,
+  FeatureButton = 1 << 4,
+  FeatureKnob = 1 << 5,
+  FeatureLed = 1 << 6,
+  FeatureLink = 1 << 7,
+};
+
+struct ControlFrame {
+  FrameType type = FrameType::Heartbeat;
+  uint32_t control_boot = 0;
+  uint32_t edge_boot = 0;
+  uint32_t echo_ms = 0;
+  uint32_t command_id = 0;
+  uint8_t kind = 0;
+  uint16_t value = 0;
+};
+
+struct TelemetryFrame {
+  uint32_t edge_boot = 0;
+  uint32_t tick_ms = 0;
+  uint32_t control_boot = 0;
+  uint32_t last_command_id = 0;
+  uint8_t last_verdict = 0;
+  uint32_t rpm = 0;
+  uint16_t throttle_us = 0;
+  uint8_t flags = 0;
+  uint8_t starter = 0;
+  uint8_t attempts = 0;
+  uint8_t ignition_owner = 0;
+  uint8_t band = 0;
+  uint8_t features = 0;
+  uint16_t rest_left_ds = 0;
+};
+
+uint16_t crc16(const uint8_t* bytes, size_t length);
+
+size_t encode(const ControlFrame& frame, uint8_t* out);
+
+size_t encode(const TelemetryFrame& frame, uint8_t* out);
+
+bool decode(const uint8_t* bytes, size_t length, ControlFrame& frame);
+
+bool decode(const uint8_t* bytes, size_t length, TelemetryFrame& frame);
+
+}
