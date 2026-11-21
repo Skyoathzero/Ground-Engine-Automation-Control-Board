@@ -12,6 +12,7 @@
 
 namespace pins {
 constexpr uint8_t kKnob = 1;
+constexpr uint8_t kArmSwitch = 2;
 constexpr uint8_t kRpmPlug = 4;
 constexpr uint8_t kRpmSensor = 5;
 constexpr uint8_t kTestPulse = 6;
@@ -26,6 +27,7 @@ namespace timing {
 constexpr uint32_t kTelemetryEveryMs = 100;
 constexpr uint32_t kFreshMs = 500;
 constexpr uint32_t kButtonDebounceMs = 20;
+constexpr uint32_t kArmDebounceMs = 50;
 constexpr uint32_t kKnobEveryMs = 20;
 constexpr uint32_t kLedOnMs = 30;
 constexpr uint32_t kRpmLogEveryMs = 500;
@@ -87,6 +89,10 @@ uint32_t pulse_led_off_at_ms = 0;
 bool button_pressed = false;
 bool button_raw_last = false;
 uint32_t button_changed_ms = 0;
+bool relay_check_passed = false;
+bool arm_switch_on = false;
+bool arm_raw_last = false;
+uint32_t arm_changed_ms = 0;
 uint16_t knob_width_us = 0;
 uint32_t knob_sampled_ms = 0;
 uint32_t telemetry_sent_ms = 0;
@@ -408,6 +414,39 @@ void disable_feature(Feature feature) {
   feature_enabled[static_cast<size_t>(feature)] = false;
 }
 
+constexpr Feature kArmedFeatures[] = {Feature::Ignition, Feature::Starter, Feature::Servo};
+
+void apply_arm_switch() {
+  if (arm_switch_on && !relay_check_passed) {
+    Serial.println("[arm] switch is on but ignored: pass the relay check, then type: relay ok");
+    return;
+  }
+  if (arm_switch_on) {
+    for (Feature feature : kArmedFeatures) {
+      if (!enabled(feature)) enable_feature(feature);
+    }
+    Serial.println("[arm] armed: ign, starter and servo enabled");
+    return;
+  }
+  for (Feature feature : kArmedFeatures) {
+    if (enabled(feature)) disable_feature(feature);
+  }
+  Serial.println("[arm] disarmed: ign, starter and servo released");
+}
+
+void sample_arm_switch() {
+  const uint32_t now_ms = millis();
+  const bool raw = digitalRead(pins::kArmSwitch) == LOW;
+  if (raw != arm_raw_last) {
+    arm_raw_last = raw;
+    arm_changed_ms = now_ms;
+  }
+  if ((now_ms - arm_changed_ms) < timing::kArmDebounceMs) return;
+  if (raw == arm_switch_on) return;
+  arm_switch_on = raw;
+  apply_arm_switch();
+}
+
 void print_mac(const uint8_t* mac) {
   Serial.printf("%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 }
@@ -471,7 +510,9 @@ void print_status() {
                 static_cast<unsigned long>(frames_delivered),
                 static_cast<unsigned long>(frames_unanswered),
                 static_cast<unsigned long>(telemetry_failed));
-  Serial.printf("[relay] active_level=%s\n", relay_active_level == LOW ? "low" : "high");
+  Serial.printf("[relay] active_level=%s check_passed=%d\n",
+                relay_active_level == LOW ? "low" : "high", relay_check_passed);
+  Serial.printf("[arm] switch=%s pin=%u\n", arm_switch_on ? "on" : "off", pins::kArmSwitch);
 }
 
 void print_help() {
@@ -482,7 +523,7 @@ void print_help() {
   Serial.println("limit idle|max <width_us> | limit caught|soft|hard <rpm>");
   Serial.println("pulse <hz>   (0 stops the test pulse)");
   Serial.println("rpm source plug|sensor");
-  Serial.println("relay level low|high");
+  Serial.println("relay level low|high | relay ok   (relay ok lets the arm switch on GPIO2 enable ign, starter, servo)");
   Serial.println("link peer <aa:bb:cc:dd:ee:ff> | link peer none | link mac");
   Serial.println("log <safety|link|rpm|knob> on|off");
 }
@@ -540,6 +581,7 @@ void load_settings() {
   limits.soft_overspeed_rpm = settings_store.getUInt("soft", limits.soft_overspeed_rpm);
   limits.hard_overspeed_rpm = settings_store.getUInt("hard", limits.hard_overspeed_rpm);
   relay_active_level = settings_store.getBool("relay_high", false) ? HIGH : LOW;
+  relay_check_passed = settings_store.getBool("relay_ok", false);
   rpm_from_sensor = settings_store.getBool("rpm_sensor", false);
   peer_known = settings_store.getBytes("peer", peer_mac, sizeof(peer_mac)) == sizeof(peer_mac);
 }
@@ -734,10 +776,23 @@ void handle_line(char* line) {
     }
     if (strcmp(third, "low") == 0 || strcmp(third, "high") == 0) {
       relay_active_level = strcmp(third, "high") == 0 ? HIGH : LOW;
+      relay_check_passed = false;
       settings_store.putBool("relay_high", relay_active_level == HIGH);
-      Serial.printf("relay level: active %s\n", third);
+      settings_store.putBool("relay_ok", false);
+      Serial.printf("relay level: active %s, relay check must be passed again\n", third);
       return;
     }
+  }
+
+  if (strcmp(first, "relay") == 0 && second != nullptr && strcmp(second, "ok") == 0) {
+    if (!enabled(Feature::Ignition) || !enabled(Feature::Starter)) {
+      Serial.println("relay ok: enable ign and starter and run the relay check first");
+      return;
+    }
+    relay_check_passed = true;
+    settings_store.putBool("relay_ok", true);
+    Serial.println("relay ok: saved, the arm switch now enables ign, starter and servo");
+    return;
   }
 
   if (strcmp(first, "link") == 0) return handle_link(second, third);
@@ -924,6 +979,7 @@ void setup() {
 #if ARDUINO_USB_MODE && ARDUINO_USB_CDC_ON_BOOT
   Serial.setTxTimeoutMs(0);
 #endif
+  pinMode(pins::kArmSwitch, INPUT_PULLUP);
   settings_store.begin("edge", false);
   load_settings();
   uint32_t boot = esp_random();
@@ -940,6 +996,7 @@ void setup() {
 void loop() {
   read_console();
   drain_radio();
+  sample_arm_switch();
   sample_button();
   sample_knob();
   run_safety(engine::Command{});
