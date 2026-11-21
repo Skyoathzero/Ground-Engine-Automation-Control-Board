@@ -475,7 +475,7 @@ void print_status() {
 }
 
 void print_help() {
-  Serial.println("status | help | save   (save keeps rpm, button, knob, led, link and pulse for power-up)");
+  Serial.println("status | help | save   (save keeps rpm, button, knob, led and link for power-up)");
   Serial.println("enable <ign|starter|servo|rpm|button|knob|led|link> | disable <same>");
   Serial.println("ign on|off | starter on|off | start | stop");
   Serial.println("throttle <width_us> | throttle idle");
@@ -560,7 +560,6 @@ constexpr uint8_t kRestorableFeatures =
 void save_boot_profile() {
   const uint8_t bits = static_cast<uint8_t>(feature_bits() & kRestorableFeatures);
   settings_store.putUChar("boot_features", bits);
-  settings_store.putUInt("boot_pulse_hz", test_pulse_hz);
   Serial.print("save: at power-up this board will enable ");
   bool any = false;
   for (size_t index = 0; index < kFeatureCount; ++index) {
@@ -570,8 +569,7 @@ void save_boot_profile() {
     any = true;
   }
   if (!any) Serial.print("nothing");
-  Serial.printf(" and set the test pulse to %lu per second; ign, starter and servo never start enabled\n",
-                static_cast<unsigned long>(test_pulse_hz));
+  Serial.println("; ign, starter, servo and the test pulse never start enabled");
 }
 
 void restore_boot_profile() {
@@ -580,8 +578,7 @@ void restore_boot_profile() {
   for (size_t index = 0; index < kFeatureCount; ++index) {
     if ((bits & (1u << index)) != 0) enable_feature(static_cast<Feature>(index));
   }
-  const uint32_t hz = settings_store.getUInt("boot_pulse_hz", 0);
-  if (hz > 0 && hz <= 1000) start_test_pulse(hz);
+  settings_store.remove("boot_pulse_hz");
 }
 
 void handle_limit(const char* which, const char* amount) {
