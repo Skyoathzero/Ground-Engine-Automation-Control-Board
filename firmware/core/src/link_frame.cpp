@@ -99,6 +99,8 @@ size_t encode(const TelemetryFrame& frame, uint8_t* out) {
   writer.u8(frame.band);
   writer.u8(frame.features);
   writer.u16(frame.rest_left_ds);
+  writer.u8(frame.temp_state);
+  writer.u16(frame.temp_quarter_c);
   writer.u16(crc16(out, writer.at));
   return writer.at;
 }
@@ -143,6 +145,8 @@ bool decode(const uint8_t* bytes, size_t length, TelemetryFrame& frame) {
   frame.band = reader.u8();
   frame.features = reader.u8();
   frame.rest_left_ds = reader.u16();
+  frame.temp_state = reader.u8();
+  frame.temp_quarter_c = reader.u16();
   return true;
 }
 

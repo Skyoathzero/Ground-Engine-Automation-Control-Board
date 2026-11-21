@@ -8,8 +8,10 @@ namespace peerlink {
 constexpr uint16_t kMagic = 0xE617;
 constexpr uint8_t kVersion = 1;
 constexpr size_t kControlFrameSize = 25;
-constexpr size_t kTelemetryFrameSize = 37;
+constexpr size_t kTelemetryFrameSize = 40;
 constexpr size_t kMaxFrameSize = 40;
+static_assert(kControlFrameSize <= kMaxFrameSize, "");
+static_assert(kTelemetryFrameSize <= kMaxFrameSize, "");
 
 enum class FrameType : uint8_t { Heartbeat = 1, Command = 2, Telemetry = 3 };
 
@@ -60,6 +62,8 @@ struct TelemetryFrame {
   uint8_t band = 0;
   uint8_t features = 0;
   uint16_t rest_left_ds = 0;
+  uint8_t temp_state = 0;
+  uint16_t temp_quarter_c = 0;
 };
 
 uint16_t crc16(const uint8_t* bytes, size_t length);
