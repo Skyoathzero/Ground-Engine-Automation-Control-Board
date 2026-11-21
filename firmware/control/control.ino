@@ -9,7 +9,12 @@
 #include "link_control.h"
 #include "link_frame.h"
 
+namespace pins {
+constexpr uint8_t kCommandButton = 0;
+}
+
 namespace timing {
+constexpr uint32_t kButtonDebounceMs = 30;
 constexpr uint32_t kHeartbeatEveryMs = 100;
 constexpr uint32_t kWatchEveryMs = 1000;
 constexpr uint8_t kRadioChannel = 1;
@@ -46,6 +51,9 @@ uint32_t frames_bad = 0;
 volatile uint32_t frames_delivered = 0;
 volatile uint32_t frames_unanswered = 0;
 uint32_t sends_failed = 0;
+bool button_raw_last = false;
+bool button_pressed = false;
+uint32_t button_changed_ms = 0;
 char console_line[96];
 size_t console_length = 0;
 
@@ -198,6 +206,23 @@ void issue_command(engine::CommandKind kind, uint16_t value = 0) {
   send_frame(frame);
 }
 
+void sample_command_button() {
+  const uint32_t now_ms = millis();
+  const bool raw = digitalRead(pins::kCommandButton) == LOW;
+  if (raw != button_raw_last) {
+    button_raw_last = raw;
+    button_changed_ms = now_ms;
+  }
+  if ((now_ms - button_changed_ms) < timing::kButtonDebounceMs) return;
+  if (raw == button_pressed) return;
+  button_pressed = raw;
+  if (!button_pressed) return;
+  const bool ignition_on =
+      telemetry_seen && (last_telemetry.flags & peerlink::FlagIgnition) != 0;
+  Serial.printf("[button] sending %s\n", ignition_on ? "ign off" : "ign on");
+  issue_command(ignition_on ? engine::CommandKind::IgnitionOff : engine::CommandKind::IgnitionOn);
+}
+
 void print_status() {
   const uint32_t now_ms = millis();
   Serial.printf("[link] alive=%d peer=", peerlink::alive(control_link, now_ms, link_timing));
@@ -229,6 +254,7 @@ void print_help() {
   Serial.println("throttle <width_us> | throttle idle");
   Serial.println("link peer <aa:bb:cc:dd:ee:ff> | link peer none | link mac");
   Serial.println("log frames on|off");
+  Serial.println("BOOT button: sends ign on, or ign off when the edge reports ignition on");
 }
 
 bool parse_number(const char* text, uint32_t& value) {
@@ -408,6 +434,7 @@ void setup() {
 #if ARDUINO_USB_MODE && ARDUINO_USB_CDC_ON_BOOT
   Serial.setTxTimeoutMs(0);
 #endif
+  pinMode(pins::kCommandButton, INPUT_PULLUP);
   settings_store.begin("control", false);
   peer_known = settings_store.getBytes("peer", peer_mac, sizeof(peer_mac)) == sizeof(peer_mac);
   uint32_t boot = esp_random();
@@ -424,5 +451,6 @@ void setup() {
 void loop() {
   read_console();
   drain_radio();
+  sample_command_button();
   service_link();
 }
