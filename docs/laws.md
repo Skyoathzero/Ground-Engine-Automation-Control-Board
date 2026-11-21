@@ -120,6 +120,7 @@ TLC result: 3 of 3 runs pass (397,731 states), 5 of 5 reachability checks pass, 
 - One pulse per revolution is assumed.
 - The relay module is assumed to switch on when its input is low. Every output pin stays an input until its feature is enabled, so a wrong assumption cannot switch anything at boot.
 - The arm switch in series with the starter relay is physical and outside the firmware.
+- The thermocouple chip ties the probe's negative wire to ground. A probe tip bonded to engine metal that shares the supply negative is reported to read 0 or jump; no law detects that, and a wrong but plausible reading is passed on as valid.
 - The operator model assumes the control board's loop runs at least once between any two changes of its inputs, so no press or link drop is shorter than one loop.
 - Throttle commands typed on the control console while the inputs are on are outside the operator laws.
 - The knob's pulse width is sent to the edge unchanged, as a servo pulse width. The edge clamps it to its own idle and maximum limits.

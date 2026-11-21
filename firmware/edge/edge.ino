@@ -399,7 +399,7 @@ bool enable_feature(Feature feature) {
       pinMode(pins::kTempCs, OUTPUT);
       digitalWrite(pins::kTempSck, LOW);
       pinMode(pins::kTempSck, OUTPUT);
-      pinMode(pins::kTempSo, INPUT);
+      pinMode(pins::kTempSo, INPUT_PULLUP);
       break;
     case Feature::Count: return false;
   }

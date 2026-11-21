@@ -132,6 +132,23 @@ SECTIONS = [
          "the edge sees every press, and holds the throttle at idle while the button is down.",
          "the edge shows the button pressed while nobody touches it."),
     ]),
+    ("Temperature", [
+        ("T1", "Temperature sensor (thermocouple) to the edge ESP32", "on the engine · module away from heat", "T1",
+         ["With the beeper, from the probe's metal tip to each of its two wires. Beeps: yes / no [blank]. If it beeps, tell me first: the tip then has to be insulated from engine metal.",
+          "The two probe wires into the module's screw terminal, `+` and `−`. The wire a magnet attracts is `−`.",
+          "Module `VCC` to ESP32 `3V3`, never to 5 V. Module `GND` to ESP32 `GND`.",
+          "Module `SCK` to ESP32 `GPIO12`. Module `CS` to ESP32 `GPIO11`. Module `SO` to ESP32 `GPIO13`.",
+          "Mount the module away from the engine and exhaust: it tolerates 85 °C at most.",
+          "Keep the probe lead away from the spark leads and the CDI.",
+          "Fix the probe tip on the cylinder head. Position: [blank]"],
+         ["Measure module `VCC` to `GND`: [blank] V. It must be about 3.3 V.",
+          "Edge board on the computer. Type `enable temp`, then `status`: the `[temp]` line shows `state=ok` and about room temperature. Reading: [blank] °C.",
+          "`state=open` means a probe wire is loose. `state=none` means the module is not answering: check its five wires.",
+          "Hold the probe tip in your hand and type `status` again: the reading rises. If it falls, swap the two probe wires.",
+          "Type `save`, so the sensor is read after every power-up."],
+         "the reading is near room temperature with a cold engine and rises when the tip is warmed.",
+         "the reading falls when the tip is warmed, stays at 0, or jumps about with the engine running."),
+    ]),
     ("Servo", [
         ("S1", "Throttle servo and its 5 V supply", "edge on the computer · cable unhooked first", "A6",
          ["Unhook the red cable clevis from the servo arm.",
@@ -179,7 +196,7 @@ def main():
     head = head[:head.index("<body>")]
     head = re.sub(r"<title>.*?</title>", "<title>Build guide</title>", head)
     head = head.replace("</style>", EXTRA_CSS + "</style>")
-    lede = "The mechanic wires one card, you test it while the next one is being wired. Order across the components: R1, K1, X1, S1, N1, R2, R3. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer."
+    lede = "The mechanic wires one card, you test it while the next one is being wired. Order across the components: R1, K1, X1, S1, N1, T1, R2, R3. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer."
     credit = '  <p class="credit">Part drawings: servo, step-down, meter, resistor, button, potentiometer, LED, transistor, capacitor, switch and fuse from the Fritzing parts library, CC BY-SA 3.0. The rest drawn for this project.</p>\n'
     for section, cards in SECTIONS:
         parts = [head, "<body>\n", '<div class="tp">\n',
