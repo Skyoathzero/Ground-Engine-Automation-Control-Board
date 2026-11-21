@@ -1,0 +1,192 @@
+{
+  "id": "T1",
+  "width": 680,
+  "height": 474,
+  "describe": "ESP32-S3 3V3 to MAX6675 VCC (red), ESP32-S3 GND to MAX6675 GND (black), ESP32-S3 GPIO12 to MAX6675 SCK (blue), ESP32-S3 GPIO11 to MAX6675 CS (green), and ESP32-S3 GPIO13 to MAX6675 SO (yellow). K-type thermocouple POS wire to MAX6675 T+ (red) and NEG wire to MAX6675 T- (blue).",
+  "parts": [
+    {
+      "ref": "esp",
+      "part": "esp32s3",
+      "x": 196,
+      "y": 66,
+      "scale": 1.33,
+      "rot": 0
+    },
+    {
+      "ref": "tc",
+      "part": "thermocouple",
+      "x": 22,
+      "y": 314.9,
+      "scale": 1.1,
+      "rot": 0
+    },
+    {
+      "ref": "max",
+      "part": "max6675",
+      "x": 258,
+      "y": 294,
+      "scale": 1.1,
+      "rot": 0
+    }
+  ],
+  "wires": [
+    {
+      "from": "esp.3V3",
+      "to": "max.VCC",
+      "color": "red",
+      "via": [
+        [241.22, 246],
+        [178, 246],
+        [178, 50],
+        [620, 50],
+        [620, 352.3]
+      ]
+    },
+    {
+      "from": "esp.GND",
+      "to": "max.GND",
+      "color": "black",
+      "via": [
+        [549.8465, 366.6]
+      ]
+    },
+    {
+      "from": "esp.GPIO12",
+      "to": "max.SCK",
+      "color": "blue",
+      "via": [
+        [491.0605, 338.0]
+      ]
+    },
+    {
+      "from": "esp.GPIO11",
+      "to": "max.CS",
+      "color": "green",
+      "via": [
+        [476.364, 323.7]
+      ]
+    },
+    {
+      "from": "esp.GPIO13",
+      "to": "max.SO",
+      "color": "yellow",
+      "via": [
+        [505.757, 309.4]
+      ]
+    },
+    {
+      "from": "tc.POS",
+      "to": "max.T+",
+      "color": "red"
+    },
+    {
+      "from": "tc.NEG",
+      "to": "max.T-",
+      "color": "blue"
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    {
+      "at": "esp.3V3",
+      "text": "3V3",
+      "dx": 30,
+      "dy": 22
+    },
+    {
+      "at": "esp.GPIO11",
+      "text": "GPIO11",
+      "dx": -54,
+      "dy": 24
+    },
+    {
+      "at": "esp.GPIO12",
+      "text": "GPIO12",
+      "dx": -68,
+      "dy": 50
+    },
+    {
+      "at": "esp.GPIO13",
+      "text": "GPIO13",
+      "dx": 79,
+      "dy": 52
+    },
+    {
+      "at": "esp.GND",
+      "text": "GND",
+      "dx": 34,
+      "dy": 24
+    },
+    {
+      "at": "max.SO",
+      "text": "SO",
+      "dx": 28,
+      "dy": -24
+    },
+    {
+      "at": "max.CS",
+      "text": "CS",
+      "dx": 117,
+      "dy": -4
+    },
+    {
+      "at": "max.SCK",
+      "text": "SCK",
+      "dx": 174,
+      "dy": -4
+    },
+    {
+      "at": "max.VCC",
+      "text": "VCC",
+      "dx": 238,
+      "dy": 0
+    },
+    {
+      "at": "max.GND",
+      "text": "GND",
+      "dx": 66,
+      "dy": 32
+    },
+    {
+      "at": "max.T-",
+      "text": "T-",
+      "dx": -16,
+      "dy": -36
+    },
+    {
+      "at": "max.T+",
+      "text": "T+",
+      "dx": -16,
+      "dy": 36
+    },
+    {
+      "at": "tc.TIP",
+      "text": "probe tip",
+      "dx": 28,
+      "dy": -38
+    },
+    {
+      "at": [230, 338],
+      "text": "reading falls when heated: swap these two ?",
+      "dx": -42,
+      "dy": 88,
+      "tone": "warn"
+    }
+  ],
+  "labels": [
+    {
+      "x": 20,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 20,
+      "y": 456,
+      "text": "Never feed the module from 5 V: its signal goes straight to the ESP32.",
+      "size": 12,
+      "muted": true
+    }
+  ]
+}
