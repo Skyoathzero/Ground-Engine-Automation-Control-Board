@@ -55,6 +55,18 @@ save               # keep the inputs on at every power-up
 
 The CDI button sends `ign on`, or `stop` when ignition is on. The starter button sends `start`. The knob opens the throttle only after it has been at idle, and sends idle when its signal disappears. The rules are laws O1 to O10 in `docs/laws.md`.
 
+## Temperature sensor on the edge board
+
+A K-type thermocouple through a MAX6675 module wires to the edge board on pin `12` (`SCK`), pin `11` (`CS`) and pin `13` (`SO`). The `temp` feature is off at power-up with all three pins left as inputs, and is for monitoring only.
+
+```
+enable temp        # start reading the MAX6675 every 250 ms
+status             # prints [temp] enabled=<0|1> state=<none|ok|open|stale> c=<deg> raw=0x<hex> pins=12,11,13
+save               # keep temp on at every power-up
+```
+
+On the control board, the `[edge]` telemetry line ends with `temp=<state>` (or `temp=ok:<deg>`, for example `temp=ok:153.25`, `temp=open`). The telemetry frame size changed to carry the temperature fields, so both the edge and control boards must be flashed together.
+
 ## Using the edge console
 
 Every feature starts disabled and every engine output pin starts released. Enable one feature at a time with `enable <name>`; `status` prints one line per feature and `help` lists the commands. `save` keeps the input features and the link for the next power-up; ignition, starter and servo never start enabled.
