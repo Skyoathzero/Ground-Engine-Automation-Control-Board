@@ -106,6 +106,7 @@ TLC result: 3 of 3 runs pass (397,731 states), 5 of 5 reachability checks pass, 
 - Manual starter test has no rest period of its own, so it can be repeated back to back.
 - Liveness is not stated: no law says a command is eventually acknowledged.
 - Feature switches, the console parser, settings storage and pin handling are in the sketches and are not covered by any law.
+- The control board can switch the edge's rpm, button, led and temp features on and off by radio and save them. The edge refuses that for ignition, starter and servo, which still need `relay check`. That refusal is plain code in the edge sketch, not a law.
 - The operator model treats button debouncing, the knob's pulse measurement and the 100 ms spacing of knob commands as given. Law O1's "already held when the inputs are switched on" depends on the sketch reading each button's level at that moment, before the first step. They are in the control sketch and are not covered by a law.
 - Law O10 says a command is on its way, not that it arrives. How long the throttle can stay open after the knob closes is bounded by the link's give-up time, about one second, and after that by the edge's own link timeout. No law states that bound.
 - The throttle knob module has a `Select` button that switches it to a fixed mid position or a continuous sweep. The firmware cannot tell either from a hand on the knob. Law O8 does not help once the knob has been at idle.

@@ -8,14 +8,21 @@ namespace peerlink {
 constexpr uint16_t kMagic = 0xE617;
 constexpr uint8_t kVersion = 1;
 constexpr size_t kControlFrameSize = 25;
-constexpr size_t kTelemetryFrameSize = 40;
-constexpr size_t kMaxFrameSize = 40;
+constexpr size_t kTelemetryFrameSize = 42;
+constexpr size_t kMaxFrameSize = 48;
 static_assert(kControlFrameSize <= kMaxFrameSize, "");
 static_assert(kTelemetryFrameSize <= kMaxFrameSize, "");
 
 enum class FrameType : uint8_t { Heartbeat = 1, Command = 2, Telemetry = 3 };
 
-enum BoardCommand : uint8_t { BoardRelayCheck = 100, BoardRelayOk = 101 };
+enum BoardCommand : uint8_t {
+  BoardRelayCheck = 100,
+  BoardRelayOk = 101,
+  BoardFeatureOn = 102,
+  BoardFeatureOff = 103,
+  BoardSave = 104,
+  BoardRpmSource = 105,
+};
 
 enum TelemetryFlag : uint8_t {
   FlagIgnition = 1 << 0,
@@ -64,6 +71,7 @@ struct TelemetryFrame {
   uint16_t rest_left_ds = 0;
   uint8_t temp_state = 0;
   uint16_t temp_quarter_c = 0;
+  uint16_t pulses = 0;
 };
 
 uint16_t crc16(const uint8_t* bytes, size_t length);

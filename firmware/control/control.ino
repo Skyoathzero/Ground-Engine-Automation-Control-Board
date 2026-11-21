@@ -39,6 +39,13 @@ struct RadioItem {
   uint8_t bytes[peerlink::kMaxFrameSize];
 };
 
+struct RemoteFeature {
+  const char* name;
+  uint16_t index;
+};
+
+constexpr RemoteFeature kRemoteFeatures[] = {{"rpm", 3}, {"button", 4}, {"led", 6}, {"temp", 8}};
+
 const char* const kFeatureNames[8] = {"ign",    "starter", "servo", "rpm",
                                       "button", "knob",    "led",   "link"};
 
@@ -171,6 +178,10 @@ void send_frame(const peerlink::ControlFrame& frame) {
 const char* kind_text(uint8_t kind) {
   if (kind == peerlink::BoardRelayCheck) return "relay check";
   if (kind == peerlink::BoardRelayOk) return "relay ok";
+  if (kind == peerlink::BoardFeatureOn) return "edge enable";
+  if (kind == peerlink::BoardFeatureOff) return "edge disable";
+  if (kind == peerlink::BoardSave) return "edge save";
+  if (kind == peerlink::BoardRpmSource) return "edge rpm";
   switch (static_cast<engine::CommandKind>(kind)) {
     case engine::CommandKind::None: return "none";
     case engine::CommandKind::IgnitionOn: return "ign on";
@@ -215,7 +226,7 @@ void print_telemetry(const peerlink::TelemetryFrame& frame) {
       frame.attempts, frame.rest_left_ds / 10, frame.rest_left_ds % 10,
       (frame.flags & peerlink::FlagLinkAlive) != 0);
   print_features(frame.features);
-  Serial.printf(" temp=%s", temp_state_text(frame.temp_state));
+  Serial.printf(" pulses=%u temp=%s", frame.pulses, temp_state_text(frame.temp_state));
   if (frame.temp_state == static_cast<uint8_t>(thermocouple::State::Ok)) {
     Serial.printf(":%u.%02u", frame.temp_quarter_c / 4, (frame.temp_quarter_c % 4) * 25);
   }
@@ -228,7 +239,8 @@ bool telemetry_changed(const peerlink::TelemetryFrame& before,
          before.band != after.band || before.features != after.features ||
          before.attempts != after.attempts || before.throttle_us != after.throttle_us ||
          before.ignition_owner != after.ignition_owner || before.edge_boot != after.edge_boot ||
-         before.temp_state != after.temp_state;
+         before.temp_state != after.temp_state ||
+         (after.rpm == 0 && before.pulses != after.pulses);
 }
 
 void report_result(const peerlink::CommandResult& result) {
@@ -435,6 +447,7 @@ void print_help() {
   Serial.println("ign on|off | start | start off | stop   (start off lets the starter go and leaves ignition on)");
   Serial.println("relay check | relay ok   (relay check enables the edge outputs, relay ok keeps them for every power-up)");
   Serial.println("throttle <width_us> | throttle idle");
+  Serial.println("edge enable|disable <rpm|button|led|temp> | edge save | edge rpm sensor|plug   (switches the edge's sensors on from here)");
   Serial.println("link peer <aa:bb:cc:dd:ee:ff> | link peer none | link mac");
   Serial.println("log frames on|off");
   Serial.println("BOOT button: sends ign on, or ign off when the edge reports ignition on");
@@ -542,6 +555,24 @@ void handle_line(char* line) {
   }
 
   if (strcmp(first, "link") == 0) return handle_link(second, third);
+
+  if (strcmp(first, "edge") == 0 && second != nullptr) {
+    if (strcmp(second, "save") == 0) return void(issue_kind(peerlink::BoardSave, 0));
+    if (strcmp(second, "rpm") == 0 && third != nullptr &&
+        (strcmp(third, "sensor") == 0 || strcmp(third, "plug") == 0)) {
+      return void(issue_kind(peerlink::BoardRpmSource, strcmp(third, "sensor") == 0 ? 1 : 0));
+    }
+    const bool on = strcmp(second, "enable") == 0;
+    if ((on || strcmp(second, "disable") == 0) && third != nullptr) {
+      for (const RemoteFeature& feature : kRemoteFeatures) {
+        if (strcmp(third, feature.name) != 0) continue;
+        return void(issue_kind(on ? peerlink::BoardFeatureOn : peerlink::BoardFeatureOff,
+                               feature.index));
+      }
+    }
+    Serial.println("usage: edge enable|disable <rpm|button|led|temp> | edge save | edge rpm sensor|plug");
+    return;
+  }
 
   if ((strcmp(first, "enable") == 0 || strcmp(first, "disable") == 0) && second != nullptr &&
       strcmp(second, "inputs") == 0) {

@@ -20,6 +20,7 @@ THROTTLE_ANSWER_SECONDS = 2.5
 THROTTLE_ANSWER_WORDS = ("accepted", "refused", "no answer")
 
 CRANK_RELEASE_SECONDS = 0.7
+SENSOR_SETUP = ("edge rpm sensor", "edge enable rpm", "edge enable temp", "edge save")
 DRIVE_TICK_SECONDS = 0.05
 
 DRIVE_HELP = """Engine panel. Keys act at once, without Enter:
@@ -390,9 +391,10 @@ def throttle_console(board, idle_us, max_us):
 
 def edge_summary(text):
     fields = dict(word.split("=", 1) for word in text.split() if "=" in word)
-    return "  edge: ignition %s   starter %s   throttle %s us   rpm %s   temp %s%s%s" % (
+    return "  edge: ignition %s   starter %s   throttle %s us   rpm %s   pulses %s   temp %s%s%s" % (
         "ON" if fields.get("ign") == "1" else "off", fields.get("starter", "?"),
-        fields.get("throttle_us", "?"), fields.get("rpm", "?"), fields.get("temp", "?"),
+        fields.get("throttle_us", "?"), fields.get("rpm", "?"), fields.get("pulses", "?"),
+        fields.get("temp", "?"),
         "   THROTTLE LATCHED (press 0)" if fields.get("latch") == "1" else "",
         "   STARTER LOCKED (cut the edge's power to reset)" if fields.get("locked") == "1" else "")
 
@@ -403,6 +405,37 @@ def show_drive_lines(lines):
             print(edge_summary(text))
         else:
             show([text])
+
+
+def command_answer(board):
+    deadline = time.time() + THROTTLE_ANSWER_SECONDS
+    while time.time() < deadline:
+        for text in board.lines(0.1):
+            if not text.startswith("[") and any(word in text for word in THROTTLE_ANSWER_WORDS):
+                return text
+    return "no reply from the control board"
+
+
+def sensors(board):
+    print("Sensors on the edge, switched on from here. The edge only needs power, not a USB cable to this computer.")
+    report = wait_for_edge(board, "control", EDGE_WAIT_SECONDS)
+    print(describe(report))
+    if not report["answering"]:
+        print(EDGE_SILENT_HELP)
+        return
+    for command in SENSOR_SETUP:
+        board.lines(0.05)
+        board.send(command)
+        answer = command_answer(board)
+        print("  %s %s" % ("!" if "accepted" not in answer else " ", answer))
+    print("Turn the hub by hand: 'pulses' goes up by one per turn.")
+    print("Hold the temperature probe tip: 'temp' rises. Ctrl-C to stop.")
+    board.send("status")
+    try:
+        while True:
+            show_drive_lines([text for text in board.lines(0.3) if text.startswith("[edge]")])
+    except KeyboardInterrupt:
+        print()
 
 
 def drive_throttle(board, percent, idle_us, max_us):
@@ -609,14 +642,15 @@ def main():
         description="Talk to the engine stand's control or edge board over USB.")
     parser.add_argument("action", nargs="?", default="console",
                         choices=["console", "send", "list", "relay-test", "check", "inputs", "throttle-test",
-                                 "throttle", "drive"],
+                                 "throttle", "drive", "sensors"],
                         help="console: interactive (default). send: one command. "
                              "list: show connected boards. relay-test: switch the relays with Enter. "
                              "check: is the edge answering and what it reports. "
                              "inputs: live view of the control board's buttons and knob. "
                              "throttle-test: switch the knob on and watch the throttle follow it. "
                              "throttle: set the throttle from the keyboard, in percent. "
-                             "drive: ignition, hold-to-crank starter, throttle and stop on single keys.")
+                             "drive: ignition, hold-to-crank starter, throttle and stop on single keys. "
+                             "sensors: switch the edge's RPM and temperature reading on by radio and watch them.")
     parser.add_argument("command", nargs="*", help="words of the command for 'send'")
     parser.add_argument("--board", default="control", choices=["control", "edge"],
                         help="which board to talk to (default: control)")
@@ -647,6 +681,9 @@ def main():
         elif arguments.action == "relay-test":
             board.lines(0.2)
             relay_toggle(board, arguments.board)
+        elif arguments.action == "sensors":
+            board.lines(0.2)
+            sensors(board)
         elif arguments.action == "drive":
             board.lines(0.2)
             drive(board, arguments.idle_us, arguments.max_us)

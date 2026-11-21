@@ -636,6 +636,22 @@ uint16_t restorable_feature_bits() {
   return static_cast<uint16_t>(bits & kRestorableFeatures);
 }
 
+bool remote_may_switch(Feature feature) {
+  return feature == Feature::Rpm || feature == Feature::Button || feature == Feature::Led ||
+         feature == Feature::Temp;
+}
+
+engine::Verdict switch_feature_remotely(uint16_t index, bool on) {
+  if (index >= kFeatureCount) return engine::Verdict::RefusedUnknown;
+  const Feature feature = static_cast<Feature>(index);
+  if (!remote_may_switch(feature)) return engine::Verdict::RefusedUnknown;
+  if (!on) {
+    disable_feature(feature);
+    return engine::Verdict::Accepted;
+  }
+  return enable_feature(feature) ? engine::Verdict::Accepted : engine::Verdict::RefusedFeatureOff;
+}
+
 void save_boot_profile() {
   const uint16_t bits = restorable_feature_bits();
   settings_store.putUChar("boot_features", static_cast<uint8_t>(bits & 0xFFu));
@@ -917,6 +933,17 @@ void drain_radio() {
           verdict = begin_relay_check();
         } else if (frame.kind == peerlink::BoardRelayOk) {
           verdict = confirm_relay_check();
+        } else if (frame.kind == peerlink::BoardFeatureOn) {
+          verdict = switch_feature_remotely(frame.value, true);
+        } else if (frame.kind == peerlink::BoardFeatureOff) {
+          verdict = switch_feature_remotely(frame.value, false);
+        } else if (frame.kind == peerlink::BoardSave) {
+          save_boot_profile();
+          verdict = engine::Verdict::Accepted;
+        } else if (frame.kind == peerlink::BoardRpmSource) {
+          rpm_from_sensor = frame.value != 0;
+          settings_store.putBool("rpm_sensor", rpm_from_sensor);
+          verdict = engine::Verdict::Accepted;
         } else if (command.kind != engine::CommandKind::None) {
           verdict = submit(command);
         }
@@ -1024,6 +1051,10 @@ void send_telemetry() {
       thermocouple::interpret(temp_sample, now_ms, temp_settings);
   frame.temp_state = static_cast<uint8_t>(temp_reading.state);
   frame.temp_quarter_c = temp_reading.quarter_c;
+  frame.pulses = enabled(Feature::Rpm)
+                     ? static_cast<uint16_t>(
+                           snapshot_of(rpm_from_sensor ? sensor_channel : plug_channel).accepted)
+                     : 0;
 
   uint8_t bytes[peerlink::kMaxFrameSize];
   const size_t length = peerlink::encode(frame, bytes);

@@ -34,6 +34,7 @@ python3 scripts/stand.py relay-test      # Enter switches relay 2 on and off, 1 
 python3 scripts/stand.py check           # is the edge answering, and what it reports for each relay
 python3 scripts/stand.py inputs          # live view of the control board's buttons and knob
 python3 scripts/stand.py drive           # one panel: i ignition, hold SPACE to crank, + - throttle, x stop
+python3 scripts/stand.py sensors         # switch the edge's RPM and temperature reading on by radio, and watch them
 python3 scripts/stand.py throttle        # set the throttle from the keyboard, in percent
 python3 scripts/stand.py throttle-test   # switch the knob on and watch the edge's throttle follow it
 python3 scripts/stand.py send ign on     # one command
