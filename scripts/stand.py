@@ -14,6 +14,15 @@ REPLY_SECONDS = 1.5
 STATUS_SECONDS = 0.6
 STATUS_QUIET_SECONDS = 0.1
 KNOB_VIEW_STEP_US = 10
+THROTTLE_STEP_PERCENT = 5
+THROTTLE_ANSWER_SECONDS = 2.5
+THROTTLE_ANSWER_WORDS = ("accepted", "refused", "no answer")
+
+THROTTLE_HELP = """Throttle from the keyboard. Type one of these and press Enter:
+  0 to 100   throttle in percent (0 is idle)
+  +  or  -   %d percent more or less
+  Enter      idle
+  q          idle, and quit"""
 CONFIRM_SECONDS = 2.5
 EDGE_WAIT_SECONDS = 20
 ALERT_WORDS = ("not answering", "no answer", "stopped answering", "refused", "not been heard")
@@ -300,6 +309,73 @@ def throttle_test(board):
         print("To keep the knob and buttons on at every power-up: enable inputs, then save.")
 
 
+def throttle_answer(board):
+    deadline = time.time() + THROTTLE_ANSWER_SECONDS
+    while time.time() < deadline:
+        for text in board.lines(0.1):
+            if text.startswith("throttle") or text.startswith("refused"):
+                if any(word in text for word in THROTTLE_ANSWER_WORDS):
+                    return text
+    return ""
+
+
+def set_throttle(board, percent, idle_us, max_us):
+    width_us = idle_us + (max_us - idle_us) * percent // 100
+    board.lines(0.05)
+    board.send("throttle idle" if percent == 0 else "throttle %d" % width_us)
+    answer = throttle_answer(board)
+    sections = board.status()
+    edge = sections.get("edge", {})
+    if sections.get("link", {}).get("alive") != "1":
+        print("  ! The edge is NOT answering. It puts the throttle at idle by itself.")
+        return 0
+    if "accepted" in answer:
+        print("  throttle %d%%: the edge reports %s us" % (percent, edge.get("throttle_us", "?")))
+        return percent
+    print("  ! not done: %s" % (answer or "no reply from the control board"))
+    if edge.get("latch") == "1" or "latched" in answer:
+        print("  ! The edge wants idle first. Press Enter, then try again.")
+    return 0
+
+
+def throttle_console(board, idle_us, max_us):
+    print(THROTTLE_HELP % THROTTLE_STEP_PERCENT)
+    print("0%% sends idle, 100%% sends %d us. The edge keeps every value inside its own limits." % max_us)
+    report = wait_for_edge(board, "control", EDGE_WAIT_SECONDS)
+    print(describe(report))
+    if not report["answering"]:
+        print(EDGE_SILENT_HELP)
+        return
+    if not report["outputs_enabled"]:
+        if not enable_outputs(board, "control")["outputs_enabled"]:
+            return
+    board.send("disable inputs")
+    board.lines(0.3)
+    percent = set_throttle(board, 0, idle_us, max_us)
+    try:
+        while True:
+            entry = input("throttle %d%% > " % percent).strip().lower()
+            if entry in ("q", "quit", "exit"):
+                break
+            if entry in ("", "i", "idle"):
+                wanted = 0
+            elif entry == "+":
+                wanted = min(100, percent + THROTTLE_STEP_PERCENT)
+            elif entry == "-":
+                wanted = max(0, percent - THROTTLE_STEP_PERCENT)
+            elif entry.isdigit() and int(entry) <= 100:
+                wanted = int(entry)
+            else:
+                print(THROTTLE_HELP % THROTTLE_STEP_PERCENT)
+                continue
+            percent = set_throttle(board, wanted, idle_us, max_us)
+    except (EOFError, KeyboardInterrupt):
+        print()
+    finally:
+        set_throttle(board, 0, idle_us, max_us)
+    print("Left the throttle at idle.")
+
+
 def confirm(board, role, field, wanted):
     deadline = time.time() + CONFIRM_SECONDS
     while True:
@@ -431,16 +507,22 @@ def main():
     parser = argparse.ArgumentParser(
         description="Talk to the engine stand's control or edge board over USB.")
     parser.add_argument("action", nargs="?", default="console",
-                        choices=["console", "send", "list", "relay-test", "check", "inputs", "throttle-test"],
+                        choices=["console", "send", "list", "relay-test", "check", "inputs", "throttle-test",
+                                 "throttle"],
                         help="console: interactive (default). send: one command. "
                              "list: show connected boards. relay-test: switch the relays with Enter. "
                              "check: is the edge answering and what it reports. "
                              "inputs: live view of the control board's buttons and knob. "
-                             "throttle-test: switch the knob on and watch the throttle follow it.")
+                             "throttle-test: switch the knob on and watch the throttle follow it. "
+                             "throttle: set the throttle from the keyboard, in percent.")
     parser.add_argument("command", nargs="*", help="words of the command for 'send'")
     parser.add_argument("--board", default="control", choices=["control", "edge"],
                         help="which board to talk to (default: control)")
     parser.add_argument("--port", help="serial port, if you do not want auto-detection")
+    parser.add_argument("--idle-us", type=int, default=1000,
+                        help="servo pulse width that 'throttle' treats as 0 percent (default 1000)")
+    parser.add_argument("--max-us", type=int, default=2000,
+                        help="servo pulse width that 'throttle' sends for 100 percent (default 2000)")
     arguments = parser.parse_args()
 
     if arguments.action == "list":
@@ -463,6 +545,9 @@ def main():
         elif arguments.action == "relay-test":
             board.lines(0.2)
             relay_toggle(board, arguments.board)
+        elif arguments.action == "throttle":
+            board.lines(0.2)
+            throttle_console(board, arguments.idle_us, arguments.max_us)
         elif arguments.action == "throttle-test":
             board.lines(0.2)
             throttle_test(board)
