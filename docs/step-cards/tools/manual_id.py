@@ -1,0 +1,297 @@
+import json
+import os
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import compose
+import manual
+
+ROOT = os.path.dirname(HERE)
+OUTPUT_NAME = "panduan-rakit"
+
+PICTURE_WORDS = {
+    "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.":
+        "Gambar memakai tata letak ESP32-S3-DevKitC-1. Ikuti tulisan di papan Anda.",
+    "Dashed = already on the engine.": "Putus-putus = sudah terpasang di mesin.",
+    "Screw order: follow your tape marks from B1 and B2.": "Urutan sekrup: ikuti tanda COM dan NO Anda.",
+    "All six screws stay empty.": "Keenam sekrup tetap kosong.",
+    "The thick motor cable is not touched.": "Kabel motor yang tebal tidak disentuh.",
+    "No power bank: the battery feeds everything.": "Tanpa power bank: semua dari aki.",
+    "Find the button A and B pins with the beeper first.": "Cari dulu pin tombol A dan B dengan buzzer.",
+    "Knob: Man light on. Never press Select.": "Knob: lampu Man menyala. Jangan tekan Select.",
+    "fuse 3 A": "sekring 3 A",
+    "fuse 5 A": "sekring 5 A",
+    "fuse 10 A": "sekring 10 A",
+    "arm switch": "saklar pengaman",
+    "stop button": "tombol stop",
+    "empty": "kosong",
+    "signal wire only": "kabel sinyal saja",
+    "black sensor cable": "kabel sensor hitam",
+    "starter control wire ?": "kabel kontrol starter ?",
+    "CDI label says 12 V max ?": "label CDI: maks 12 V ?",
+    "CDI supply": "catu CDI",
+    "R ? (from M1)": "R ? (dari hasil ukur)",
+    "step-down, set to 5.0 V": "step-down, setel 5,0 V",
+    "step-down, set to 5.0 V first": "step-down, setel 5,0 V dulu",
+    "USB: power bank or computer": "USB: sumber daya",
+    "USB power": "daya USB",
+    "jumper cap removed": "jumper dilepas",
+    "ignition": "pengapian",
+    "throttle": "gas",
+    "button A pin ?": "pin tombol A ?",
+    "button B pin ?": "pin tombol B ?",
+}
+
+EXTRA_CSS = """
+  .cover h1 { font-size: 24pt; }
+  .rules li { margin: 0 0 4pt; }
+  .card .note { border: 1.5px solid var(--warning); border-radius: 8px; padding: 5pt 9pt; margin: 0 0 7pt; font-size: 9.8pt; }
+  .card .note b { color: var(--warning); }
+  .who.build { border-color: var(--warning); color: var(--warning); }
+  .who.test { border-color: var(--success); color: var(--success); }
+"""
+
+RULES = [
+    "Kerjakan satu kartu sampai selesai. Centang tiap langkah. Urutan: R1, K1, S1, N1, R2, R3. N2 boleh nanti.",
+    "Pasang kabel menurut tulisan di papan, bukan menurut posisi di gambar.",
+    "Jumper di header 3-pin relay dilepas sebelum aki disambung.",
+    "Sekring di setiap kabel dari aki +, sedekat mungkin ke aki.",
+    "Keenam sekrup relay kosong sampai kartu R2 dan R3.",
+    "Keran bensin tutup di semua kartu.",
+    "Kartu yang memutar mesin: kedua busi dilepas, dipasang di cop-nya, ditaruh di logam mesin.",
+    "Tangan, lengan baju dan alat jauh dari ring gear dan hub baling-baling.",
+    "Relay klik sendiri: cabut daya ESP32, lapor.",
+]
+
+EDGE_PINS = [
+    ("`5V`", "Relay `VCC`", "R1"),
+    ("`7`", "Relay `IN1`, relay starter", "R1, R3"),
+    ("`10`", "Relay `IN2`, relay pengapian", "R1, R2"),
+    ("`18`", "Servo, kabel oranye", "S1"),
+    ("`4`", "Colokan 3-pin CDI, kabel kuning, lewat resistor", "N1"),
+    ("`5`", "Sambungan sinyal sensor hall, lewat 100 kΩ", "N2"),
+    ("`G`", "Servo cokelat, colokan CDI cokelat, step-down `OUT−`", "S1, N1"),
+]
+
+CONTROL_PINS = [
+    ("`13`", "Tombol CDI (hijau)", "K1"),
+    ("`14`", "Tombol starter (merah)", "K1"),
+    ("`4`", "Knob gas, `OUT S`", "K1"),
+    ("`3V3`", "Knob gas, `IN +`", "K1"),
+    ("`G`", "Modul tombol `GND`, knob gas `IN −`", "K1"),
+]
+
+CARDS = [
+    {
+        "id": "R1", "layout": "R1", "title": "Modul relay ke ESP32 edge", "tag": "di mesin · sekrup kosong",
+        "note": "<b>Status:</b> R1 sudah jalan dengan `VCC` dari step-down. Itu hanya boleh selama sekrup kosong. Sebelum R2, kerjakan langkah 2 dan 3.",
+        "build": [
+            "Lepas jumper kecil di header 3-pin relay (`JD-VCC`, `VCC`, `GND`). Simpan.",
+            "Solder jadi satu kedua pad `IN-OUT` di bawah papan ESP32 edge. Pad tidak ada: stop, lapor.",
+            "ESP32 `5V` → relay `VCC`. Lepas kabel `VCC` dari step-down.",
+            "ESP32 `7` → relay `IN1` (starter).",
+            "ESP32 `10` → relay `IN2` (pengapian).",
+            "Aki + → sekring 5 A → relay `JD-VCC`.",
+            "Aki − → relay `GND` di header 3-pin.",
+            "Keenam sekrup relay tetap kosong.",
+        ],
+        "check": [
+            "ESP32 `5V` ke `G`, hanya daya USB: [blank] V. Harus sekitar 5 V.",
+            "`JD-VCC` ke `GND`: [blank] V. Harus sekitar 12 V.",
+            "Aki tersambung, USB ESP32 dicabut: relay tidak klik, LED relay mati.",
+            "USB dipasang lagi: relay tetap tidak klik.",
+        ],
+        "stop": "relay klik sendiri, atau LED relay menyala saat ESP32 tanpa daya.",
+    },
+    {
+        "id": "K1", "layout": "K1", "title": "Tombol dan knob gas ke ESP32 kontrol", "tag": "di meja komputer",
+        "build": [
+            "Buzzer dari `GND` modul tombol ke tiap pin `D`. Tekan A: pin [blank]. Tekan B: pin [blank]. Perkiraan: `D3` dan `D4`.",
+            "Modul tombol `GND` → ESP32 `G`.",
+            "Pin tombol A → ESP32 `13`. Ini tombol CDI (hijau).",
+            "Pin tombol B → ESP32 `14`. Ini tombol starter (merah).",
+            "Knob `IN +` → ESP32 `3V3`. Jangan ke 5 V.",
+            "Knob `IN −` → ESP32 `G`.",
+            "Knob `OUT S` → ESP32 `4`.",
+            "Tutup tombol `Select` di knob dengan selotip.",
+        ],
+        "check": [
+            "ESP32 diberi daya: lampu `Man` di knob menyala. Mati: stop, lapor.",
+            "Knob `IN +` ke `IN −`: [blank] V. Harus sekitar 3,3 V.",
+        ],
+        "stop": "lampu `Neutral` atau `Auto` menyala. Cabut daya ESP32 kontrol, pasang lagi, pastikan `Man`.",
+    },
+    {
+        "id": "S1", "layout": "A6", "title": "Servo gas dan catu 5 V", "tag": "di mesin · kabel gas dilepas dulu",
+        "build": [
+            "Lepas clevis kabel gas dari lengan servo.",
+            "Aki + → sekring 5 A → step-down `IN+`. Aki − → step-down `IN−`.",
+            "Sebelum servo disambung: putar sekrup step-down sampai keluaran 5,0 V. Terbaca: [blank] V",
+            "Step-down `OUT+` → kabel merah servo. `OUT−` → kabel cokelat servo.",
+            "Kabel cokelat servo juga → ESP32 `G`.",
+            "ESP32 `18` → kabel oranye servo.",
+            "Kapasitor 470 µF di `OUT+` dan `OUT−`, sisi bergaris ke `OUT−`.",
+        ],
+        "check": [
+            "Servo diam, tidak berdengung, tidak panas.",
+            "Kabel merah servo ke cokelat: [blank] V. Harus 5,0 V.",
+        ],
+        "stop": "servo berdengung keras atau panas, atau ESP32 restart saat servo bergerak.",
+    },
+    {
+        "id": "N1", "layout": "C2", "title": "Colokan RPM CDI ke ESP32", "tag": "di mesin · ukur dulu",
+        "build": [
+            "CDI diberi daya, mesin diam. Probe hitam di kabel cokelat colokan 3-pin CDI. Probe merah di merah: [blank] V. Di kuning: [blank] V.",
+            "Laporkan dua angka itu. Tunggu nilai resistornya: [blank]",
+            "Kabel kuning → resistor itu → ESP32 `4`.",
+            "Kabel cokelat → ESP32 `G`. Kabel merah dibiarkan kosong.",
+        ],
+        "check": [
+            "ESP32 `4` ke `G`, ESP32 hidup: [blank] V. Harus di bawah 3,3 V.",
+            "Sama, USB ESP32 dicabut: [blank] V. Harus di bawah 3,3 V.",
+        ],
+        "stop": "pin `4` terbaca di atas 3,3 V. Lepas kabel kuning.",
+    },
+    {
+        "id": "R2", "layout": "C4", "title": "Relay pengapian ke kabel daya CDI", "tag": "di mesin · ini tombol matinya",
+        "note": "<b>Syarat:</b> relay `VCC` sudah dari pin `5V` ESP32 (kartu R1 langkah 2 dan 3).",
+        "build": [
+            "Buzzer di tiga sekrup relay 2, tanpa daya: dua yang bunyi = `COM` dan `NC`. Yang ketiga = `NO`. Tandai `NO`.",
+            "Minta penguji menyalakan relay 2: sekrup yang sekarang bunyi dengan `NO` = `COM`. Tandai `COM`.",
+            "Lepas kabel merah CDI dari sumbernya sekarang.",
+            "Catu + → sekring 3 A → relay 2 `COM`.",
+            "Relay 2 `NO` → kabel merah CDI. Kabel hitam CDI tetap.",
+        ],
+        "check": [
+            "Relay 2 mati: CDI merah ke hitam: [blank] V. Harus 0 V.",
+            "Relay 2 hidup: [blank] V. Tidak boleh di atas 12 V.",
+        ],
+        "stop": "CDI terbaca di atas 12 V, atau ada tegangan saat relay 2 mati.",
+    },
+    {
+        "id": "R3", "layout": "C6", "title": "Relay starter dan saklar pengaman", "tag": "di mesin · saklar pengaman OFF",
+        "build": [
+            "Cari kabel kontrol starter yang tipis, yang biasanya ke tombol start. Bukan kabel motor yang tebal.",
+            "Aki dilepas. Ukur kabel itu ke aki −: [blank] Ω. Harus di atas 2 Ω.",
+            "Tandai `COM` dan `NO` relay 1 seperti di kartu R2.",
+            "Aki + → sekring 10 A → saklar pengaman → relay 1 `COM`.",
+            "Relay 1 `NO` → kabel kontrol starter.",
+            "Saklar pengaman tetap OFF.",
+        ],
+        "check": [
+            "Bensin tutup, busi dilepas dan di logam mesin, tangan jauh dari ring gear.",
+            "Saklar pengaman OFF, penguji menekan start: relay 1 klik, mesin tidak bergerak.",
+            "Saklar pengaman ON, penguji menekan start: mesin berputar, berhenti sendiri dalam 4 detik.",
+        ],
+        "stop": "starter berputar lebih dari 4 detik. Langsung matikan saklar pengaman.",
+    },
+    {
+        "id": "N2", "layout": "D4", "title": "Opsional: sambungan sensor hall", "tag": "di mesin · setelah semua lain jalan",
+        "build": [
+            "Mesin mati, CDI mati. Pakai colokan hitam di kabel sensor. Jangan potong kabel.",
+            "Sambung kabel sinyal saja. Resistor 100 kΩ tepat di sambungan, lalu ke ESP32 `5`.",
+            "Resistor 150 kΩ dari ESP32 `5` ke `G`.",
+        ],
+        "check": [
+            "ESP32 `5` ke `G`: [blank] V. Harus di bawah 3,3 V.",
+            "Percikan busi sama seperti sebelum sambungan dipasang.",
+        ],
+        "stop": "percikan busi melemah atau tidak teratur. Lepas sambungan.",
+    },
+]
+
+
+def inline(text):
+    text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
+    return text.replace("[blank]", '<span class="blank"></span>')
+
+
+def translated(layout):
+    for group in ("tags", "labels"):
+        for item in layout.get(group, []):
+            item["text"] = PICTURE_WORDS.get(item["text"], item["text"])
+    return layout
+
+
+def picture(layout_id, instance):
+    layout = translated(json.load(open(os.path.join(ROOT, "layouts", layout_id + ".json"))))
+    layout["id"] = instance
+    svg, warnings = compose.compose(layout)
+    for warning in warnings:
+        print("%s WARNING %s" % (instance, warning))
+    return svg, float(layout["height"]) > float(layout["width"])
+
+
+def checklist(items):
+    rows = "".join('<li><label><input type="checkbox"><span>%s</span></label></li>' % inline(item) for item in items)
+    return "<ol>%s</ol>" % rows
+
+
+def card(spec):
+    svg, _ = picture(spec["layout"], "ID" + spec["id"])
+    note = '<p class="note">%s</p>' % inline(spec["note"]) if "note" in spec else ""
+    return """  <article class="card">
+    <header><span class="num">%s</span><h4>%s</h4><span class="tag">%s</span></header>
+    <div class="body">
+      %s
+      <div class="steps">
+        %s
+        <span class="who build">Pasang</span>
+        %s
+        <span class="who test">Ukur dan cek</span>
+        %s
+        <p class="stop"><b>Stop kalau</b> %s</p>
+      </div>
+    </div>
+  </article>
+""" % (spec["id"], spec["title"], spec["tag"], svg, note, checklist(spec["build"]), checklist(spec["check"]),
+       inline(spec["stop"]))
+
+
+def pin_table(title, rows):
+    body = "".join("<tr><td>%s</td><td>%s</td><td>%s</td></tr>" % tuple(inline(cell) for cell in row) for row in rows)
+    return "<h3>%s</h3><table><tr><th>Pin</th><th>Ke</th><th>Kartu</th></tr>%s</table>" % (title, body)
+
+
+def body():
+    full_svg, _ = picture("FULL", "IDFULL")
+    rules = "".join('<li><label><input type="checkbox"><span>%s</span></label></li>' % inline(rule) for rule in RULES)
+    return """
+<section class="cover">
+  <div class="kicker">Panduan rakit · perangkat keras saja</div>
+  <h1>Stand uji mesin<br>ESP32 untuk start, stop dan gas</h1>
+  <div class="sub">Untuk mekanik. Perintah komputer tidak ada di sini; itu bagian penguji.</div>
+  <h3>Aturan di stand</h3>
+  <div class="steps rules"><ol>%s</ol></div>
+  %s
+  %s
+  <div class="meta">Revisi %s · 21 November 2026</div>
+</section>
+<section class="chapter">
+  <h2>Rangkaian lengkap</h2>
+  <div class="figure tall">%s<p class="caption">Semua kartu jadi satu. Garis putus-putus sudah terpasang di mesin. Papan kontrol ada di kartu K1.</p></div>
+</section>
+%s
+""" % (rules, pin_table("Pin ESP32 edge (di mesin)", EDGE_PINS), pin_table("Pin ESP32 kontrol (di meja)", CONTROL_PINS),
+       manual.git_revision(), full_svg, "".join(card(spec) for spec in CARDS))
+
+
+def main():
+    out_dir = sys.argv[1] if len(sys.argv) > 1 else ROOT
+    html = ('<!doctype html>\n<html lang="id">\n<head>\n<meta charset="utf-8">\n<title>Panduan rakit stand uji mesin</title>\n'
+            "<style>%s%s</style>\n</head>\n<body>%s</body>\n</html>\n" % (manual.CSS, EXTRA_CSS, body()))
+    html_path = os.path.join(out_dir, OUTPUT_NAME + ".html")
+    pdf_path = os.path.join(out_dir, OUTPUT_NAME + ".pdf")
+    open(html_path, "w").write(html)
+    subprocess.run([manual.CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+                    "--print-to-pdf=" + pdf_path, "file://" + html_path],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
+    print("wrote %s (%d bytes) and %s (%d bytes)" % (
+        html_path, os.path.getsize(html_path), pdf_path, os.path.getsize(pdf_path)))
+
+
+if __name__ == "__main__":
+    main()

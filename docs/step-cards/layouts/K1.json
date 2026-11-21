@@ -1,0 +1,245 @@
+{
+ "id": "K1",
+ "width": 680,
+ "height": 462,
+ "describe": "Control ESP32-S3: 3V3 to the throttle knob module IN plus, a ground pin to IN minus, GPIO4 to OUT S. Button module GND to ESP32-S3 GND, button A pin to GPIO13, button B pin to GPIO14.",
+ "parts": [
+  {
+   "ref": "esp",
+   "part": "esp32s3",
+   "x": 140,
+   "y": 40,
+   "scale": 1.33
+  },
+  {
+   "ref": "knob",
+   "part": "servotester",
+   "x": 76,
+   "y": 250,
+   "scale": 1.2,
+   "rot": 270
+  },
+  {
+   "ref": "btn",
+   "part": "buttons2",
+   "x": 290,
+   "y": 250,
+   "scale": 1.2
+  }
+ ],
+ "wires": [
+  {
+   "from": "esp.3V3",
+   "to": "knob.IN_POS",
+   "color": "red",
+   "via": [
+    [
+     185.22,
+     214
+    ],
+    [
+     174.4,
+     214
+    ]
+   ]
+  },
+  {
+   "from": "esp.GND_2",
+   "to": "knob.IN_NEG",
+   "color": "black",
+   "via": [
+    [
+     185.22,
+     30
+    ],
+    [
+     120,
+     30
+    ],
+    [
+     120,
+     228
+    ],
+    [
+     160,
+     228
+    ]
+   ]
+  },
+  {
+   "from": "esp.GPIO4",
+   "to": "knob.OUT_S",
+   "color": "blue",
+   "via": [
+    [
+     229.376,
+     432
+    ],
+    [
+     116.8,
+     432
+    ]
+   ]
+  },
+  {
+   "from": "esp.GPIO13",
+   "to": "btn.D3",
+   "color": "green",
+   "via": [
+    [
+     449.757,
+     326.8
+    ]
+   ]
+  },
+  {
+   "from": "esp.GPIO14",
+   "to": "btn.D4",
+   "color": "yellow",
+   "via": [
+    [
+     464.387,
+     341.2
+    ]
+   ]
+  },
+  {
+   "from": "esp.GND",
+   "to": "btn.GND",
+   "color": "black",
+   "via": [
+    [
+     493.913,
+     355.6
+    ]
+   ]
+  }
+ ],
+ "junctions": [],
+ "tags": [
+  {
+   "at": "esp.GND_2",
+   "text": "GND",
+   "dx": 34,
+   "dy": -22
+  },
+  {
+   "at": "esp.3V3",
+   "text": "3V3",
+   "dx": -34,
+   "dy": 14
+  },
+  {
+   "at": "esp.GPIO4",
+   "text": "GPIO4",
+   "dx": 40,
+   "dy": 22
+  },
+  {
+   "at": "esp.GPIO13",
+   "text": "GPIO13",
+   "dx": -44,
+   "dy": 24
+  },
+  {
+   "at": "esp.GPIO14",
+   "text": "GPIO14",
+   "dx": 84,
+   "dy": 52
+  },
+  {
+   "at": "esp.GND",
+   "text": "GND",
+   "dx": 34,
+   "dy": 22
+  },
+  {
+   "at": "knob.IN_NEG",
+   "text": "IN −",
+   "dx": -46,
+   "dy": -6
+  },
+  {
+   "at": "knob.IN_POS",
+   "text": "IN +",
+   "dx": 40,
+   "dy": -6
+  },
+  {
+   "at": "knob.OUT_S",
+   "text": "OUT S",
+   "dx": -44,
+   "dy": 20
+  },
+  {
+   "at": [
+    229.376,
+    232
+   ],
+   "text": "throttle",
+   "dx": 44,
+   "dy": 0
+  },
+  {
+   "at": "btn.D3",
+   "text": "button A pin ?",
+   "dx": 150,
+   "dy": -22,
+   "tone": "warn"
+  },
+  {
+   "at": "btn.D4",
+   "text": "button B pin ?",
+   "dx": 160,
+   "dy": 8,
+   "tone": "warn"
+  },
+  {
+   "at": "btn.GND",
+   "text": "GND",
+   "dx": 110,
+   "dy": 40
+  },
+  {
+   "at": [
+    449.757,
+    238
+   ],
+   "text": "CDI",
+   "dx": -36,
+   "dy": 0
+  },
+  {
+   "at": [
+    464.387,
+    272
+   ],
+   "text": "starter",
+   "dx": 72,
+   "dy": 0
+  }
+ ],
+ "labels": [
+  {
+   "x": 250,
+   "y": 20,
+   "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+   "size": 12,
+   "muted": true
+  },
+  {
+   "x": 290,
+   "y": 418,
+   "text": "Find the button A and B pins with the beeper first.",
+   "size": 12,
+   "muted": true
+  },
+  {
+   "x": 290,
+   "y": 436,
+   "text": "Knob: Man light on. Never press Select.",
+   "size": 12,
+   "muted": true
+  }
+ ]
+}
