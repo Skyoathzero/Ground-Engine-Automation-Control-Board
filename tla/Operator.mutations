@@ -1,0 +1,79 @@
+mutation a held button keeps sending
+detects OnePressOneCommand
+- pressIgn == enabled /\ btnIgn /\ ~seenIgn
++ pressIgn == enabled /\ btnIgn
+
+mutation a press at the moment the inputs are switched on sends
+detects OnePressOneCommand
+- /\ seenStart' = (IF enabled THEN btnStart ELSE TRUE)
++ /\ seenStart' = btnStart
+
+mutation the knob replaces a command that is still waiting
+detects OpenWaitsItsTurn
+- openDue == wantOpen /\ pending = "none" /\ (reported1 # "open" \/ resend)
++ openDue == wantOpen /\ (reported1 # "open" \/ resend)
+
+mutation the knob's idle replaces a waiting button command
+detects KnobNeverPreempts
+- idleDue == ~wantOpen /\ pending # "button" /\ reported1 # "idle"
++ idleDue == ~wantOpen /\ reported1 # "idle"
+
+mutation the knob opens without having been at idle
+detects OpenOnlyAfterIdle
+- wantOpen == knob = "open" /\ armed1
++ wantOpen == knob = "open"
+
+mutation the knob stays armed through a link loss
+detects OpenOnlyAfterIdle
+- armed1 == IF ~enabled \/ ~alive \/ knob = "none" THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
++ armed1 == IF ~enabled \/ knob = "none" THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
+
+mutation the knob stays armed through a lost signal
+detects OpenOnlyAfterIdle
+- armed1 == IF ~enabled \/ ~alive \/ knob = "none" THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
++ armed1 == IF ~enabled \/ ~alive THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
+
+mutation the knob stays armed after the stop button
+detects OpenOnlyAfterIdle
+- /\ armed' = (IF kind = "stop" THEN FALSE ELSE armed1)
++ /\ armed' = armed1
+
+mutation the knob goes before a button press
+detects PressIsNeverLost
+- kind == IF can /\ pressIgn THEN ignKind ELSE IF can /\ pressStart THEN "start" ELSE knobKind
++ kind == IF knobKind # "none" THEN knobKind ELSE IF can /\ pressIgn THEN ignKind ELSE IF can /\ pressStart THEN "start" ELSE "none"
+
+mutation the green button never sends stop
+detects GreenButtonMeaning
+- ignKind == IF edgeIgn THEN "stop" ELSE "ign_on"
++ ignKind == "ign_on"
+
+mutation commands go out while the edge is not answering
+detects SilentWhenOff
+- can == enabled /\ alive
++ can == enabled
+
+mutation a lost knob signal leaves the throttle open
+detects LostKnobClosesThrottle
+- idleDue == ~wantOpen /\ pending # "button" /\ reported1 # "idle"
++ idleDue == ~wantOpen /\ pending # "button" /\ knob = "idle" /\ reported1 # "idle"
+
+mutation an armed knob opens the throttle whatever it reads
+detects OpenNeedsRealOpenSignal
+- wantOpen == knob = "open" /\ armed1
++ wantOpen == armed1
+
+mutation a knob command that got no answer is taken as delivered
+detects EdgeNeverLeftOpen
+- reported1 == IF ~can \/ unconfirmed THEN "unknown" ELSE reported
++ reported1 == IF ~can THEN "unknown" ELSE reported
+
+mutation a button press that replaces a waiting knob command keeps the knob's belief
+detects EdgeNeverLeftOpen
+- /\ reported' = (CASE kind = "open" -> "open" [] kind = "idle" -> "idle" [] kind = "stop" -> "unknown" [] by = "start" /\ pending = "knob" -> "unknown" [] kind = "ign_on" /\ pending = "knob" -> "unknown" [] OTHER -> reported1)
++ /\ reported' = (CASE kind = "open" -> "open" [] kind = "idle" -> "idle" [] kind = "stop" -> "unknown" [] OTHER -> reported1)
+
+mutation a waiting command is recorded under a kind the edge does not know
+detects TypeOK
+- FlightOf(kind) == IF kind \in {"open", "idle", "stop"} THEN kind ELSE "other"
++ FlightOf(kind) == kind

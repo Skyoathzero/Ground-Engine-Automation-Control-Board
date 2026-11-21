@@ -41,6 +41,19 @@ It finds the board by itself and needs nothing installed beyond Python 3.
 
 Every test checks that the edge is answering before and after each command and stops with a clear message when it is silent. The relay test decides on or off from the state the edge reports, sends one command, and waits until the edge confirms the new state, so it cannot get out of step with the relay. A relay that does not move while the tool says `ON (confirmed by the edge)` is a wiring fault, not a radio or program fault; `?` in the test prints what to measure.
 
+## Buttons and knob on the control board
+
+Card K1 wires a two-button module and a throttle knob module to the control board: pin `13` CDI button, pin `14` starter button, pin `4` knob signal. They are off at power-up.
+
+```
+enable inputs      # start reading them
+status             # the [inputs] line shows each button, the knob reading in microseconds, and whether the knob is armed
+knob idle 1100     # a knob reading below this counts as idle
+save               # keep the inputs on at every power-up
+```
+
+The CDI button sends `ign on`, or `stop` when ignition is on. The starter button sends `start`. The knob opens the throttle only after it has been at idle, and sends idle when its signal disappears. The rules are laws O1 to O10 in `docs/laws.md`.
+
 ## Using the edge console
 
 Every feature starts disabled and every engine output pin starts released. Enable one feature at a time with `enable <name>`; `status` prints one line per feature and `help` lists the commands. `save` keeps the input features and the link for the next power-up; ignition, starter and servo never start enabled.

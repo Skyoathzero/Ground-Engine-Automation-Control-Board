@@ -1,0 +1,11 @@
+spec Operator.tla
+check INVARIANTS TypeOK OnePressOneCommand PressIsNeverLost GreenButtonMeaning SilentWhenOff KnobNeverPreempts OpenWaitsItsTurn OpenNeedsRealOpenSignal OpenOnlyAfterIdle LostKnobClosesThrottle EdgeNeverLeftOpen
+reach OpenSent | steady
+reach EdgeOpened | steady
+reach KnobCommandLost | steady
+reach StopSent | steady
+reach StartSent | steady
+reach IdleOnLostSignal | steady
+reach KnobWaitedForButton | steady
+run steady knob sends each change once | Streams=FALSE
+run streaming knob keeps sending while it turns | Streams=TRUE

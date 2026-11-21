@@ -8,9 +8,13 @@
 #include "engine_safety.h"
 #include "link_control.h"
 #include "link_frame.h"
+#include "operator_input.h"
 
 namespace pins {
 constexpr uint8_t kCommandButton = 0;
+constexpr uint8_t kKnobSignal = 4;
+constexpr uint8_t kIgnitionButton = 13;
+constexpr uint8_t kStarterButton = 14;
 }
 
 namespace timing {
@@ -20,6 +24,13 @@ constexpr uint32_t kWatchEveryMs = 1000;
 constexpr uint8_t kRadioChannel = 1;
 constexpr uint32_t kConsoleBaud = 115200;
 }
+
+struct DebouncedButton {
+  uint8_t pin;
+  bool raw_last;
+  bool pressed;
+  uint32_t changed_ms;
+};
 
 struct RadioItem {
   uint8_t mac[6];
@@ -56,6 +67,30 @@ bool button_pressed = false;
 uint32_t button_changed_ms = 0;
 char console_line[96];
 size_t console_length = 0;
+bool inputs_enabled = false;
+operator_input::Settings operator_settings;
+operator_input::State operator_state;
+operator_input::Input operator_seen;
+DebouncedButton ignition_button = {pins::kIgnitionButton, false, false, 0};
+DebouncedButton starter_button = {pins::kStarterButton, false, false, 0};
+bool knob_command_tracked = false;
+uint32_t knob_command_id = 0;
+bool knob_command_unconfirmed = false;
+volatile uint32_t knob_rise_us = 0;
+volatile uint32_t knob_width_us = 0;
+volatile uint32_t knob_pulse_ms = 0;
+volatile bool knob_pulse_seen = false;
+
+void IRAM_ATTR on_knob_edge() {
+  const uint32_t now_us = micros();
+  if (digitalRead(pins::kKnobSignal) == HIGH) {
+    knob_rise_us = now_us;
+    return;
+  }
+  knob_width_us = now_us - knob_rise_us;
+  knob_pulse_ms = millis();
+  knob_pulse_seen = true;
+}
 
 void on_radio_sent(const esp_now_send_info_t*, esp_now_send_status_t status) {
   if (status == ESP_NOW_SEND_SUCCESS) {
@@ -182,6 +217,15 @@ bool telemetry_changed(const peerlink::TelemetryFrame& before,
 }
 
 void report_result(const peerlink::CommandResult& result) {
+  const bool from_knob = knob_command_tracked && result.id == knob_command_id &&
+                         result.outcome != peerlink::Outcome::None;
+  const bool accepted = result.outcome == peerlink::Outcome::Acked &&
+                        static_cast<engine::Verdict>(result.verdict) == engine::Verdict::Accepted;
+  if (from_knob) {
+    knob_command_tracked = false;
+    if (accepted) return;
+    knob_command_unconfirmed = true;
+  }
   if (result.outcome == peerlink::Outcome::Acked) {
     Serial.printf("%s: %s\n", kind_text(result.kind),
                   engine::verdict_text(static_cast<engine::Verdict>(result.verdict)));
@@ -191,27 +235,120 @@ void report_result(const peerlink::CommandResult& result) {
   }
 }
 
-void issue_kind(uint8_t kind, uint16_t value);
+bool issue_kind(uint8_t kind, uint16_t value);
 
-void issue_command(engine::CommandKind kind, uint16_t value = 0) {
-  issue_kind(static_cast<uint8_t>(kind), value);
+bool issue_command(engine::CommandKind kind, uint16_t value = 0) {
+  return issue_kind(static_cast<uint8_t>(kind), value);
 }
 
-void issue_kind(uint8_t kind, uint16_t value) {
+bool issue_kind(uint8_t kind, uint16_t value) {
   if (!peer_known) {
     Serial.println("refused: no edge address set, use: link peer <mac>");
-    return;
+    return false;
   }
   if (!peerlink::alive(control_link, millis(), link_timing)) {
     Serial.println("refused: the edge is not answering");
-    return;
+    return false;
   }
   peerlink::ControlFrame frame;
   if (!peerlink::issue(control_link, kind, value, millis(), frame)) {
     Serial.println("refused: the edge has not been heard yet");
-    return;
+    return false;
   }
   send_frame(frame);
+  return true;
+}
+
+bool sample_button(DebouncedButton& button, uint32_t now_ms) {
+  const bool raw = digitalRead(button.pin) == LOW;
+  if (raw != button.raw_last) {
+    button.raw_last = raw;
+    button.changed_ms = now_ms;
+  }
+  if ((now_ms - button.changed_ms) >= timing::kButtonDebounceMs) button.pressed = raw;
+  return button.pressed;
+}
+
+operator_input::PendingOwner pending_owner() {
+  if (!control_link.pending) return operator_input::PendingOwner::None;
+  if (knob_command_tracked && control_link.pending_id == knob_command_id) {
+    return operator_input::PendingOwner::Knob;
+  }
+  return operator_input::PendingOwner::Button;
+}
+
+void set_inputs_enabled(bool enabled) {
+  if (enabled == inputs_enabled) return;
+  inputs_enabled = enabled;
+  if (enabled) {
+    pinMode(pins::kIgnitionButton, INPUT_PULLUP);
+    pinMode(pins::kStarterButton, INPUT_PULLUP);
+    pinMode(pins::kKnobSignal, INPUT_PULLDOWN);
+    knob_pulse_seen = false;
+    attachInterrupt(digitalPinToInterrupt(pins::kKnobSignal), on_knob_edge, CHANGE);
+  } else {
+    detachInterrupt(digitalPinToInterrupt(pins::kKnobSignal));
+  }
+}
+
+void service_inputs() {
+  const uint32_t now_ms = millis();
+  operator_input::Input input;
+  input.now_ms = now_ms;
+  input.enabled = inputs_enabled;
+  input.alive = peer_known && peerlink::alive(control_link, now_ms, link_timing);
+  if (inputs_enabled) {
+    input.ignition_button = sample_button(ignition_button, now_ms);
+    input.starter_button = sample_button(starter_button, now_ms);
+    noInterrupts();
+    const bool pulse_seen = knob_pulse_seen;
+    const uint32_t width_us = knob_width_us;
+    const uint32_t pulse_ms = knob_pulse_ms;
+    interrupts();
+    input.knob_width_us = width_us > UINT16_MAX ? UINT16_MAX : static_cast<uint16_t>(width_us);
+    input.knob = operator_input::classify_knob(pulse_seen, input.knob_width_us,
+                                               now_ms - pulse_ms, operator_settings);
+  }
+  const bool knob_command_replaced = knob_command_tracked && control_link.pending &&
+                                     control_link.pending_id != knob_command_id;
+  if (knob_command_replaced) {
+    knob_command_tracked = false;
+    knob_command_unconfirmed = true;
+  }
+  input.edge_ignition = telemetry_seen && (last_telemetry.flags & peerlink::FlagIgnition) != 0;
+  input.pending = pending_owner();
+  input.knob_unconfirmed = knob_command_unconfirmed;
+  knob_command_unconfirmed = false;
+  operator_seen = input;
+
+  const operator_input::Decision decision =
+      operator_input::step(operator_state, operator_settings, input);
+  switch (decision.kind) {
+    case operator_input::Kind::None:
+      return;
+    case operator_input::Kind::IgnitionOn:
+      Serial.println("[inputs] CDI button: sending ign on");
+      issue_command(engine::CommandKind::IgnitionOn);
+      return;
+    case operator_input::Kind::Stop:
+      Serial.println("[inputs] CDI button: sending stop");
+      issue_command(engine::CommandKind::Stop);
+      return;
+    case operator_input::Kind::Start:
+      Serial.println("[inputs] starter button: sending start");
+      issue_command(engine::CommandKind::Start);
+      return;
+    case operator_input::Kind::ThrottleOpen:
+    case operator_input::Kind::ThrottleIdle: {
+      const bool open = decision.kind == operator_input::Kind::ThrottleOpen;
+      const bool issued = open ? issue_command(engine::CommandKind::ThrottleSet, decision.width_us)
+                               : issue_command(engine::CommandKind::ThrottleIdle);
+      knob_command_tracked = issued;
+      knob_command_id = control_link.pending_id;
+      if (!issued) knob_command_unconfirmed = true;
+      return;
+    }
+  }
 }
 
 void sample_command_button() {
@@ -254,6 +391,13 @@ void print_status() {
   } else {
     Serial.println("[edge] nothing heard yet");
   }
+  Serial.printf("[inputs] enabled=%d cdi_button=%d starter_button=%d knob=%s knob_us=%u armed=%d "
+                "told=%s idle_below_us=%u pins=%u,%u,%u\n",
+                inputs_enabled, operator_seen.ignition_button, operator_seen.starter_button,
+                operator_input::knob_text(operator_seen.knob), operator_seen.knob_width_us,
+                operator_state.armed, operator_input::told_text(operator_state.told),
+                operator_settings.knob_idle_below_us, pins::kIgnitionButton, pins::kStarterButton,
+                pins::kKnobSignal);
 }
 
 void print_help() {
@@ -264,6 +408,8 @@ void print_help() {
   Serial.println("link peer <aa:bb:cc:dd:ee:ff> | link peer none | link mac");
   Serial.println("log frames on|off");
   Serial.println("BOOT button: sends ign on, or ign off when the edge reports ignition on");
+  Serial.println("enable inputs | disable inputs | save   (CDI button, starter button and throttle knob)");
+  Serial.println("knob idle <width_us>   (a knob reading below this is idle; the knob opens the throttle only after it was at idle)");
 }
 
 bool parse_number(const char* text, uint32_t& value) {
@@ -338,31 +484,56 @@ void handle_line(char* line) {
   }
 
   if (strcmp(first, "ign") == 0 && second != nullptr) {
-    if (strcmp(second, "on") == 0) return issue_command(engine::CommandKind::IgnitionOn);
-    if (strcmp(second, "off") == 0) return issue_command(engine::CommandKind::IgnitionOff);
+    if (strcmp(second, "on") == 0) return void(issue_command(engine::CommandKind::IgnitionOn));
+    if (strcmp(second, "off") == 0) return void(issue_command(engine::CommandKind::IgnitionOff));
   }
   if (strcmp(first, "starter") == 0 && second != nullptr) {
-    if (strcmp(second, "on") == 0) return issue_command(engine::CommandKind::JogOn);
-    if (strcmp(second, "off") == 0) return issue_command(engine::CommandKind::JogOff);
+    if (strcmp(second, "on") == 0) return void(issue_command(engine::CommandKind::JogOn));
+    if (strcmp(second, "off") == 0) return void(issue_command(engine::CommandKind::JogOff));
   }
   if (strcmp(first, "relay") == 0 && second != nullptr) {
-    if (strcmp(second, "check") == 0) return issue_kind(peerlink::BoardRelayCheck, 0);
-    if (strcmp(second, "ok") == 0) return issue_kind(peerlink::BoardRelayOk, 0);
+    if (strcmp(second, "check") == 0) return void(issue_kind(peerlink::BoardRelayCheck, 0));
+    if (strcmp(second, "ok") == 0) return void(issue_kind(peerlink::BoardRelayOk, 0));
   }
-  if (strcmp(first, "start") == 0) return issue_command(engine::CommandKind::Start);
-  if (strcmp(first, "stop") == 0) return issue_command(engine::CommandKind::Stop);
+  if (strcmp(first, "start") == 0) return void(issue_command(engine::CommandKind::Start));
+  if (strcmp(first, "stop") == 0) return void(issue_command(engine::CommandKind::Stop));
 
   if (strcmp(first, "throttle") == 0 && second != nullptr) {
-    if (strcmp(second, "idle") == 0) return issue_command(engine::CommandKind::ThrottleIdle);
+    if (strcmp(second, "idle") == 0) return void(issue_command(engine::CommandKind::ThrottleIdle));
     uint32_t width_us = 0;
     if (parse_number(second, width_us) && width_us <= 2500) {
-      return issue_command(engine::CommandKind::ThrottleSet, static_cast<uint16_t>(width_us));
+      return void(issue_command(engine::CommandKind::ThrottleSet, static_cast<uint16_t>(width_us)));
     }
     Serial.println("usage: throttle <width_us> | throttle idle");
     return;
   }
 
   if (strcmp(first, "link") == 0) return handle_link(second, third);
+
+  if ((strcmp(first, "enable") == 0 || strcmp(first, "disable") == 0) && second != nullptr &&
+      strcmp(second, "inputs") == 0) {
+    set_inputs_enabled(strcmp(first, "enable") == 0);
+    Serial.printf("inputs: %s\n", inputs_enabled ? "enabled" : "disabled");
+    return;
+  }
+  if (strcmp(first, "save") == 0) {
+    settings_store.putBool("inputs", inputs_enabled);
+    settings_store.putUShort("knob_idle", operator_settings.knob_idle_below_us);
+    Serial.printf("saved: inputs %s at power-up, knob idle below %u us\n",
+                  inputs_enabled ? "enabled" : "disabled", operator_settings.knob_idle_below_us);
+    return;
+  }
+  if (strcmp(first, "knob") == 0 && second != nullptr && strcmp(second, "idle") == 0) {
+    uint32_t width_us = 0;
+    if (parse_number(third, width_us) && width_us >= operator_settings.knob_valid_min_us &&
+        width_us <= operator_settings.knob_valid_max_us) {
+      operator_settings.knob_idle_below_us = static_cast<uint16_t>(width_us);
+      Serial.printf("knob idle: below %u us\n", operator_settings.knob_idle_below_us);
+      return;
+    }
+    Serial.println("usage: knob idle <width_us>");
+    return;
+  }
 
   if (strcmp(first, "log") == 0 && second != nullptr && strcmp(second, "frames") == 0 &&
       third != nullptr) {
@@ -453,17 +624,22 @@ void setup() {
   uint32_t boot = esp_random();
   if (boot == 0) boot = 1;
   control_link.boot = boot;
+  operator_settings.knob_idle_below_us =
+      settings_store.getUShort("knob_idle", operator_settings.knob_idle_below_us);
+  set_inputs_enabled(settings_store.getBool("inputs", false));
   const bool radio_ok = start_radio();
   if (radio_ok) register_radio_peer();
   enableLoopWDT();
   Serial.println();
-  Serial.printf("control ready, boot %08lx, radio %s, type help\n",
-                static_cast<unsigned long>(control_link.boot), radio_ok ? "on" : "FAILED");
+  Serial.printf("control ready, boot %08lx, radio %s, inputs %s, type help\n",
+                static_cast<unsigned long>(control_link.boot), radio_ok ? "on" : "FAILED",
+                inputs_enabled ? "enabled" : "disabled");
 }
 
 void loop() {
   read_console();
   drain_radio();
   sample_command_button();
+  service_inputs();
   service_link();
 }

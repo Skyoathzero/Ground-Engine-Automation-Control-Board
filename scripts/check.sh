@@ -25,7 +25,7 @@ arduino-cli compile --fqbn "$control_board" --library "$repo/firmware/core" \
   --build-path "$build/control" --warnings all "$repo/firmware/control" | tail -n 2
 
 echo "== models"
-for model in EdgeSafety Link; do
+for model in EdgeSafety Link Operator; do
   bash "$skill/scripts/tlc-matrix.sh" "$repo/tla/$model.matrix" | grep -E "^(PASS|FAIL|SUMMARY|UNAVAILABLE)"
   python3 "$skill/scripts/mutate.py" "$repo/tla/$model.mutations" | grep -E "^(MISSED|UNCOVERED|SUMMARY|UNAVAILABLE)"
 done

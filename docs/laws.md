@@ -54,6 +54,29 @@ TLC result: 4 of 4 scenarios pass (879,820 states), 5 of 5 reachability checks p
 
 Found by the model before any hardware ran it: a command still waiting for its acknowledgement was resent after the edge rebooted and so ran twice. A pending command is now bound to the edge session it was issued to.
 
+## Operator input laws
+
+Model: `tla/Operator.tla`. Code: `firmware/core/src/operator_input.cpp`, function `step`, called from `firmware/control/control.ino`.
+
+The model lets every input change to any value between two steps of the control board, lets any waiting command be acknowledged, refused or lost, and lets a command that was replaced before its answer either reach the edge or not.
+
+| Law | Guarantee | Model name |
+|---|---|---|
+| O1 | A button sends a command only for a press that began while the inputs were on. Holding it sends nothing more, and a button already held when the inputs are switched on sends nothing. | `OnePressOneCommand` |
+| O2 | A press made while the edge is answering sends its command in that step. Neither the knob nor a waiting command delays it. If both buttons are pressed at once, the CDI button wins. | `PressIsNeverLost` |
+| O3 | The CDI button sends `stop` when the edge reports ignition on, and `ign on` otherwise. | `GreenButtonMeaning` |
+| O4 | Nothing is sent while the inputs are off or the edge is not answering. A press made then is not kept for later. | `SilentWhenOff` |
+| O5 | The knob never replaces a button command that is still waiting for its answer. | `KnobNeverPreempts` |
+| O6 | The knob sends an opening only when no command is waiting. | `OpenWaitsItsTurn` |
+| O7 | An opening is sent only while the knob signal is present, in range and above idle. | `OpenNeedsRealOpenSignal` |
+| O8 | An opening is sent only if the knob has been seen at idle since the inputs were switched on, the edge last stopped answering, the knob signal was last missing, and the last `stop` from the CDI button. | `OpenOnlyAfterIdle` |
+| O9 | When the knob leaves the open range or its signal disappears while the edge was last told to open, idle is sent in that step unless a button command is waiting or a button is pressed. | `LostKnobClosesThrottle` |
+| O10 | The control board never rests with the edge's throttle open while the knob is not open: either a command is on its way, or the edge is at idle. This holds when a knob command is lost, refused, or replaced by a button command. | `EdgeNeverLeftOpen` |
+
+TLC result: 2 of 2 scenarios pass (77,400 states), 7 of 7 reachability checks pass, 16 of 16 planted bugs detected. All ten laws are `model-only`.
+
+Found by the model before the firmware was written: a knob command that got no answer, or that a button command replaced, was taken as delivered. With the knob back at idle the edge could have stayed open. The control board now forgets what it told the edge whenever a knob command is not confirmed, and sends it again.
+
 ## Open holes
 
 - No law is `reproduced`. The C++ is checked against the model by reading only.
@@ -63,6 +86,10 @@ Found by the model before any hardware ran it: a command still waiting for its a
 - Manual starter test has no rest period of its own, so it can be repeated back to back.
 - Liveness is not stated: no law says a command is eventually acknowledged.
 - Feature switches, the console parser, settings storage and pin handling are in the sketches and are not covered by any law.
+- The operator model treats button debouncing, the knob's pulse measurement and the 100 ms spacing of knob commands as given. They are in the control sketch and are not covered by a law.
+- Law O10 says a command is on its way, not that it arrives. How long the throttle can stay open after the knob closes is bounded by the link's give-up time, about one second, and after that by the edge's own link timeout. No law states that bound.
+- The throttle knob module has a `Select` button that switches it to a fixed mid position or a continuous sweep. The firmware cannot tell either from a hand on the knob. Law O8 does not help once the knob has been at idle.
+- Disabling the inputs with the throttle open leaves the edge where it is. Laws O9 and O10 apply only while the inputs are on.
 
 ## Assumptions outside the laws
 
@@ -73,6 +100,9 @@ Found by the model before any hardware ran it: a command still waiting for its a
 - One pulse per revolution is assumed.
 - The relay module is assumed to switch on when its input is low. Every output pin stays an input until its feature is enabled, so a wrong assumption cannot switch anything at boot.
 - The arm switch in series with the starter relay is physical and outside the firmware.
+- The operator model assumes the control board's loop runs at least once between any two changes of its inputs, so no press or link drop is shorter than one loop.
+- Throttle commands typed on the control console while the inputs are on are outside the operator laws.
+- The knob's pulse width is sent to the edge unchanged, as a servo pulse width. The edge clamps it to its own idle and maximum limits.
 - Once the relay check has been confirmed with `relay ok`, the edge enables ignition, starter and servo at every power-up. There is no local arming input, by the owner's decision on 2026-11-21, so nothing at the engine stops it short of cutting its power, the starter line's arm switch, or the CDI supply.
 
 ## Recheck
