@@ -1,0 +1,317 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 136">
+  <defs>
+    <linearGradient id="opto4-pcb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e6b38"/>
+      <stop offset="50%" stop-color="#17592d"/>
+      <stop offset="100%" stop-color="#114522"/>
+    </linearGradient>
+    <linearGradient id="opto4-term" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#45c46a"/>
+      <stop offset="22%" stop-color="#2da652"/>
+      <stop offset="82%" stop-color="#1f803c"/>
+      <stop offset="100%" stop-color="#16612d"/>
+    </linearGradient>
+    <radialGradient id="opto4-screw" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#f5f8fa"/>
+      <stop offset="55%" stop-color="#c3cbd4"/>
+      <stop offset="100%" stop-color="#7a8490"/>
+    </radialGradient>
+    <linearGradient id="opto4-ic" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3b414b"/>
+      <stop offset="100%" stop-color="#171a1f"/>
+    </linearGradient>
+    <radialGradient id="opto4-led" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ff8c8c"/>
+      <stop offset="48%" stop-color="#e02626"/>
+      <stop offset="100%" stop-color="#871010"/>
+    </radialGradient>
+    <linearGradient id="opto4-jumper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eb4646"/>
+      <stop offset="35%" stop-color="#c92424"/>
+      <stop offset="100%" stop-color="#8c1515"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="2" y="2" width="152" height="132" rx="4" fill="url(#opto4-pcb)" stroke="#0a2e16" stroke-width="1.2"/>
+  <rect x="3.5" y="3.5" width="149" height="129" rx="3" fill="none" stroke="#3aa15d" stroke-width="0.6" opacity="0.5"/>
+
+  <g fill="none" stroke="#2d8c4e" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.6">
+    <path d="M 26 25 L 26 39"/>
+    <path d="M 40 25 L 40 36 L 31.5 36 L 31.5 39"/>
+    <path d="M 26 59 L 26 71"/>
+    <path d="M 31.5 59 L 31.5 65 L 40 65 L 40 71"/>
+    <path d="M 26 83 L 26 111"/>
+    <path d="M 40 83 L 40 111"/>
+
+    <path d="M 56 25 L 56 39"/>
+    <path d="M 70 25 L 70 36 L 61.5 36 L 61.5 39"/>
+    <path d="M 56 59 L 56 71"/>
+    <path d="M 61.5 59 L 61.5 65 L 70 65 L 70 71"/>
+    <path d="M 56 83 L 56 111"/>
+    <path d="M 70 83 L 70 111"/>
+
+    <path d="M 86 25 L 86 39"/>
+    <path d="M 100 25 L 100 36 L 91.5 36 L 91.5 39"/>
+    <path d="M 86 59 L 86 71"/>
+    <path d="M 91.5 59 L 91.5 65 L 100 65 L 100 71"/>
+    <path d="M 86 83 L 86 111"/>
+    <path d="M 100 83 L 100 111"/>
+
+    <path d="M 116 25 L 116 39"/>
+    <path d="M 130 25 L 130 36 L 121.5 36 L 121.5 39"/>
+    <path d="M 116 59 L 116 71"/>
+    <path d="M 121.5 59 L 121.5 65 L 130 65 L 130 71"/>
+    <path d="M 116 83 L 116 111"/>
+    <path d="M 130 83 L 130 111"/>
+  </g>
+
+  <g>
+    <circle cx="10" cy="10" r="4.6" fill="#c9ae63" stroke="#7d672b" stroke-width="0.6"/>
+    <circle cx="10" cy="10" r="2.9" fill="#e9e5de" stroke="#474d56" stroke-width="0.7"/>
+    <circle cx="146" cy="10" r="4.6" fill="#c9ae63" stroke="#7d672b" stroke-width="0.6"/>
+    <circle cx="146" cy="10" r="2.9" fill="#e9e5de" stroke="#474d56" stroke-width="0.7"/>
+    <circle cx="10" cy="126" r="4.6" fill="#c9ae63" stroke="#7d672b" stroke-width="0.6"/>
+    <circle cx="10" cy="126" r="2.9" fill="#e9e5de" stroke="#474d56" stroke-width="0.7"/>
+    <circle cx="146" cy="126" r="4.6" fill="#c9ae63" stroke="#7d672b" stroke-width="0.6"/>
+    <circle cx="146" cy="126" r="2.9" fill="#e9e5de" stroke="#474d56" stroke-width="0.7"/>
+  </g>
+
+  <g>
+    <rect x="19" y="5" width="28" height="20" rx="1.6" fill="url(#opto4-term)" stroke="#0d401e" stroke-width="0.9"/>
+    <line x1="20" y1="6" x2="46" y2="6" stroke="#78e89a" stroke-width="0.8" opacity="0.75"/>
+    <line x1="33" y1="5" x2="33" y2="25" stroke="#0d401e" stroke-width="0.9"/>
+    <rect x="22" y="5.5" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <rect x="36" y="5.5" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <circle cx="26" cy="15.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="26" cy="15.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="23.2" y1="12.9" x2="28.8" y2="18.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="23.5" y1="12.5" x2="29.1" y2="17.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+    <circle cx="40" cy="15.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="40" cy="15.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="37.2" y1="12.9" x2="42.8" y2="18.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="37.5" y1="12.5" x2="43.1" y2="17.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+
+    <rect x="49" y="5" width="28" height="20" rx="1.6" fill="url(#opto4-term)" stroke="#0d401e" stroke-width="0.9"/>
+    <line x1="50" y1="6" x2="76" y2="6" stroke="#78e89a" stroke-width="0.8" opacity="0.75"/>
+    <line x1="63" y1="5" x2="63" y2="25" stroke="#0d401e" stroke-width="0.9"/>
+    <rect x="52" y="5.5" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <rect x="66" y="5.5" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <circle cx="56" cy="15.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="56" cy="15.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="53.2" y1="12.9" x2="58.8" y2="18.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="53.5" y1="12.5" x2="59.1" y2="17.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+    <circle cx="70" cy="15.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="70" cy="15.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="67.2" y1="12.9" x2="72.8" y2="18.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="67.5" y1="12.5" x2="73.1" y2="17.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+
+    <rect x="79" y="5" width="28" height="20" rx="1.6" fill="url(#opto4-term)" stroke="#0d401e" stroke-width="0.9"/>
+    <line x1="80" y1="6" x2="106" y2="6" stroke="#78e89a" stroke-width="0.8" opacity="0.75"/>
+    <line x1="93" y1="5" x2="93" y2="25" stroke="#0d401e" stroke-width="0.9"/>
+    <rect x="82" y="5.5" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <rect x="96" y="5.5" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <circle cx="86" cy="15.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="86" cy="15.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="83.2" y1="12.9" x2="88.8" y2="18.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="83.5" y1="12.5" x2="89.1" y2="17.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+    <circle cx="100" cy="15.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="100" cy="15.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="97.2" y1="12.9" x2="102.8" y2="18.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="97.5" y1="12.5" x2="103.1" y2="17.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+
+    <rect x="109" y="5" width="28" height="20" rx="1.6" fill="url(#opto4-term)" stroke="#0d401e" stroke-width="0.9"/>
+    <line x1="110" y1="6" x2="136" y2="6" stroke="#78e89a" stroke-width="0.8" opacity="0.75"/>
+    <line x1="123" y1="5" x2="123" y2="25" stroke="#0d401e" stroke-width="0.9"/>
+    <rect x="112" y="5.5" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <rect x="126" y="5.5" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <circle cx="116" cy="15.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="116" cy="15.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="113.2" y1="12.9" x2="118.8" y2="18.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="113.5" y1="12.5" x2="119.1" y2="17.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+    <circle cx="130" cy="15.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="130" cy="15.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="127.2" y1="12.9" x2="132.8" y2="18.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="127.5" y1="12.5" x2="133.1" y2="17.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+  </g>
+
+  <g font-family="Helvetica, Arial, sans-serif" font-size="7.2" font-weight="700" fill="#f4f7f5" text-anchor="middle">
+    <text x="26" y="34">IN4</text>
+    <text x="40" y="34">G</text>
+    <text x="56" y="34">IN3</text>
+    <text x="70" y="34">G</text>
+    <text x="86" y="34">IN2</text>
+    <text x="100" y="34">G</text>
+    <text x="116" y="34">IN1</text>
+    <text x="130" y="34">G</text>
+  </g>
+
+  <g>
+    <rect x="24.5" y="38.5" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="30.3" y="38.5" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="24.5" y="55.9" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="30.3" y="55.9" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="22" y="42" width="13.2" height="14" rx="1.2" fill="url(#opto4-ic)" stroke="#555e6b" stroke-width="0.7"/>
+    <line x1="23.2" y1="43.3" x2="34" y2="43.3" stroke="#535c69" stroke-width="0.5"/>
+    <circle cx="25" cy="45.2" r="1.1" fill="#707987"/>
+    <rect x="39.2" y="44.2" width="4.4" height="2" rx="0.3" fill="#cfd6de"/>
+    <rect x="39.2" y="52" width="4.4" height="2" rx="0.3" fill="#cfd6de"/>
+    <rect x="38.8" y="45.8" width="5.2" height="6.6" rx="0.7" fill="#e6e8ec" stroke="#7e858f" stroke-width="0.45"/>
+    <rect x="39.8" y="46.9" width="3.2" height="4.4" rx="1.1" fill="url(#opto4-led)"/>
+    <circle cx="40.9" cy="48.2" r="0.6" fill="#ffd6d6" opacity="0.85"/>
+
+    <rect x="54.5" y="38.5" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="60.3" y="38.5" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="54.5" y="55.9" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="60.3" y="55.9" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="52" y="42" width="13.2" height="14" rx="1.2" fill="url(#opto4-ic)" stroke="#555e6b" stroke-width="0.7"/>
+    <line x1="53.2" y1="43.3" x2="64" y2="43.3" stroke="#535c69" stroke-width="0.5"/>
+    <circle cx="55" cy="45.2" r="1.1" fill="#707987"/>
+    <rect x="69.2" y="44.2" width="4.4" height="2" rx="0.3" fill="#cfd6de"/>
+    <rect x="69.2" y="52" width="4.4" height="2" rx="0.3" fill="#cfd6de"/>
+    <rect x="68.8" y="45.8" width="5.2" height="6.6" rx="0.7" fill="#e6e8ec" stroke="#7e858f" stroke-width="0.45"/>
+    <rect x="69.8" y="46.9" width="3.2" height="4.4" rx="1.1" fill="url(#opto4-led)"/>
+    <circle cx="70.9" cy="48.2" r="0.6" fill="#ffd6d6" opacity="0.85"/>
+
+    <rect x="84.5" y="38.5" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="90.3" y="38.5" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="84.5" y="55.9" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="90.3" y="55.9" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="82" y="42" width="13.2" height="14" rx="1.2" fill="url(#opto4-ic)" stroke="#555e6b" stroke-width="0.7"/>
+    <line x1="83.2" y1="43.3" x2="94" y2="43.3" stroke="#535c69" stroke-width="0.5"/>
+    <circle cx="85" cy="45.2" r="1.1" fill="#707987"/>
+    <rect x="99.2" y="44.2" width="4.4" height="2" rx="0.3" fill="#cfd6de"/>
+    <rect x="99.2" y="52" width="4.4" height="2" rx="0.3" fill="#cfd6de"/>
+    <rect x="98.8" y="45.8" width="5.2" height="6.6" rx="0.7" fill="#e6e8ec" stroke="#7e858f" stroke-width="0.45"/>
+    <rect x="99.8" y="46.9" width="3.2" height="4.4" rx="1.1" fill="url(#opto4-led)"/>
+    <circle cx="100.9" cy="48.2" r="0.6" fill="#ffd6d6" opacity="0.85"/>
+
+    <rect x="114.5" y="38.5" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="120.3" y="38.5" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="114.5" y="55.9" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="120.3" y="55.9" width="2.4" height="3.6" rx="0.3" fill="#cfd6de" stroke="#707882" stroke-width="0.35"/>
+    <rect x="112" y="42" width="13.2" height="14" rx="1.2" fill="url(#opto4-ic)" stroke="#555e6b" stroke-width="0.7"/>
+    <line x1="113.2" y1="43.3" x2="124" y2="43.3" stroke="#535c69" stroke-width="0.5"/>
+    <circle cx="115" cy="45.2" r="1.1" fill="#707987"/>
+    <rect x="129.2" y="44.2" width="4.4" height="2" rx="0.3" fill="#cfd6de"/>
+    <rect x="129.2" y="52" width="4.4" height="2" rx="0.3" fill="#cfd6de"/>
+    <rect x="128.8" y="45.8" width="5.2" height="6.6" rx="0.7" fill="#e6e8ec" stroke="#7e858f" stroke-width="0.45"/>
+    <rect x="129.8" y="46.9" width="3.2" height="4.4" rx="1.1" fill="url(#opto4-led)"/>
+    <circle cx="130.9" cy="48.2" r="0.6" fill="#ffd6d6" opacity="0.85"/>
+  </g>
+
+  <g>
+    <rect x="26" y="70" width="14" height="12" rx="1.2" fill="#181b20" stroke="#424852" stroke-width="0.6"/>
+    <rect x="26.6" y="71.2" width="12.8" height="9.6" rx="1.2" fill="url(#opto4-jumper)" stroke="#6e0e0e" stroke-width="0.6"/>
+    <line x1="27.8" y1="72.3" x2="38.2" y2="72.3" stroke="#ff8a8a" stroke-width="0.6" opacity="0.75"/>
+    <rect x="29.4" y="74.6" width="2.2" height="2.8" rx="0.4" fill="#6b1010"/>
+    <rect x="34.4" y="74.6" width="2.2" height="2.8" rx="0.4" fill="#6b1010"/>
+
+    <rect x="56" y="70" width="14" height="12" rx="1.2" fill="#181b20" stroke="#424852" stroke-width="0.6"/>
+    <rect x="56.6" y="71.2" width="12.8" height="9.6" rx="1.2" fill="url(#opto4-jumper)" stroke="#6e0e0e" stroke-width="0.6"/>
+    <line x1="57.8" y1="72.3" x2="68.2" y2="72.3" stroke="#ff8a8a" stroke-width="0.6" opacity="0.75"/>
+    <rect x="59.4" y="74.6" width="2.2" height="2.8" rx="0.4" fill="#6b1010"/>
+    <rect x="64.4" y="74.6" width="2.2" height="2.8" rx="0.4" fill="#6b1010"/>
+
+    <rect x="86" y="70" width="14" height="12" rx="1.2" fill="#181b20" stroke="#424852" stroke-width="0.6"/>
+    <rect x="86.6" y="71.2" width="12.8" height="9.6" rx="1.2" fill="url(#opto4-jumper)" stroke="#6e0e0e" stroke-width="0.6"/>
+    <line x1="87.8" y1="72.3" x2="98.2" y2="72.3" stroke="#ff8a8a" stroke-width="0.6" opacity="0.75"/>
+    <rect x="89.4" y="74.6" width="2.2" height="2.8" rx="0.4" fill="#6b1010"/>
+    <rect x="94.4" y="74.6" width="2.2" height="2.8" rx="0.4" fill="#6b1010"/>
+
+    <rect x="116" y="70" width="14" height="12" rx="1.2" fill="#181b20" stroke="#424852" stroke-width="0.6"/>
+    <rect x="116.6" y="71.2" width="12.8" height="9.6" rx="1.2" fill="url(#opto4-jumper)" stroke="#6e0e0e" stroke-width="0.6"/>
+    <line x1="117.8" y1="72.3" x2="128.2" y2="72.3" stroke="#ff8a8a" stroke-width="0.6" opacity="0.75"/>
+    <rect x="119.4" y="74.6" width="2.2" height="2.8" rx="0.4" fill="#6b1010"/>
+    <rect x="124.4" y="74.6" width="2.2" height="2.8" rx="0.4" fill="#6b1010"/>
+  </g>
+
+  <g>
+    <rect x="27.2" y="88" width="2.1" height="3.6" rx="0.3" fill="#cfd6de"/>
+    <rect x="36.7" y="88" width="2.1" height="3.6" rx="0.3" fill="#cfd6de"/>
+    <rect x="29.3" y="88.2" width="7.4" height="3.2" fill="#232830" stroke="#49505c" stroke-width="0.35"/>
+
+    <rect x="57.2" y="88" width="2.1" height="3.6" rx="0.3" fill="#cfd6de"/>
+    <rect x="66.7" y="88" width="2.1" height="3.6" rx="0.3" fill="#cfd6de"/>
+    <rect x="59.3" y="88.2" width="7.4" height="3.2" fill="#232830" stroke="#49505c" stroke-width="0.35"/>
+
+    <rect x="87.2" y="88" width="2.1" height="3.6" rx="0.3" fill="#cfd6de"/>
+    <rect x="96.7" y="88" width="2.1" height="3.6" rx="0.3" fill="#cfd6de"/>
+    <rect x="89.3" y="88.2" width="7.4" height="3.2" fill="#232830" stroke="#49505c" stroke-width="0.35"/>
+
+    <rect x="117.2" y="88" width="2.1" height="3.6" rx="0.3" fill="#cfd6de"/>
+    <rect x="126.7" y="88" width="2.1" height="3.6" rx="0.3" fill="#cfd6de"/>
+    <rect x="119.3" y="88.2" width="7.4" height="3.2" fill="#232830" stroke="#49505c" stroke-width="0.35"/>
+  </g>
+
+  <g font-family="Helvetica, Arial, sans-serif" font-size="7.2" font-weight="700" fill="#f4f7f5" text-anchor="middle">
+    <text x="26" y="107">G</text>
+    <text x="40" y="107">V4</text>
+    <text x="56" y="107">G</text>
+    <text x="70" y="107">V3</text>
+    <text x="86" y="107">G</text>
+    <text x="100" y="107">V2</text>
+    <text x="116" y="107">G</text>
+    <text x="130" y="107">V1</text>
+  </g>
+
+  <g>
+    <rect x="19" y="111" width="28" height="20" rx="1.6" fill="url(#opto4-term)" stroke="#0d401e" stroke-width="0.9"/>
+    <line x1="20" y1="112" x2="46" y2="112" stroke="#78e89a" stroke-width="0.8" opacity="0.75"/>
+    <line x1="33" y1="111" x2="33" y2="131" stroke="#0d401e" stroke-width="0.9"/>
+    <rect x="22" y="127.9" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <rect x="36" y="127.9" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <circle cx="26" cy="120.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="26" cy="120.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="23.2" y1="117.9" x2="28.8" y2="123.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="23.5" y1="117.5" x2="29.1" y2="122.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+    <circle cx="40" cy="120.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="40" cy="120.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="37.2" y1="117.9" x2="42.8" y2="123.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="37.5" y1="117.5" x2="43.1" y2="122.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+
+    <rect x="49" y="111" width="28" height="20" rx="1.6" fill="url(#opto4-term)" stroke="#0d401e" stroke-width="0.9"/>
+    <line x1="50" y1="112" x2="76" y2="112" stroke="#78e89a" stroke-width="0.8" opacity="0.75"/>
+    <line x1="63" y1="111" x2="63" y2="131" stroke="#0d401e" stroke-width="0.9"/>
+    <rect x="52" y="127.9" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <rect x="66" y="127.9" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <circle cx="56" cy="120.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="56" cy="120.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="53.2" y1="117.9" x2="58.8" y2="123.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="53.5" y1="117.5" x2="59.1" y2="122.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+    <circle cx="70" cy="120.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="70" cy="120.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="67.2" y1="117.9" x2="72.8" y2="123.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="67.5" y1="117.5" x2="73.1" y2="122.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+
+    <rect x="79" y="111" width="28" height="20" rx="1.6" fill="url(#opto4-term)" stroke="#0d401e" stroke-width="0.9"/>
+    <line x1="80" y1="112" x2="106" y2="112" stroke="#78e89a" stroke-width="0.8" opacity="0.75"/>
+    <line x1="93" y1="111" x2="93" y2="131" stroke="#0d401e" stroke-width="0.9"/>
+    <rect x="82" y="127.9" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <rect x="96" y="127.9" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <circle cx="86" cy="120.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="86" cy="120.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="83.2" y1="117.9" x2="88.8" y2="123.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="83.5" y1="117.5" x2="89.1" y2="122.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+    <circle cx="100" cy="120.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="100" cy="120.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="97.2" y1="117.9" x2="102.8" y2="123.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="97.5" y1="117.5" x2="103.1" y2="122.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+
+    <rect x="109" y="111" width="28" height="20" rx="1.6" fill="url(#opto4-term)" stroke="#0d401e" stroke-width="0.9"/>
+    <line x1="110" y1="112" x2="136" y2="112" stroke="#78e89a" stroke-width="0.8" opacity="0.75"/>
+    <line x1="123" y1="111" x2="123" y2="131" stroke="#0d401e" stroke-width="0.9"/>
+    <rect x="112" y="127.9" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <rect x="126" y="127.9" width="8" height="2.6" rx="0.5" fill="#0b3619"/>
+    <circle cx="116" cy="120.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="116" cy="120.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="113.2" y1="117.9" x2="118.8" y2="123.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="113.5" y1="117.5" x2="119.1" y2="122.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+    <circle cx="130" cy="120.5" r="5.5" fill="#0e4521" stroke="#5ed986" stroke-width="0.5"/>
+    <circle cx="130" cy="120.5" r="4.2" fill="url(#opto4-screw)" stroke="#555e68" stroke-width="0.5"/>
+    <line x1="127.2" y1="117.9" x2="132.8" y2="123.1" stroke="#3c434a" stroke-width="1.4" stroke-linecap="round"/>
+    <line x1="127.5" y1="117.5" x2="133.1" y2="122.7" stroke="#edf2f7" stroke-width="0.4" stroke-linecap="round"/>
+  </g>
+
+  <text x="8.5" y="68" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="700" fill="#f4f7f5" transform="rotate(90 8.5 68)">HY-M154</text>
+  <text x="143.5" y="68" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="700" fill="#f4f7f5" transform="rotate(90 143.5 68)">817 Module</text>
+</svg>
