@@ -12,7 +12,6 @@
 
 namespace pins {
 constexpr uint8_t kKnob = 1;
-constexpr uint8_t kArmSwitch = 2;
 constexpr uint8_t kRpmPlug = 4;
 constexpr uint8_t kRpmSensor = 5;
 constexpr uint8_t kTestPulse = 6;
@@ -27,7 +26,6 @@ namespace timing {
 constexpr uint32_t kTelemetryEveryMs = 100;
 constexpr uint32_t kFreshMs = 500;
 constexpr uint32_t kButtonDebounceMs = 20;
-constexpr uint32_t kArmDebounceMs = 50;
 constexpr uint32_t kKnobEveryMs = 20;
 constexpr uint32_t kLedOnMs = 30;
 constexpr uint32_t kRpmLogEveryMs = 500;
@@ -91,9 +89,6 @@ bool button_raw_last = false;
 uint32_t button_changed_ms = 0;
 bool relay_check_passed = false;
 bool relay_check_running = false;
-bool arm_switch_on = false;
-bool arm_raw_last = false;
-uint32_t arm_changed_ms = 0;
 uint16_t knob_width_us = 0;
 uint32_t knob_sampled_ms = 0;
 uint32_t telemetry_sent_ms = 0;
@@ -415,54 +410,28 @@ void disable_feature(Feature feature) {
   feature_enabled[static_cast<size_t>(feature)] = false;
 }
 
-constexpr Feature kArmedFeatures[] = {Feature::Ignition, Feature::Starter, Feature::Servo};
+constexpr Feature kEngineOutputs[] = {Feature::Ignition, Feature::Starter, Feature::Servo};
 
-void apply_arm_switch() {
-  if (!arm_switch_on) relay_check_running = false;
-  if (arm_switch_on && !relay_check_passed && !relay_check_running) {
-    Serial.println("[arm] jumper is on but ignored until the relay check: send relay check");
-    return;
+void enable_engine_outputs() {
+  for (Feature feature : kEngineOutputs) {
+    if (!enabled(feature)) enable_feature(feature);
   }
-  if (arm_switch_on) {
-    for (Feature feature : kArmedFeatures) {
-      if (!enabled(feature)) enable_feature(feature);
-    }
-    Serial.println("[arm] armed: ign, starter and servo enabled");
-    return;
-  }
-  for (Feature feature : kArmedFeatures) {
-    if (enabled(feature)) disable_feature(feature);
-  }
-  Serial.println("[arm] disarmed: ign, starter and servo released");
 }
 
 engine::Verdict begin_relay_check() {
-  if (!arm_switch_on) return engine::Verdict::RefusedJumperOff;
   relay_check_running = true;
-  apply_arm_switch();
+  enable_engine_outputs();
+  Serial.println("[relay] check started: ign, starter and servo enabled until power-off");
   return engine::Verdict::Accepted;
 }
 
 engine::Verdict confirm_relay_check() {
-  if (!arm_switch_on) return engine::Verdict::RefusedJumperOff;
   if (!relay_check_running && !relay_check_passed) return engine::Verdict::RefusedNoRelayCheck;
   relay_check_passed = true;
   relay_check_running = false;
   settings_store.putBool("relay_ok", true);
+  Serial.println("[relay] check passed: ign, starter and servo are enabled at every power-up");
   return engine::Verdict::Accepted;
-}
-
-void sample_arm_switch() {
-  const uint32_t now_ms = millis();
-  const bool raw = digitalRead(pins::kArmSwitch) == LOW;
-  if (raw != arm_raw_last) {
-    arm_raw_last = raw;
-    arm_changed_ms = now_ms;
-  }
-  if ((now_ms - arm_changed_ms) < timing::kArmDebounceMs) return;
-  if (raw == arm_switch_on) return;
-  arm_switch_on = raw;
-  apply_arm_switch();
 }
 
 void print_mac(const uint8_t* mac) {
@@ -530,8 +499,8 @@ void print_status() {
                 static_cast<unsigned long>(telemetry_failed));
   Serial.printf("[relay] active_level=%s check_passed=%d\n",
                 relay_active_level == LOW ? "low" : "high", relay_check_passed);
-  Serial.printf("[arm] jumper=%s relay_check_running=%d pin=%u\n", arm_switch_on ? "on" : "off",
-                relay_check_running, pins::kArmSwitch);
+  Serial.printf("[relay] check_running=%d outputs_enabled_at_power_up=%d\n", relay_check_running,
+                relay_check_passed);
 }
 
 void print_help() {
@@ -543,7 +512,7 @@ void print_help() {
   Serial.println("pulse <hz>   (0 stops the test pulse)");
   Serial.println("rpm source plug|sensor");
   Serial.println("relay level low|high | relay check | relay ok");
-  Serial.println("  jumper GPIO2 to GND enables ign, starter, servo once relay check and relay ok have passed");
+  Serial.println("  after relay ok, ign, starter and servo are enabled at every power-up");
   Serial.println("link peer <aa:bb:cc:dd:ee:ff> | link peer none | link mac");
   Serial.println("log <safety|link|rpm|knob> on|off");
 }
@@ -809,11 +778,8 @@ void handle_line(char* line) {
   }
 
   if (strcmp(first, "relay") == 0 && second != nullptr && strcmp(second, "ok") == 0) {
-    if (enabled(Feature::Ignition) && enabled(Feature::Starter) && !relay_check_passed) {
-      relay_check_running = true;
-    }
-    return report("relay ok", arm_switch_on ? confirm_relay_check()
-                                            : engine::Verdict::RefusedJumperOff);
+    if (enabled(Feature::Ignition) && enabled(Feature::Starter)) relay_check_running = true;
+    return report("relay ok", confirm_relay_check());
   }
 
   if (strcmp(first, "link") == 0) return handle_link(second, third);
@@ -1005,7 +971,6 @@ void setup() {
 #if ARDUINO_USB_MODE && ARDUINO_USB_CDC_ON_BOOT
   Serial.setTxTimeoutMs(0);
 #endif
-  pinMode(pins::kArmSwitch, INPUT_PULLUP);
   settings_store.begin("edge", false);
   load_settings();
   uint32_t boot = esp_random();
@@ -1013,16 +978,17 @@ void setup() {
   edge_link.boot = boot;
   last_decision.throttle_us = limits.throttle_idle_us;
   restore_boot_profile();
+  if (relay_check_passed) enable_engine_outputs();
   enableLoopWDT();
   Serial.println();
-  Serial.printf("edge ready, boot %08lx, ign, starter and servo released, type help\n",
-                static_cast<unsigned long>(edge_link.boot));
+  Serial.printf("edge ready, boot %08lx, ign, starter and servo %s, type help\n",
+                static_cast<unsigned long>(edge_link.boot),
+                relay_check_passed ? "ENABLED (relay check passed)" : "released");
 }
 
 void loop() {
   read_console();
   drain_radio();
-  sample_arm_switch();
   sample_button();
   sample_knob();
   run_safety(engine::Command{});

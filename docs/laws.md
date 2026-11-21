@@ -73,6 +73,7 @@ Found by the model before any hardware ran it: a command still waiting for its a
 - One pulse per revolution is assumed.
 - The relay module is assumed to switch on when its input is low. Every output pin stays an input until its feature is enabled, so a wrong assumption cannot switch anything at boot.
 - The arm switch in series with the starter relay is physical and outside the firmware.
+- Once the relay check has been confirmed with `relay ok`, the edge enables ignition, starter and servo at every power-up. There is no local arming input, by the owner's decision on 2026-11-21, so nothing at the engine stops it short of cutting its power, the starter line's arm switch, or the CDI supply.
 
 ## Recheck
 

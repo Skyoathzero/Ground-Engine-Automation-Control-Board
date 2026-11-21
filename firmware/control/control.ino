@@ -259,7 +259,7 @@ void print_status() {
 void print_help() {
   Serial.println("status | help | watch on|off");
   Serial.println("ign on|off | start | stop");
-  Serial.println("relay check | relay ok   (need the enable jumper GPIO2 to GND on the edge)");
+  Serial.println("relay check | relay ok   (relay check enables the edge outputs, relay ok keeps them for every power-up)");
   Serial.println("throttle <width_us> | throttle idle");
   Serial.println("link peer <aa:bb:cc:dd:ee:ff> | link peer none | link mac");
   Serial.println("log frames on|off");

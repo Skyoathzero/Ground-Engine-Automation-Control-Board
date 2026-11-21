@@ -2,7 +2,7 @@
  "id": "R1",
  "width": 680,
  "height": 485,
- "describe": "ESP32-S3 5V to relay VCC, GPIO7 to IN1, GPIO10 to IN2. Battery plus through a 5 A fuse to relay JD-VCC, battery minus to relay GND on the 3-pin header. A jumper from GPIO2 to GND enables the outputs. The ESP32-S3 is powered from a power bank over USB. The jumper cap is removed from the relay's 3-pin header and all six screws stay empty.",
+ "describe": "ESP32-S3 5V to relay VCC, GPIO7 to IN1, GPIO10 to IN2. Battery plus through a 5 A fuse to relay JD-VCC, battery minus to relay GND on the 3-pin header. The ESP32-S3 is powered from a power bank over USB. The jumper cap is removed from the relay's 3-pin header and all six screws stay empty.",
  "parts": [
   {
    "ref": "relay",
@@ -139,21 +139,6 @@
      344
     ]
    ]
-  },
-  {
-   "from": "esp.GPIO2",
-   "to": "esp.GND_2",
-   "color": "green",
-   "via": [
-    [
-     347.916,
-     92
-    ],
-    [
-     286.92,
-     92
-    ]
-   ]
   }
  ],
  "junctions": [],
@@ -223,15 +208,6 @@
    "text": "NEG",
    "dx": 28,
    "dy": -2
-  },
-  {
-   "at": [
-    317.418,
-    92
-   ],
-   "text": "enable jumper: GPIO2 to GND",
-   "dx": 0,
-   "dy": -28
   },
   {
    "at": "esp.USB",

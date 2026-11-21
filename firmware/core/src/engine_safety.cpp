@@ -237,7 +237,7 @@ const char* verdict_text(Verdict verdict) {
     case Verdict::RefusedLatched: return "refused: throttle latched, return it to idle first";
     case Verdict::RefusedFeatureOff: return "refused: feature is disabled on the edge";
     case Verdict::RefusedUnknown: return "refused: unknown command";
-    case Verdict::RefusedJumperOff: return "refused: the enable jumper on the edge is off";
+    case Verdict::RefusedJumperOff: return "refused: outputs are not enabled on the edge";
     case Verdict::RefusedNoRelayCheck: return "refused: send relay check first";
   }
   return "refused: unknown verdict";
