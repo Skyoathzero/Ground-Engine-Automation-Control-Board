@@ -1,0 +1,350 @@
+{
+ "id": "P1",
+ "width": 680,
+ "height": 560,
+ "describe": "12 V battery POS through a 5 A fuse to a 12 V rail branching to relay JD-VCC and step-down IN+; battery NEG to a ground rail branching to relay GND_J and step-down IN-. Step-down OUT+ feeds ESP32-S3 5V and branches to relay VCC, step-down OUT- feeds ESP32-S3 GND, and ESP32-S3 GPIO7 and GPIO10 connect to relay IN1 and IN2. The jumper cap is removed from relay VCC_J and all six relay screws stay empty.",
+ "parts": [
+  {
+   "ref": "relay",
+   "part": "relay2",
+   "x": 26,
+   "y": 78,
+   "scale": 0.94,
+   "rot": 0
+  },
+  {
+   "ref": "esp",
+   "part": "esp32s3",
+   "x": 240,
+   "y": 76,
+   "scale": 1.38,
+   "rot": 0
+  },
+  {
+   "ref": "fuse",
+   "part": "fuse",
+   "x": 40.48,
+   "y": 352,
+   "scale": 0.8,
+   "rot": 270
+  },
+  {
+   "ref": "bat",
+   "part": "battery12",
+   "x": 25.48,
+   "y": 442,
+   "scale": 0.85,
+   "rot": 0
+  },
+  {
+   "ref": "sd",
+   "part": "stepdown",
+   "x": 386,
+   "y": 422,
+   "scale": 0.95,
+   "rot": 0
+  }
+ ],
+ "wires": [
+  {
+   "from": "bat.POS",
+   "to": "fuse.A",
+   "color": "red"
+  },
+  {
+   "from": "fuse.B",
+   "to": "relay.JD-VCC",
+   "color": "red"
+  },
+  {
+   "from": [
+    56.08,
+    338
+   ],
+   "to": "sd.IN+",
+   "color": "red",
+   "via": [
+    [
+     356,
+     338
+    ],
+    [
+     356,
+     427.415
+    ]
+   ]
+  },
+  {
+   "from": "bat.NEG",
+   "to": "relay.GND_J",
+   "color": "black",
+   "via": [
+    [
+     130.88,
+     424
+    ],
+    [
+     166,
+     424
+    ],
+    [
+     166,
+     320
+    ],
+    [
+     78.64,
+     320
+    ]
+   ]
+  },
+  {
+   "from": [
+    166,
+    424
+   ],
+   "to": "sd.IN-",
+   "color": "black",
+   "via": [
+    [
+     340,
+     424
+    ],
+    [
+     340,
+     485.84
+    ]
+   ]
+  },
+  {
+   "from": "sd.OUT+",
+   "to": "esp.5V",
+   "color": "red",
+   "via": [
+    [
+     591.9,
+     427.415
+    ]
+   ]
+  },
+  {
+   "from": "sd.OUT-",
+   "to": "esp.GND",
+   "color": "black",
+   "via": [
+    [
+     607.149,
+     485.84
+    ]
+   ]
+  },
+  {
+   "from": [
+    591.9,
+    274
+   ],
+   "to": "relay.VCC",
+   "color": "red",
+   "via": [
+    [
+     665,
+     274
+    ],
+    [
+     665,
+     54
+    ],
+    [
+     222,
+     54
+    ],
+    [
+     222,
+     234
+    ],
+    [
+     170.76,
+     234
+    ]
+   ]
+  },
+  {
+   "from": "esp.GPIO7",
+   "to": "relay.IN1",
+   "color": "blue",
+   "via": [
+    [
+     378.414,
+     284
+    ],
+    [
+     148.2,
+     284
+    ]
+   ]
+  },
+  {
+   "from": "esp.GPIO10",
+   "to": "relay.IN2",
+   "color": "blue",
+   "via": [
+    [
+     515.655,
+     302
+    ],
+    [
+     159.48,
+     302
+    ]
+   ]
+  }
+ ],
+ "junctions": [
+  [
+   56.08,
+   338
+  ],
+  [
+   166,
+   424
+  ],
+  [
+   591.9,
+   274
+  ]
+ ],
+ "tags": [
+  {
+   "at": "esp.GPIO7",
+   "text": "GPIO7",
+   "dx": -34,
+   "dy": 22
+  },
+  {
+   "at": "esp.GPIO10",
+   "text": "GPIO10",
+   "dx": -38,
+   "dy": 22
+  },
+  {
+   "at": "esp.5V",
+   "text": "5V",
+   "dx": -24,
+   "dy": 22
+  },
+  {
+   "at": "esp.GND",
+   "text": "GND",
+   "dx": 28,
+   "dy": 22
+  },
+  {
+   "at": "relay.JD-VCC",
+   "text": "JD-VCC",
+   "dx": -10,
+   "dy": 24
+  },
+  {
+   "at": "relay.GND_J",
+   "text": "GND_J",
+   "dx": 32,
+   "dy": 24
+  },
+  {
+   "at": "relay.VCC_J",
+   "text": "jumper cap removed",
+   "dx": 12,
+   "dy": 52,
+   "size": 10.5,
+   "tone": "warn"
+  },
+  {
+   "at": "relay.IN1",
+   "text": "IN1",
+   "dx": 28,
+   "dy": 50
+  },
+  {
+   "at": "relay.IN2",
+   "text": "IN2",
+   "dx": 58,
+   "dy": 50
+  },
+  {
+   "at": "relay.VCC",
+   "text": "VCC",
+   "dx": 24,
+   "dy": 22
+  },
+  {
+   "at": "fuse",
+   "text": "fuse 5 A",
+   "dx": 60,
+   "dy": 0
+  },
+  {
+   "at": "bat.POS",
+   "text": "POS",
+   "dx": 28,
+   "dy": 0
+  },
+  {
+   "at": "bat.NEG",
+   "text": "NEG",
+   "dx": 30,
+   "dy": 4
+  },
+  {
+   "at": "sd.IN+",
+   "text": "IN+",
+   "dx": 16,
+   "dy": -20
+  },
+  {
+   "at": "sd.IN-",
+   "text": "IN-",
+   "dx": -20,
+   "dy": 20
+  },
+  {
+   "at": "sd.OUT+",
+   "text": "OUT+",
+   "dx": 16,
+   "dy": -20
+  },
+  {
+   "at": "sd.OUT-",
+   "text": "OUT-",
+   "dx": 18,
+   "dy": 20
+  },
+  {
+   "at": "sd",
+   "text": "step-down, set to 5.0 V first",
+   "dx": 0,
+   "dy": 78
+  }
+ ],
+ "labels": [
+  {
+   "x": 18,
+   "y": 22,
+   "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+   "size": 12,
+   "muted": true
+  },
+  {
+   "x": 18,
+   "y": 38,
+   "text": "No power bank: the battery feeds everything.",
+   "size": 12,
+   "muted": true
+  },
+  {
+   "x": 26,
+   "y": 68,
+   "text": "All six screws stay empty.",
+   "size": 12,
+   "muted": true
+  }
+ ]
+}

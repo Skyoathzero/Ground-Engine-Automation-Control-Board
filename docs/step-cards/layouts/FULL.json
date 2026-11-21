@@ -1,0 +1,328 @@
+{
+  "id": "FULL",
+  "width": 680,
+  "height": 1100,
+  "describe": "Full installed wiring of the engine test stand: engine and CDI at top with existing dashed spark leads and black sensor cable; ESP32-S3 in the middle connected to CDI RPM yellow via R ? (from M1) on GPIO4, RPM brown to GND, sensor cable splice via 100 kΩ and 150 kΩ divider on GPIO5, servo SIG on GPIO18, stop button on GPIO9 to GND, relay IN1 on GPIO7 (starter), IN2 on GPIO10 (ignition), and 5V to relay VCC; 12 V battery at bottom feeding red positive and black ground rails to the step-down via 5 A fuse for the servo and ESP32-S3 GND, relay JD-VCC via 5 A fuse and GND_J, relay 2 COM via 3 A fuse and NO to CDI PWR_RED with existing CDI PWR_BLK to ground rail, and relay 1 COM via 10 A fuse and arm switch with NO to the starter control wire.",
+  "parts": [
+    { "ref": "engine", "part": "engine", "x": 50, "y": 74, "scale": 0.56, "rot": 0 },
+    { "ref": "cdi", "part": "cdi", "x": 482, "y": 74, "scale": 0.56, "rot": 0 },
+    { "ref": "r_100k", "part": "resistor", "x": 276, "y": 216, "scale": 0.84, "rot": 0 },
+    { "ref": "r_rpm", "part": "resistor", "x": 396, "y": 256, "scale": 0.84, "rot": 0 },
+    { "ref": "r_150k", "part": "resistor", "x": 226.17, "y": 282, "scale": 0.78, "rot": 90 },
+    { "ref": "esp", "part": "esp32s3", "x": 186, "y": 362, "scale": 1.42, "rot": 0 },
+    { "ref": "arm", "part": "toggle", "x": 48, "y": 724, "scale": 0.76, "rot": 0 },
+    { "ref": "relay", "part": "relay2", "x": 114, "y": 654, "scale": 1.18, "rot": 0 },
+    { "ref": "btn", "part": "button", "x": 424, "y": 550, "scale": 0.76, "rot": 0 },
+    { "ref": "servo", "part": "servo", "x": 514, "y": 630, "scale": 0.58, "rot": 0 },
+    { "ref": "sd", "part": "stepdown", "x": 530, "y": 744, "scale": 0.66, "rot": 0 },
+    { "ref": "f_cdi", "part": "fuse", "x": 16, "y": 862, "scale": 0.64, "rot": 90 },
+    { "ref": "f_arm", "part": "fuse", "x": 58.32, "y": 862, "scale": 0.64, "rot": 90 },
+    { "ref": "f_rel", "part": "fuse", "x": 139.28, "y": 862, "scale": 0.64, "rot": 90 },
+    { "ref": "f_sd", "part": "fuse", "x": 486, "y": 862, "scale": 0.64, "rot": 90 },
+    { "ref": "bat", "part": "battery12", "x": 20, "y": 978, "scale": 0.74, "rot": 0 }
+  ],
+  "wires": [
+    {
+      "from": "cdi.HT1",
+      "to": "engine.PLUG_L",
+      "color": "grey",
+      "existing": true,
+      "via": [[538.0, 56], [38, 56], [38, 119.92]]
+    },
+    {
+      "from": "cdi.HT2",
+      "to": "engine.PLUG_R",
+      "color": "grey",
+      "existing": true,
+      "via": [[571.6, 44], [26, 44], [26, 196], [230, 196], [230, 119.92]]
+    },
+    {
+      "from": "engine.SENSOR",
+      "to": "cdi.SENSOR",
+      "color": "grey",
+      "existing": true,
+      "via": [[368, 84.08], [368, 224.9], [489.28, 224.9]]
+    },
+    {
+      "from": "cdi.RPM_YEL",
+      "to": "r_rpm.B",
+      "color": "yellow",
+      "via": [[549.2, 264.9]]
+    },
+    {
+      "from": "r_rpm.A",
+      "to": "esp.GPIO4",
+      "color": "yellow",
+      "via": [[172, 264.9], [172, 526], [281.35, 526]]
+    },
+    {
+      "from": "cdi.RPM_BRN",
+      "to": "esp.GND_4",
+      "color": "brown",
+      "via": [[560.4, 300], [563.79, 300]]
+    },
+    {
+      "from": [368, 224.9],
+      "to": "r_100k.B",
+      "color": "blue"
+    },
+    {
+      "from": "r_100k.A",
+      "to": "esp.GPIO5",
+      "color": "blue",
+      "via": [[158, 224.9], [158, 538], [297.04, 538]]
+    },
+    {
+      "from": [234.28, 224.9],
+      "to": "r_150k.A",
+      "color": "blue"
+    },
+    {
+      "from": "r_150k.B",
+      "to": "esp.GND_2",
+      "color": "black"
+    },
+    {
+      "from": "esp.GPIO18",
+      "to": "servo.SIG",
+      "color": "orange",
+      "via": [[391.19, 616], [624, 616], [624, 685.22]]
+    },
+    {
+      "from": "esp.GPIO9",
+      "to": "btn.A",
+      "color": "blue",
+      "via": [[453.95, 540], [412, 540], [412, 602], [438.9, 602]]
+    },
+    {
+      "from": "btn.B",
+      "to": [650, 602],
+      "color": "black",
+      "via": [[443.68, 602]]
+    },
+    {
+      "from": "esp.GPIO7",
+      "to": "relay.IN1",
+      "color": "blue",
+      "via": [[328.43, 624], [352, 624], [352, 872], [267.4, 872]]
+    },
+    {
+      "from": "esp.GPIO10",
+      "to": "relay.IN2",
+      "color": "blue",
+      "via": [[469.65, 858], [281.56, 858]]
+    },
+    {
+      "from": "esp.5V",
+      "to": "relay.VCC",
+      "color": "red",
+      "via": [[548.1, 532], [484, 532], [484, 844], [295.72, 844]]
+    },
+    {
+      "from": "bat.POS",
+      "to": [28.48, 940],
+      "color": "red",
+      "via": [[46.64, 940]]
+    },
+    {
+      "from": [46.64, 940],
+      "to": [498.48, 940],
+      "color": "red"
+    },
+    {
+      "from": "bat.NEG",
+      "to": [664, 962],
+      "color": "black",
+      "via": [[111.76, 962]]
+    },
+    {
+      "from": [498.48, 940],
+      "to": "f_sd.B",
+      "color": "red"
+    },
+    {
+      "from": "f_sd.A",
+      "to": "sd.IN+",
+      "color": "red",
+      "via": [[498.48, 747.76]]
+    },
+    {
+      "from": [522, 962],
+      "to": "sd.IN-",
+      "color": "black",
+      "via": [[522, 788.35]]
+    },
+    {
+      "from": "sd.OUT+",
+      "to": "servo.VCC",
+      "color": "red",
+      "via": [[638, 747.76], [638, 693.68]]
+    },
+    {
+      "from": "sd.OUT-",
+      "to": "servo.GND",
+      "color": "brown",
+      "via": [[650, 788.35], [650, 702.15]]
+    },
+    {
+      "from": [650, 702.15],
+      "to": "esp.GND",
+      "color": "black",
+      "via": [[650, 532], [563.79, 532]]
+    },
+    {
+      "from": [151.76, 940],
+      "to": "f_rel.B",
+      "color": "red"
+    },
+    {
+      "from": "f_rel.A",
+      "to": "relay.JD-VCC",
+      "color": "red"
+    },
+    {
+      "from": [180.08, 962],
+      "to": "relay.GND_J",
+      "color": "black"
+    },
+    {
+      "from": [28.48, 940],
+      "to": "f_cdi.B",
+      "color": "red"
+    },
+    {
+      "from": "f_cdi.A",
+      "to": "relay.K2_B",
+      "color": "red",
+      "via": [[28.48, 624], [274.48, 624]]
+    },
+    {
+      "from": "relay.K2_A",
+      "to": "cdi.PWR_RED",
+      "color": "red",
+      "via": [[246.16, 610], [144, 610], [144, 210], [14, 210], [14, 32], [648, 32], [648, 216], [610.8, 216]]
+    },
+    {
+      "from": "cdi.PWR_BLK",
+      "to": [664, 962],
+      "color": "black",
+      "existing": true,
+      "via": [[664, 200.84]]
+    },
+    {
+      "from": [70.8, 940],
+      "to": "f_arm.B",
+      "color": "red"
+    },
+    {
+      "from": "f_arm.A",
+      "to": "arm.COM",
+      "color": "red"
+    },
+    {
+      "from": "arm.ON",
+      "to": "relay.K1_B",
+      "color": "red",
+      "via": [[82.73, 790], [102, 790], [102, 638], [184.8, 638]]
+    },
+    {
+      "from": "relay.K1_A",
+      "to": [156.48, 652],
+      "color": "red"
+    }
+  ],
+  "junctions": [
+    [368, 224.9],
+    [234.28, 224.9],
+    [650, 602],
+    [650, 702.15],
+    [46.64, 940],
+    [70.8, 940],
+    [151.76, 940],
+    [180.08, 962],
+    [522, 962]
+  ],
+  "tags": [
+    { "at": "cdi.HT1", "text": "HT1", "dx": -32, "dy": -6 },
+    { "at": "cdi.HT2", "text": "HT2", "dx": 32, "dy": -6 },
+    { "at": "engine.PLUG_L", "text": "PLUG_L", "dx": 28, "dy": -24 },
+    { "at": "engine.PLUG_R", "text": "PLUG_R", "dx": -4, "dy": 38 },
+    { "at": "engine.SENSOR", "text": "SENSOR", "dx": 44, "dy": 18 },
+    { "at": "cdi.SENSOR", "text": "SENSOR", "dx": -36, "dy": -24 },
+    { "at": "cdi.RPM_YEL", "text": "YEL", "dx": -26, "dy": 22 },
+    { "at": "cdi.RPM_RED", "text": "empty", "dx": -26, "dy": 42, "tone": "muted" },
+    { "at": "cdi.RPM_BRN", "text": "BRN", "dx": 22, "dy": 42 },
+    { "at": "cdi.PWR_RED", "text": "PWR_RED", "dx": -12, "dy": 66 },
+    { "at": "cdi.PWR_BLK", "text": "PWR_BLK", "dx": 10, "dy": 40 },
+    { "at": "r_rpm", "text": "R ? (from M1)", "dx": 0, "dy": 22, "tone": "warn" },
+    { "at": "r_100k", "text": "100 kΩ", "dx": -16, "dy": -22 },
+    { "at": "r_150k", "text": "150 kΩ", "dx": 42, "dy": 8 },
+    { "at": [368, 224.9], "text": "signal wire only", "dx": -24, "dy": -46 },
+    { "at": "esp.GPIO4", "text": "GPIO4", "dx": -46, "dy": 44 },
+    { "at": "esp.GPIO5", "text": "GPIO5", "dx": 0, "dy": 44 },
+    { "at": "esp.GPIO7", "text": "GPIO7", "dx": 22, "dy": 24 },
+    { "at": "esp.GPIO18", "text": "GPIO18", "dx": -24, "dy": 44 },
+    { "at": "esp.GPIO9", "text": "GPIO9", "dx": -24, "dy": 20 },
+    { "at": "esp.GPIO10", "text": "GPIO10", "dx": 48, "dy": 44 },
+    { "at": "esp.5V", "text": "5V", "dx": 28, "dy": 44 },
+    { "at": "esp.GND", "text": "GND", "dx": 36, "dy": 16 },
+    { "at": "esp.GND_2", "text": "GND", "dx": 32, "dy": -16 },
+    { "at": "esp.GND_4", "text": "GND", "dx": 32, "dy": -16 },
+    { "at": "esp.USB", "text": "USB: power bank or computer", "dx": -92, "dy": -8, "tone": "muted" },
+    { "at": "btn", "text": "stop button", "dx": -14, "dy": 66 },
+    { "at": "servo.SIG", "text": "ORG", "dx": -42, "dy": -14 },
+    { "at": "servo.VCC", "text": "RED", "dx": -46, "dy": 4 },
+    { "at": "servo.GND", "text": "BRN", "dx": -44, "dy": 24 },
+    { "at": "sd", "text": "step-down, set to 5.0 V", "dx": 0, "dy": 62 },
+    { "at": "sd.IN+", "text": "IN+", "dx": -26, "dy": -16 },
+    { "at": "sd.IN-", "text": "IN-", "dx": -24, "dy": 6 },
+    { "at": "sd.OUT+", "text": "OUT+", "dx": -8, "dy": -18 },
+    { "at": "sd.OUT-", "text": "OUT-", "dx": -6, "dy": 18 },
+    { "at": "relay.K1_A", "text": "NO", "dx": -24, "dy": -16 },
+    { "at": "relay.K1_B", "text": "COM", "dx": 14, "dy": -4 },
+    { "at": "relay.K2_A", "text": "NO", "dx": -16, "dy": -28 },
+    { "at": "relay.K2_B", "text": "COM", "dx": 24, "dy": -12 },
+    { "at": "relay.JD-VCC", "text": "JD-VCC", "dx": -30, "dy": 18 },
+    { "at": "relay.GND_J", "text": "GND_J", "dx": 24, "dy": 38 },
+    { "at": "relay.IN1", "text": "IN1", "dx": -22, "dy": 14 },
+    { "at": "relay.IN2", "text": "IN2", "dx": 20, "dy": 68 },
+    { "at": "relay.VCC", "text": "VCC", "dx": 30, "dy": 14 },
+    { "at": [156.48, 652], "text": "starter control wire ?", "dx": -44, "dy": -80, "tone": "warn" },
+    { "at": [92, 624], "text": "CDI label says 12 V max ?", "dx": 18, "dy": -28, "tone": "warn" },
+    { "at": "arm", "text": "arm switch", "dx": 4, "dy": -40 },
+    { "at": "arm.COM", "text": "COM", "dx": -22, "dy": 16 },
+    { "at": "arm.ON", "text": "ON", "dx": 18, "dy": 16 },
+    { "at": "f_cdi", "text": "fuse 3 A", "dx": 20, "dy": -46 },
+    { "at": "f_arm", "text": "fuse 10 A", "dx": 38, "dy": 22 },
+    { "at": "f_rel", "text": "fuse 5 A", "dx": 58, "dy": -14 },
+    { "at": "f_sd", "text": "fuse 5 A", "dx": -42, "dy": 0 },
+    { "at": [352, 760], "text": "starter", "dx": 34, "dy": 0 },
+    { "at": [404, 858], "text": "ignition", "dx": 0, "dy": -34 },
+    { "at": "bat.POS", "text": "POS", "dx": -24, "dy": -12 },
+    { "at": "bat.NEG", "text": "NEG", "dx": 28, "dy": -12 }
+  ],
+  "labels": [
+    {
+      "x": 16,
+      "y": 18,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 11.5,
+      "muted": true
+    },
+    {
+      "x": 664,
+      "y": 18,
+      "text": "Dashed = already on the engine.",
+      "size": 11.5,
+      "muted": true,
+      "anchor": "end"
+    },
+    {
+      "x": 16,
+      "y": 1086,
+      "text": "Screw order: follow your tape marks from B1 and B2.",
+      "size": 11.5,
+      "muted": true
+    }
+  ]
+}

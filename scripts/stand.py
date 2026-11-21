@@ -35,8 +35,14 @@ No LED and no click: check the three wires between the ESP32 and the relay modul
   1. Read the white lettering on the relay board, not the position: VCC, IN1, IN2.
      ESP32 pin 5V goes to VCC, pin 7 to IN1, pin 10 to IN2.
   2. Measure between relay VCC and an ESP32 G pin. It must read about 5 V.
+     If it reads far less, measure the ESP32's own 5V pin. A board with two USB sockets
+     marked USB and COM gives no 5 V out until the two IN-OUT pads on its underside are
+     joined with a drop of solder.
   3. Without the computer: pull the wire off ESP32 pin 10 and touch it to an ESP32 G pin.
-     Relay 2 must click. If it does, that wire was on the wrong ESP32 pin."""
+     Relay 2 must click. If it does, that wire was on the wrong ESP32 pin.
+
+The relay moves the opposite way to what this tool says: the relay polarity setting is wrong.
+  Quit with q and report it. It is corrected with 'relay level high' on the edge console."""
 
 TOGGLE_HELP = """Relay toggle. All six screws on the relay module should be empty.
   Enter   switch relay 2 (ignition) on, or off if it is on
@@ -393,8 +399,13 @@ def main():
             interactive(board, arguments.board)
     except KeyboardInterrupt:
         print()
+    except OSError:
+        print("\nThe %s board was unplugged from the computer." % arguments.board)
     finally:
-        board.close()
+        try:
+            board.close()
+        except OSError:
+            pass
 
 
 if __name__ == "__main__":

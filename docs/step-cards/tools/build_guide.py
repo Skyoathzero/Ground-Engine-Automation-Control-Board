@@ -1,0 +1,166 @@
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import compose
+
+ROOT = os.path.dirname(HERE)
+HEAD_SOURCE = os.path.join(ROOT, "page-1.html")
+
+EXTRA_CSS = """  .tp h2 { font-size: 15px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin: 22px 0 8px; color: var(--info, #3b9eff); }
+  .who { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin: 6px 0 6px; padding: 2px 9px; border-radius: 999px; border: 1.5px solid var(--border, #555); }
+  .who.build { border-color: var(--warning, #d9a400); color: var(--warning, #d9a400); }
+  .who.test { border-color: var(--success, #3fb950); color: var(--success, #3fb950); }
+"""
+
+
+def code(text):
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", text).replace("[blank]", '<span class="blank"></span>')
+
+
+def checklist(items):
+    rows = "".join('<li><label><input type="checkbox"><span>%s</span></label></li>' % code(item) for item in items)
+    return "<ol>%s</ol>" % rows
+
+
+def picture(card_id, instance):
+    layout = json.load(open(os.path.join(ROOT, "layouts", card_id + ".json")))
+    layout["id"] = instance
+    svg, warnings = compose.compose(layout)
+    for warning in warnings:
+        print("%s WARNING %s" % (instance, warning))
+    return svg
+
+
+def card(number, title, tag, layout_id, build, test, passes, stop):
+    return """  <article class="card">
+    <header><span class="num">%s</span><h4>%s</h4><span class="tag">%s</span></header>
+    <div class="body">
+      %s
+      <div class="steps">
+        <span class="who build">Mechanic builds</span>
+        %s
+        <span class="who test">You test</span>
+        %s
+        <p class="pass"><b>Pass</b> %s</p>
+        <p class="stop"><b>Stop if</b> %s</p>
+      </div>
+    </div>
+  </article>
+""" % (number, title, tag, picture(layout_id, "G" + number), checklist(build), checklist(test), code(passes), code(stop))
+
+
+SECTIONS = [
+    ("Relay", [
+        ("R1", "Relay module to the edge ESP32", "edge on USB power · screws empty", "R1",
+         ["Pull the small jumper cap off the relay's 3-pin header (`JD-VCC`, `VCC`, `GND`) and keep it. Do this before anything else: with the cap on, the battery's 12 V reaches the ESP32.",
+          "With only its USB power connected, measure the edge ESP32's `5V` pin to a `G` pin. Reading: [blank] V. It must be about 5 V. A board with two USB sockets marked `USB` and `COM` reads far less until the two small pads marked `IN-OUT` on its underside are joined with a drop of solder.",
+          "Place every wire by the white lettering on the relay board, not by its position in the picture: the pin order reads the other way round when the module is turned.",
+          "ESP32 `5V` to relay `VCC`.",
+          "ESP32 `GPIO7` to relay `IN1` (starter relay).",
+          "ESP32 `GPIO10` to relay `IN2` (ignition relay).",
+          "Battery + through a 5 A fuse to relay `JD-VCC`.",
+          "Battery − to relay `GND` on the 3-pin header.",
+          "Leave all six screw terminals empty.",
+          "Connect the battery while the ESP32's USB cable is unplugged: no click. Then plug in its USB power: still no click."],
+         ["Control board on the computer. Run `python3 scripts/stand.py check`: it says the edge is answering.",
+          "Run `python3 scripts/stand.py relay-test`. Press Enter: relay 2 clicks on and its LED lights. Press Enter again: it lets go.",
+          "Press Enter so relay 2 is on, then press `1`: relay 1 clicks on and lets go by itself after 4 s.",
+          "With relay 2 on, unplug the control board from the computer: relay 2 lets go within about a second. Plug it back in.",
+          "If the tool says `ON (confirmed by the edge)` and the relay does not move, press `?` in the test and follow what it prints.",
+          "Only when every step worked: run `python3 scripts/stand.py send relay ok`. From now on the edge accepts relay and throttle commands as soon as it has power.",
+          "Unplug the edge board's USB power and plug it back in: no click while it starts."],
+         "the relays move only on a command, and let go when the control board disappears.",
+         "a relay clicks by itself, moves the opposite way to what the tool says, or stays on after the control board is unplugged."),
+        ("R2", "Ignition relay into the CDI power lead", "on the engine · this is the stop", "C4",
+         ["With the beeper, find each relay's screws: the two that beep together with no power are `COM` and `NC`; the third is `NO`. Mark `NO`. With the relay switched on, `NO` beeps with `COM`. Mark `COM`.",
+          "Take the CDI's red wire off whatever feeds it now.",
+          "Supply + through a 3 A fuse to relay 2 `COM`.",
+          "Relay 2 `NO` to the CDI red wire. The CDI black wire stays where it is."],
+         ["Edge on its USB power at the engine, control board on the computer. With `ign off`, measure CDI red to black: 0 V.",
+          "Type `ign on` and measure again. Reading: [blank] V. It must not be above 12 V.",
+          "Fuel off, both plugs out and lying on engine metal. `ign on`, turn the hub by hand: a spark each turn.",
+          "Type `stop`, turn the hub five times: no spark.",
+          "Type `ign on`, unplug the control board, turn the hub five times: no spark. Plug it back in."],
+         "the CDI has power and sparks only while ignition is commanded on and the control board is answering.",
+         "there is a spark after `stop` or with the control board unplugged, or the CDI reads above 12 V."),
+        ("R3", "Starter relay and arm switch", "on the engine · arm switch off", "C6",
+         ["Find the starter's thin control wire, the one a start button would feed. It is not the thick motor cable.",
+          "Battery disconnected: measure from that wire to battery −. Reading: [blank] Ω. It must be above 2 Ω.",
+          "Battery + through a 10 A fuse to the arm switch, arm switch to relay 1 `COM`.",
+          "Relay 1 `NO` to the starter control wire.",
+          "Leave the arm switch off."],
+         ["Fuel off, plugs out and lying on engine metal, hands and tools clear of the ring gear.",
+          "Card N1 must be done first, so the edge reads RPM. Edge on its USB power at the engine, control board on the computer. Type `ign on`.",
+          "Arm switch off, type `start`: relay 1 clicks but the engine does not move.",
+          "Wait until `status` shows `rest_s=0.0`. Arm switch on, type `start`: it cranks and stops by itself within 4 s.",
+          "Read the cranking speed in `status`. Reading: [blank] RPM. Lowest battery voltage while cranking: [blank] V."],
+         "it cranks only with the arm switch on, stops by itself, and the ESP32 does not restart.",
+         "the starter keeps turning after 4 s. Switch the arm switch off at once."),
+    ]),
+    ("Servo", [
+        ("S1", "Throttle servo and its 5 V supply", "edge on the computer · cable unhooked first", "A6",
+         ["Unhook the red cable clevis from the servo arm.",
+          "Battery + through a 5 A fuse to step-down `IN+`. Battery − to step-down `IN−`.",
+          "Before connecting the servo, turn the step-down's screw until its output reads 5.0 V. Reading: [blank] V",
+          "Step-down `OUT+` to the servo's red wire. Step-down `OUT−` to the servo's brown wire.",
+          "Servo brown wire also to ESP32 `GND`.",
+          "ESP32 `GPIO18` to the servo's orange wire.",
+          "470 µF capacitor across `OUT+` and `OUT−`, stripe side to `OUT−`."],
+         ["Edge board on the computer for this card. Type `enable servo`: the servo holds still without buzzing.",
+          "Type `throttle 1500`, `throttle 1200`, `throttle idle`: the arm follows each one. Note which way pulls the cable: [blank]",
+          "At `throttle 1500`, pull the orange wire off: the arm holds, moves or goes limp: [blank]. Put it back.",
+          "Hook the clevis back on. Step with `throttle` in steps of 50 to find the carb's idle stop and full open. Idle: [blank] µs. Full: [blank] µs.",
+          "Type `limit idle` and `limit max` with those two numbers. They are remembered."],
+         "the arm follows every command and stops at both limits without straining.",
+         "the servo buzzes hard, gets hot, or the ESP32 restarts when it moves."),
+    ]),
+    ("Sensor", [
+        ("N1", "CDI RPM plug to the ESP32", "edge on the computer · measure first", "C2",
+         ["CDI powered, engine still. On the CDI's loose 3-pin plug put the black probe on brown. Red probe on red: [blank] V. Red probe on yellow: [blank] V.",
+          "Send me those two numbers. They decide the resistor on the yellow wire.",
+          "Yellow wire through that resistor to ESP32 `GPIO4`.",
+          "Brown wire to ESP32 `GND`. The red wire stays empty."],
+         ["Measure `GPIO4` to `GND`: under 3.3 V, with the ESP32 powered and with its USB unplugged.",
+          "Edge board on the computer for this card. Fuel off, plugs out and lying on engine metal. Type `enable rpm`.",
+          "Turn the hub by hand five full turns, then type `status`: the `[rpm] plug` line shows `pulses=5`.",
+          "Type `save`, so RPM reading comes back by itself after every power-up."],
+         "one pulse is counted for each full turn.",
+         "`GPIO4` reads above 3.3 V, or the count does not match the turns. Tell me what you saw."),
+        ("N2", "Optional later: splice on the hall sensor cable", "on the engine · only after everything else works", "D4",
+         ["Engine off, CDI off. Use the black inline plug on the sensor cable; do not cut the cable.",
+          "Splice the signal wire only, with a 100 kΩ resistor right at the splice, then to ESP32 `GPIO5`.",
+          "150 kΩ from ESP32 `GPIO5` to `GND`."],
+         ["Measure `GPIO5` to `GND`: under 3.3 V.",
+          "Type `rpm source sensor`, `enable rpm`, turn the hub five turns: `pulses=5` on the `[rpm] sensor` line.",
+          "The engine must still spark exactly as before with the ESP32 unplugged."],
+         "the sensor line counts one pulse per turn and the spark is unchanged.",
+         "the spark gets weaker or irregular. Remove the splice."),
+    ]),
+]
+
+
+def main():
+    head = open(HEAD_SOURCE).read()
+    head = head[:head.index("<body>")]
+    head = re.sub(r"<title>.*?</title>", "<title>Build guide</title>", head)
+    head = head.replace("</style>", EXTRA_CSS + "</style>")
+    lede = "The mechanic wires one card, you test it while the next one is being wired. Order across the three components: R1, S1, N1, R2, R3. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer."
+    credit = '  <p class="credit">Part drawings: servo, step-down, meter, resistor, button, potentiometer, LED, transistor, capacitor, switch and fuse from the Fritzing parts library, CC BY-SA 3.0. The rest drawn for this project.</p>\n'
+    for section, cards in SECTIONS:
+        parts = [head, "<body>\n", '<div class="tp">\n',
+                 "  <h3>Build guide · %s</h3>\n" % section, '  <p class="lede">%s</p>\n' % lede]
+        for spec in cards:
+            parts.append(card(*spec))
+        parts.append(credit)
+        parts.append("</div>\n</body>\n</html>\n")
+        target = os.path.join(ROOT, "build-%s.html" % section.lower())
+        open(target, "w").write("".join(parts))
+        print("wrote %s (%d bytes)" % (target, os.path.getsize(target)))
+
+
+if __name__ == "__main__":
+    main()

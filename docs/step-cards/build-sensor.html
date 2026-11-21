@@ -41,12 +41,16 @@
   .who.build { border-color: var(--warning, #d9a400); color: var(--warning, #d9a400); }
   .who.test { border-color: var(--success, #3fb950); color: var(--success, #3fb950); }
 </style>
-<style>body { background: #101010; margin: 20px auto; max-width: 760px; padding: 0 12px; }</style>
+<style>body { background: #101010; margin: 20px auto; max-width: 760px; padding: 0 12px; }  .tp h2 { font-size: 15px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin: 22px 0 8px; color: var(--info, #3b9eff); }
+  .who { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin: 6px 0 6px; padding: 2px 9px; border-radius: 999px; border: 1.5px solid var(--border, #555); }
+  .who.build { border-color: var(--warning, #d9a400); color: var(--warning, #d9a400); }
+  .who.test { border-color: var(--success, #3fb950); color: var(--success, #3fb950); }
+</style>
 </head>
 <body>
 <div class="tp">
   <h3>Build guide · Sensor</h3>
-  <p class="lede">The mechanic wires one card, you test it while the next one is being wired. Order across the three components: R1, S1, N1, R2, R3. The relay cards are tested with the edge on the power bank and the control board on the computer. The servo and sensor cards are tested with the edge on the computer.</p>
+  <p class="lede">The mechanic wires one card, you test it while the next one is being wired. Order across the three components: R1, S1, N1, R2, R3. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer.</p>
   <article class="card">
     <header><span class="num">N1</span><h4>CDI RPM plug to the ESP32</h4><span class="tag">edge on the computer · measure first</span></header>
     <div class="body">
