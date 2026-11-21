@@ -46,9 +46,9 @@
 <body>
 <div class="tp">
   <h3>Build guide · Sensor</h3>
-  <p class="lede">The mechanic wires one card, you test it while the next one is being wired. Order across the three components: R1, S1, N1, R2, R3. Every feature of the edge board starts disabled, so each test begins with an <b>enable</b> line.</p>
+  <p class="lede">The mechanic wires one card, you test it while the next one is being wired. Order across the three components: R1, S1, N1, R2, R3. The relay cards are tested with the edge on the power bank and the control board on the computer. The servo and sensor cards are tested with the edge on the computer.</p>
   <article class="card">
-    <header><span class="num">N1</span><h4>CDI RPM plug to the ESP32</h4><span class="tag">on the engine · measure first</span></header>
+    <header><span class="num">N1</span><h4>CDI RPM plug to the ESP32</h4><span class="tag">edge on the computer · measure first</span></header>
     <div class="body">
       <svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 348" role="img" aria-label="CDI RPM yellow pin through resistor R ? (from M1) to ESP32-S3 GPIO4, CDI RPM brown pin to ESP32-S3 GND, and CDI RPM red pin left empty.">
 <rect x="0" y="0" width="680" height="348" rx="8" fill="#e9e5de"/>
@@ -794,7 +794,7 @@
         <span class="who build">Mechanic builds</span>
         <ol><li><label><input type="checkbox"><span>CDI powered, engine still. On the CDI's loose 3-pin plug put the black probe on brown. Red probe on red: <span class="blank"></span> V. Red probe on yellow: <span class="blank"></span> V.</span></label></li><li><label><input type="checkbox"><span>Send me those two numbers. They decide the resistor on the yellow wire.</span></label></li><li><label><input type="checkbox"><span>Yellow wire through that resistor to ESP32 <code>GPIO4</code>.</span></label></li><li><label><input type="checkbox"><span>Brown wire to ESP32 <code>GND</code>. The red wire stays empty.</span></label></li></ol>
         <span class="who test">You test</span>
-        <ol><li><label><input type="checkbox"><span>Measure <code>GPIO4</code> to <code>GND</code>: under 3.3 V, with the ESP32 powered and with its USB unplugged.</span></label></li><li><label><input type="checkbox"><span>Fuel off, plugs out and lying on engine metal. Type <code>enable rpm</code>.</span></label></li><li><label><input type="checkbox"><span>Turn the hub by hand five full turns, then type <code>status</code>: the <code>[rpm] plug</code> line shows <code>pulses=5</code>.</span></label></li></ol>
+        <ol><li><label><input type="checkbox"><span>Measure <code>GPIO4</code> to <code>GND</code>: under 3.3 V, with the ESP32 powered and with its USB unplugged.</span></label></li><li><label><input type="checkbox"><span>Edge board on the computer for this card. Fuel off, plugs out and lying on engine metal. Type <code>enable rpm</code>.</span></label></li><li><label><input type="checkbox"><span>Turn the hub by hand five full turns, then type <code>status</code>: the <code>[rpm] plug</code> line shows <code>pulses=5</code>.</span></label></li><li><label><input type="checkbox"><span>Type <code>save</code>, so RPM reading comes back by itself after every power-up.</span></label></li></ol>
         <p class="pass"><b>Pass</b> one pulse is counted for each full turn.</p>
         <p class="stop"><b>Stop if</b> <code>GPIO4</code> reads above 3.3 V, or the count does not match the turns. Tell me what you saw.</p>
       </div>
