@@ -1,0 +1,79 @@
+mutation starter held one tick past the crank limit
+detects StarterTimeCap
+- ticks1 >= CrankLimit
++ ticks1 > CrankLimit
+
+mutation crank keeps going after the engine catches
+detects NoStarterWhileRunning
+- crankEnds == starter1 = "crank" /\ (running \/ timedOut \/ ~ign2)
++ crankEnds == starter1 = "crank" /\ (timedOut \/ ~ign2)
+
+mutation crank keeps going after ignition drops
+detects CrankNeedsIgnition
+- crankEnds == starter1 = "crank" /\ (running \/ timedOut \/ ~ign2)
++ crankEnds == starter1 = "crank" /\ (running \/ timedOut)
+
+mutation start ignores the rest period
+detects RestRespected
+- /\ rest1 = 0
++ /\ TRUE
+
+mutation start ignores the attempt cap
+detects AttemptCap
+- /\ ~locked /\ attempts < MaxAttempts /\ remoteOk
++ /\ remoteOk
+
+mutation remote ignition survives a lost link
+detects RemoteIgnitionNeedsLink
+- lostSignal \/ (owner1 = "remote" /\ linkLost)
++ lostSignal
+
+mutation remote throttle survives a lost link
+detects RemoteThrottleNeedsLink
+- forceIdle == trip \/ (throttleOwner1 = "remote" /\ linkLost)
++ forceIdle == trip
+
+mutation stop leaves ignition on
+detects StopWins
+- ign1 == IF stop \/ ignOff THEN FALSE
++ ign1 == IF ignOff THEN FALSE
+
+mutation hard overspeed does not cut ignition
+detects HardOverspeedKills
+- kill == i.rpm = "hard" \/ lostSignal
++ kill == lostSignal
+
+mutation soft overspeed does not idle the throttle
+detects SoftOverspeedIdles
+- i.rpm \in {"soft", "hard"}
++ i.rpm \in {"hard"}
+
+mutation remote may jog the starter
+detects JogIsLocal
+- jogOk == i.kind = "jog_on" /\ i.src = "local" /\
++ jogOk == i.kind = "jog_on" /\
+
+mutation throttle opens while latched
+detects LatchHoldsIdle
+- throttleOpen == i.kind = "throttle_open" /\ ~latch /\
++ throttleOpen == i.kind = "throttle_open" /\
+
+mutation stop button ignored
+detects ButtonIdles
+- trip == i.button \/ i.rpm
++ trip == i.rpm
+
+mutation lost pulse signal leaves ignition on
+detects SignalLossKills
+- "hard" \/ lostSignal \/ (owner1
++ "hard" \/ (owner1
+
+mutation ignition owner kept after ignition drops
+detects IgnitionHasOwner
+- owner2 == IF ign2 THEN owner1 ELSE "none"
++ owner2 == owner1
+
+mutation link silence counter never saturates
+detects TypeOK
+- ELSE Min(silence + 1, LinkTimeout)
++ ELSE silence + 1
