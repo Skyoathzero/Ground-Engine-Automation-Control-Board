@@ -1,8 +1,8 @@
 {
  "id": "K1",
  "width": 680,
- "height": 462,
- "describe": "Control ESP32-S3: 3V3 to the throttle knob module IN plus, a ground pin to IN minus, GPIO4 to OUT S. Button module GND to ESP32-S3 GND, button A pin to GPIO13, button B pin to GPIO14.",
+ "height": 476,
+ "describe": "Control ESP32-S3: 3V3 to the throttle knob module IN plus, a ground pin to IN minus, GPIO4 to OUT S. Button module GND to ESP32-S3 GND, button A pin to GPIO13, button B pin to GPIO14. The knob module's OUT header has nine pins in three identical levels; any pin of the S column carries the signal.",
  "parts": [
   {
    "ref": "esp",
@@ -237,6 +237,13 @@
   {
    "x": 290,
    "y": 436,
+   "text": "Knob OUT has 9 pins in 3 equal levels. Use any S pin.",
+   "size": 12,
+   "muted": true
+  },
+  {
+   "x": 290,
+   "y": 454,
    "text": "Knob: Man light on. Never press Select.",
    "size": 12,
    "muted": true

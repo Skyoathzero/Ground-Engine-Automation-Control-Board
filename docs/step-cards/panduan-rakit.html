@@ -74,7 +74,7 @@
   <div class="steps rules"><ol><li><label><input type="checkbox"><span>Kerjakan satu kartu sampai selesai. Centang tiap langkah. Urutan: R1, K1, S1, N1, R2, R3. N2 boleh nanti.</span></label></li><li><label><input type="checkbox"><span>Pasang kabel menurut tulisan di papan, bukan menurut posisi di gambar.</span></label></li><li><label><input type="checkbox"><span>Jumper di header 3-pin relay dilepas sebelum aki disambung.</span></label></li><li><label><input type="checkbox"><span>Sekring di setiap kabel dari aki +, sedekat mungkin ke aki.</span></label></li><li><label><input type="checkbox"><span>Keenam sekrup relay kosong sampai kartu R2 dan R3.</span></label></li><li><label><input type="checkbox"><span>Keran bensin tutup di semua kartu.</span></label></li><li><label><input type="checkbox"><span>Kartu yang memutar mesin: kedua busi dilepas, dipasang di cop-nya, ditaruh di logam mesin.</span></label></li><li><label><input type="checkbox"><span>Tangan, lengan baju dan alat jauh dari ring gear dan hub baling-baling.</span></label></li><li><label><input type="checkbox"><span>Relay klik sendiri: cabut daya ESP32, lapor.</span></label></li></ol></div>
   <h3>Pin ESP32 edge (di mesin)</h3><table><tr><th>Pin</th><th>Ke</th><th>Kartu</th></tr><tr><td><code>5V</code></td><td>Relay <code>VCC</code></td><td>R1</td></tr><tr><td><code>7</code></td><td>Relay <code>IN1</code>, relay starter</td><td>R1, R3</td></tr><tr><td><code>10</code></td><td>Relay <code>IN2</code>, relay pengapian</td><td>R1, R2</td></tr><tr><td><code>18</code></td><td>Servo, kabel oranye</td><td>S1</td></tr><tr><td><code>4</code></td><td>Colokan 3-pin CDI, kabel kuning, lewat resistor</td><td>N1</td></tr><tr><td><code>5</code></td><td>Sambungan sinyal sensor hall, lewat 100 kΩ</td><td>N2</td></tr><tr><td><code>G</code></td><td>Servo cokelat, colokan CDI cokelat, step-down <code>OUT−</code></td><td>S1, N1</td></tr></table>
   <h3>Pin ESP32 kontrol (di meja)</h3><table><tr><th>Pin</th><th>Ke</th><th>Kartu</th></tr><tr><td><code>13</code></td><td>Tombol CDI (hijau)</td><td>K1</td></tr><tr><td><code>14</code></td><td>Tombol starter (merah)</td><td>K1</td></tr><tr><td><code>4</code></td><td>Knob gas, <code>OUT S</code></td><td>K1</td></tr><tr><td><code>3V3</code></td><td>Knob gas, <code>IN +</code></td><td>K1</td></tr><tr><td><code>G</code></td><td>Modul tombol <code>GND</code>, knob gas <code>IN −</code></td><td>K1</td></tr></table>
-  <div class="meta">Revisi c13a4bc · 21 November 2026</div>
+  <div class="meta">Revisi fadfc72 · 21 November 2026</div>
 </section>
 <section class="chapter">
   <h2>Rangkaian lengkap</h2>
@@ -3587,8 +3587,8 @@
   <article class="card">
     <header><span class="num">K1</span><h4>Tombol dan knob gas ke ESP32 kontrol</h4><span class="tag">di meja komputer</span></header>
     <div class="body">
-      <svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 462" role="img" aria-label="Control ESP32-S3: 3V3 to the throttle knob module IN plus, a ground pin to IN minus, GPIO4 to OUT S. Button module GND to ESP32-S3 GND, button A pin to GPIO13, button B pin to GPIO14.">
-<rect x="0" y="0" width="680" height="462" rx="8" fill="#e9e5de"/>
+      <svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 476" role="img" aria-label="Control ESP32-S3: 3V3 to the throttle knob module IN plus, a ground pin to IN minus, GPIO4 to OUT S. Button module GND to ESP32-S3 GND, button A pin to GPIO13, button B pin to GPIO14. The knob module&#x27;s OUT header has nine pins in three identical levels; any pin of the S column carries the signal.">
+<rect x="0" y="0" width="680" height="476" rx="8" fill="#e9e5de"/>
 <g transform="translate(140.00 40.00) scale(1.3300)">
   <defs>
     <linearGradient id="IDK1-esp-esp32s3-pcb" x1="0" y1="0" x2="0" y2="1">
@@ -4093,9 +4093,15 @@
   </g>
 </g>
 <g transform="translate(76.00 406.00) rotate(270) scale(1.2000)">
-<rect x="1" y="32.5" width="9" height="3" fill="#c9ccd1" stroke="#7d828a" stroke-width="0.5"/>
-<rect x="1" y="44.5" width="9" height="3" fill="#c9ccd1" stroke="#7d828a" stroke-width="0.5"/>
-<rect x="1" y="56.5" width="9" height="3" fill="#c9ccd1" stroke="#7d828a" stroke-width="0.5"/>
+<rect x="1" y="27.7" width="9" height="3" fill="#8f949c" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="30.1" width="9" height="3" fill="#adb1b8" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="32.5" width="9" height="3" fill="#d6d9dd" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="39.7" width="9" height="3" fill="#8f949c" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="42.1" width="9" height="3" fill="#adb1b8" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="44.5" width="9" height="3" fill="#d6d9dd" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="51.7" width="9" height="3" fill="#8f949c" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="54.1" width="9" height="3" fill="#adb1b8" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="56.5" width="9" height="3" fill="#d6d9dd" stroke="#6b7078" stroke-width="0.5"/>
 <rect x="120" y="68.5" width="9" height="3" fill="#c9ccd1" stroke="#7d828a" stroke-width="0.5"/>
 <rect x="120" y="80.5" width="9" height="3" fill="#c9ccd1" stroke="#7d828a" stroke-width="0.5"/>
 <rect x="120" y="92.5" width="9" height="3" fill="#c9ccd1" stroke="#7d828a" stroke-width="0.5"/>
@@ -4114,7 +4120,8 @@
 <text x="14" y="36.9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#ffffff" text-anchor="middle">S</text>
 <text x="14" y="48.9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#ffffff" text-anchor="middle">+</text>
 <text x="14" y="60.9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#ffffff" text-anchor="middle">−</text>
-<text x="30" y="48.9" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="700" fill="#ffffff" text-anchor="middle">OUT</text>
+<text x="31" y="45" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="700" fill="#ffffff" text-anchor="middle">OUT</text>
+<text x="31" y="53" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="700" fill="#ffffff" text-anchor="middle">3x3</text>
 <text x="116" y="72.9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#ffffff" text-anchor="middle">−</text>
 <text x="116" y="84.9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#ffffff" text-anchor="middle">+</text>
 <text x="116" y="96.9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#ffffff" text-anchor="middle">S</text>
@@ -4254,12 +4261,13 @@
 <text x="536.4" y="276.3" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#1c1a17">starter</text>
 <text x="250" y="20" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#6d665d">Gambar memakai tata letak ESP32-S3-DevKitC-1. Ikuti tulisan di papan Anda.</text>
 <text x="290" y="418" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#6d665d">Cari dulu pin tombol A dan B dengan buzzer.</text>
-<text x="290" y="436" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#6d665d">Knob: lampu Man menyala. Jangan tekan Select.</text>
+<text x="290" y="436" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#6d665d">OUT knob: 9 pin, 3 tingkat yang sama. Pakai pin S mana saja.</text>
+<text x="290" y="454" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#6d665d">Knob: lampu Man menyala. Jangan tekan Select.</text>
 </svg>
       <div class="steps">
         
         <span class="who build">Pasang</span>
-        <ol><li><label><input type="checkbox"><span>Buzzer dari <code>GND</code> modul tombol ke tiap pin <code>D</code>. Tekan A: pin <span class="blank"></span>. Tekan B: pin <span class="blank"></span>. Perkiraan: <code>D3</code> dan <code>D4</code>.</span></label></li><li><label><input type="checkbox"><span>Modul tombol <code>GND</code> → ESP32 <code>G</code>.</span></label></li><li><label><input type="checkbox"><span>Pin tombol A → ESP32 <code>13</code>. Ini tombol CDI (hijau).</span></label></li><li><label><input type="checkbox"><span>Pin tombol B → ESP32 <code>14</code>. Ini tombol starter (merah).</span></label></li><li><label><input type="checkbox"><span>Knob <code>IN +</code> → ESP32 <code>3V3</code>. Jangan ke 5 V.</span></label></li><li><label><input type="checkbox"><span>Knob <code>IN −</code> → ESP32 <code>G</code>.</span></label></li><li><label><input type="checkbox"><span>Knob <code>OUT S</code> → ESP32 <code>4</code>.</span></label></li><li><label><input type="checkbox"><span>Tutup tombol <code>Select</code> di knob dengan selotip.</span></label></li></ol>
+        <ol><li><label><input type="checkbox"><span>Buzzer dari <code>GND</code> modul tombol ke tiap pin <code>D</code>. Tekan A: pin <span class="blank"></span>. Tekan B: pin <span class="blank"></span>. Perkiraan: <code>D3</code> dan <code>D4</code>.</span></label></li><li><label><input type="checkbox"><span>Modul tombol <code>GND</code> → ESP32 <code>G</code>.</span></label></li><li><label><input type="checkbox"><span>Pin tombol A → ESP32 <code>13</code>. Ini tombol CDI (hijau).</span></label></li><li><label><input type="checkbox"><span>Pin tombol B → ESP32 <code>14</code>. Ini tombol starter (merah).</span></label></li><li><label><input type="checkbox"><span>Knob <code>IN +</code> → ESP32 <code>3V3</code>. Jangan ke 5 V.</span></label></li><li><label><input type="checkbox"><span>Knob <code>IN −</code> → ESP32 <code>G</code>.</span></label></li><li><label><input type="checkbox"><span><code>OUT</code> knob punya 9 pin: 3 tingkat yang sama. Buzzer dari <code>IN +</code> lalu <code>IN −</code> ke pin <code>OUT</code>: kolom yang tidak bunyi dengan keduanya = <code>S</code>.</span></label></li><li><label><input type="checkbox"><span>Salah satu pin <code>OUT S</code> → ESP32 <code>4</code>.</span></label></li><li><label><input type="checkbox"><span>Tutup tombol <code>Select</code> di knob dengan selotip.</span></label></li></ol>
         <span class="who test">Ukur dan cek</span>
         <ol><li><label><input type="checkbox"><span>ESP32 diberi daya: lampu <code>Man</code> di knob menyala. Mati: stop, lapor.</span></label></li><li><label><input type="checkbox"><span>Knob <code>IN +</code> ke <code>IN −</code>: <span class="blank"></span> V. Harus sekitar 3,3 V.</span></label></li></ol>
         <p class="stop"><b>Stop kalau</b> lampu <code>Neutral</code> atau <code>Auto</code> menyala. Cabut daya ESP32 kontrol, pasang lagi, pastikan <code>Man</code>.</p>

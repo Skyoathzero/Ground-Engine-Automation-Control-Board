@@ -76,6 +76,9 @@ DebouncedButton starter_button = {pins::kStarterButton, false, false, 0};
 bool knob_command_tracked = false;
 uint32_t knob_command_id = 0;
 bool knob_command_unconfirmed = false;
+constexpr uint8_t kNoKnobRefusalShown = 0xFF;
+constexpr uint8_t kKnobNoAnswerShown = 0xFE;
+uint8_t knob_refusal_shown = kNoKnobRefusalShown;
 volatile uint32_t knob_rise_us = 0;
 volatile uint32_t knob_width_us = 0;
 volatile uint32_t knob_pulse_ms = 0;
@@ -223,8 +226,15 @@ void report_result(const peerlink::CommandResult& result) {
                         static_cast<engine::Verdict>(result.verdict) == engine::Verdict::Accepted;
   if (from_knob) {
     knob_command_tracked = false;
-    if (accepted) return;
+    if (accepted) {
+      knob_refusal_shown = kNoKnobRefusalShown;
+      return;
+    }
     knob_command_unconfirmed = true;
+    const uint8_t refusal = result.outcome == peerlink::Outcome::NoAnswer ? kKnobNoAnswerShown
+                                                                          : result.verdict;
+    if (refusal == knob_refusal_shown) return;
+    knob_refusal_shown = refusal;
   }
   if (result.outcome == peerlink::Outcome::Acked) {
     Serial.printf("%s: %s\n", kind_text(result.kind),
@@ -277,6 +287,12 @@ operator_input::PendingOwner pending_owner() {
   return operator_input::PendingOwner::Button;
 }
 
+void seed_button(DebouncedButton& button) {
+  button.raw_last = digitalRead(button.pin) == LOW;
+  button.pressed = button.raw_last;
+  button.changed_ms = millis();
+}
+
 void set_inputs_enabled(bool enabled) {
   if (enabled == inputs_enabled) return;
   inputs_enabled = enabled;
@@ -284,6 +300,8 @@ void set_inputs_enabled(bool enabled) {
     pinMode(pins::kIgnitionButton, INPUT_PULLUP);
     pinMode(pins::kStarterButton, INPUT_PULLUP);
     pinMode(pins::kKnobSignal, INPUT_PULLDOWN);
+    seed_button(ignition_button);
+    seed_button(starter_button);
     knob_pulse_seen = false;
     attachInterrupt(digitalPinToInterrupt(pins::kKnobSignal), on_knob_edge, CHANGE);
   } else {

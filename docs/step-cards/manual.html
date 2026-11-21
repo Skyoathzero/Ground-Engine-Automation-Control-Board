@@ -69,7 +69,7 @@
   <div class="box stop">
     <b class="lead">Not covered: running the engine.</b> This manual ends with the first crank with the spark plugs out. Starting the engine stays locked until the load on the propeller hub and the way the engine is stopped by hand are settled.
   </div>
-  <div class="meta">Firmware revision c13a4bc · 21 November 2026</div>
+  <div class="meta">Firmware revision fadfc72 · 21 November 2026</div>
 </section>
 
 <section class="chapter">
@@ -4953,8 +4953,8 @@
   <article class="card">
     <header><span class="num">K1</span><h4>Buttons and throttle knob to the control ESP32</h4><span class="tag">at the computer · edge outputs not needed</span></header>
     <div class="body">
-      <svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 462" role="img" aria-label="Control ESP32-S3: 3V3 to the throttle knob module IN plus, a ground pin to IN minus, GPIO4 to OUT S. Button module GND to ESP32-S3 GND, button A pin to GPIO13, button B pin to GPIO14.">
-<rect x="0" y="0" width="680" height="462" rx="8" fill="#e9e5de"/>
+      <svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 476" role="img" aria-label="Control ESP32-S3: 3V3 to the throttle knob module IN plus, a ground pin to IN minus, GPIO4 to OUT S. Button module GND to ESP32-S3 GND, button A pin to GPIO13, button B pin to GPIO14. The knob module&#x27;s OUT header has nine pins in three identical levels; any pin of the S column carries the signal.">
+<rect x="0" y="0" width="680" height="476" rx="8" fill="#e9e5de"/>
 <g transform="translate(140.00 40.00) scale(1.3300)">
   <defs>
     <linearGradient id="GK1-esp-esp32s3-pcb" x1="0" y1="0" x2="0" y2="1">
@@ -5459,9 +5459,15 @@
   </g>
 </g>
 <g transform="translate(76.00 406.00) rotate(270) scale(1.2000)">
-<rect x="1" y="32.5" width="9" height="3" fill="#c9ccd1" stroke="#7d828a" stroke-width="0.5"/>
-<rect x="1" y="44.5" width="9" height="3" fill="#c9ccd1" stroke="#7d828a" stroke-width="0.5"/>
-<rect x="1" y="56.5" width="9" height="3" fill="#c9ccd1" stroke="#7d828a" stroke-width="0.5"/>
+<rect x="1" y="27.7" width="9" height="3" fill="#8f949c" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="30.1" width="9" height="3" fill="#adb1b8" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="32.5" width="9" height="3" fill="#d6d9dd" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="39.7" width="9" height="3" fill="#8f949c" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="42.1" width="9" height="3" fill="#adb1b8" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="44.5" width="9" height="3" fill="#d6d9dd" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="51.7" width="9" height="3" fill="#8f949c" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="54.1" width="9" height="3" fill="#adb1b8" stroke="#6b7078" stroke-width="0.5"/>
+<rect x="1" y="56.5" width="9" height="3" fill="#d6d9dd" stroke="#6b7078" stroke-width="0.5"/>
 <rect x="120" y="68.5" width="9" height="3" fill="#c9ccd1" stroke="#7d828a" stroke-width="0.5"/>
 <rect x="120" y="80.5" width="9" height="3" fill="#c9ccd1" stroke="#7d828a" stroke-width="0.5"/>
 <rect x="120" y="92.5" width="9" height="3" fill="#c9ccd1" stroke="#7d828a" stroke-width="0.5"/>
@@ -5480,7 +5486,8 @@
 <text x="14" y="36.9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#ffffff" text-anchor="middle">S</text>
 <text x="14" y="48.9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#ffffff" text-anchor="middle">+</text>
 <text x="14" y="60.9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#ffffff" text-anchor="middle">−</text>
-<text x="30" y="48.9" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="700" fill="#ffffff" text-anchor="middle">OUT</text>
+<text x="31" y="45" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="700" fill="#ffffff" text-anchor="middle">OUT</text>
+<text x="31" y="53" font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="700" fill="#ffffff" text-anchor="middle">3x3</text>
 <text x="116" y="72.9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#ffffff" text-anchor="middle">−</text>
 <text x="116" y="84.9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#ffffff" text-anchor="middle">+</text>
 <text x="116" y="96.9" font-family="Helvetica, Arial, sans-serif" font-size="8" font-weight="700" fill="#ffffff" text-anchor="middle">S</text>
@@ -5620,11 +5627,12 @@
 <text x="536.4" y="276.3" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#1c1a17">starter</text>
 <text x="250" y="20" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#6d665d">ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.</text>
 <text x="290" y="418" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#6d665d">Find the button A and B pins with the beeper first.</text>
-<text x="290" y="436" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#6d665d">Knob: Man light on. Never press Select.</text>
+<text x="290" y="436" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#6d665d">Knob OUT has 9 pins in 3 equal levels. Use any S pin.</text>
+<text x="290" y="454" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#6d665d">Knob: Man light on. Never press Select.</text>
 </svg>
       <div class="steps">
         <span class="who build">Mechanic builds</span>
-        <ol><li><label><input type="checkbox"><span>With the beeper, from the button module's <code>GND</code> to each <code>D</code> pin: press A, pin <span class="blank"></span>; press B, pin <span class="blank"></span>. Expected: <code>D3</code> and <code>D4</code>.</span></label></li><li><label><input type="checkbox"><span>Button module <code>GND</code> to ESP32 <code>G</code>.</span></label></li><li><label><input type="checkbox"><span>Button A pin to ESP32 <code>GPIO13</code>. This is the CDI button.</span></label></li><li><label><input type="checkbox"><span>Button B pin to ESP32 <code>GPIO14</code>. This is the starter button.</span></label></li><li><label><input type="checkbox"><span>Knob module <code>IN +</code> to ESP32 <code>3V3</code>, never to 5 V. <code>IN −</code> to ESP32 <code>G</code>.</span></label></li><li><label><input type="checkbox"><span>Knob module <code>OUT S</code> to ESP32 <code>GPIO4</code>.</span></label></li><li><label><input type="checkbox"><span>Tape over the knob module's <code>Select</code> button.</span></label></li></ol>
+        <ol><li><label><input type="checkbox"><span>With the beeper, from the button module's <code>GND</code> to each <code>D</code> pin: press A, pin <span class="blank"></span>; press B, pin <span class="blank"></span>. Expected: <code>D3</code> and <code>D4</code>.</span></label></li><li><label><input type="checkbox"><span>Button module <code>GND</code> to ESP32 <code>G</code>.</span></label></li><li><label><input type="checkbox"><span>Button A pin to ESP32 <code>GPIO13</code>. This is the CDI button.</span></label></li><li><label><input type="checkbox"><span>Button B pin to ESP32 <code>GPIO14</code>. This is the starter button.</span></label></li><li><label><input type="checkbox"><span>Knob module <code>IN +</code> to ESP32 <code>3V3</code>, never to 5 V. <code>IN −</code> to ESP32 <code>G</code>.</span></label></li><li><label><input type="checkbox"><span>The knob module's <code>OUT</code> header has 9 pins in 3 equal levels. With the beeper from <code>IN +</code> and then <code>IN −</code> to the <code>OUT</code> pins: the column that beeps with neither is <code>S</code>.</span></label></li><li><label><input type="checkbox"><span>Any one <code>OUT S</code> pin to ESP32 <code>GPIO4</code>.</span></label></li><li><label><input type="checkbox"><span>Tape over the knob module's <code>Select</code> button.</span></label></li></ol>
         <span class="who test">You test</span>
         <ol><li><label><input type="checkbox"><span>The knob module's <code>Man</code> light is on. If it is dark, stop and tell me: it then needs 5 V and two resistors.</span></label></li><li><label><input type="checkbox"><span>Type <code>enable inputs</code>, then run <code>python3 scripts/stand.py inputs</code>.</span></label></li><li><label><input type="checkbox"><span>Press each button: its line changes to <code>DOWN</code> and back to <code>up</code>.</span></label></li><li><label><input type="checkbox"><span>Turn the knob end to end. Lowest reading: <span class="blank"></span> µs. Highest: <span class="blank"></span> µs. If the lowest is not under 1100, type <code>knob idle</code> with a number 50 above it.</span></label></li><li><label><input type="checkbox"><span>With the edge answering and the knob at its lowest: the view shows <code>armed yes</code>.</span></label></li><li><label><input type="checkbox"><span>Type <code>save</code> to keep the inputs on at every power-up.</span></label></li></ol>
         <p class="pass"><b>Pass</b> both buttons and the knob show in the live view, and the knob arms only at its lowest position.</p>

@@ -22,6 +22,7 @@ PICTURE_WORDS = {
     "No power bank: the battery feeds everything.": "Tanpa power bank: semua dari aki.",
     "Find the button A and B pins with the beeper first.": "Cari dulu pin tombol A dan B dengan buzzer.",
     "Knob: Man light on. Never press Select.": "Knob: lampu Man menyala. Jangan tekan Select.",
+    "Knob OUT has 9 pins in 3 equal levels. Use any S pin.": "OUT knob: 9 pin, 3 tingkat yang sama. Pakai pin S mana saja.",
     "fuse 3 A": "sekring 3 A",
     "fuse 5 A": "sekring 5 A",
     "fuse 10 A": "sekring 10 A",
@@ -115,7 +116,8 @@ CARDS = [
             "Pin tombol B → ESP32 `14`. Ini tombol starter (merah).",
             "Knob `IN +` → ESP32 `3V3`. Jangan ke 5 V.",
             "Knob `IN −` → ESP32 `G`.",
-            "Knob `OUT S` → ESP32 `4`.",
+            "`OUT` knob punya 9 pin: 3 tingkat yang sama. Buzzer dari `IN +` lalu `IN −` ke pin `OUT`: kolom yang tidak bunyi dengan keduanya = `S`.",
+            "Salah satu pin `OUT S` → ESP32 `4`.",
             "Tutup tombol `Select` di knob dengan selotip.",
         ],
         "check": [

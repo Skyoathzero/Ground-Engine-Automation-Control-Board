@@ -75,7 +75,7 @@ The model lets every input change to any value between two steps of the control 
 
 TLC result: 2 of 2 scenarios pass (77,400 states), 7 of 7 reachability checks pass, 16 of 16 planted bugs detected. All ten laws are `model-only`.
 
-Found by the model before the firmware was written: a knob command that got no answer, or that a button command replaced, was taken as delivered. With the knob back at idle the edge could have stayed open. The control board now forgets what it told the edge whenever a knob command is not confirmed, and sends it again.
+Law O10 was added after the first nine, when writing the firmware showed a gap none of them covered: a knob command that got no answer, or that a button command replaced, would have been taken as delivered, and with the knob back at idle the edge could have stayed open. The first version of the model had no lost commands in it, so it could not have shown this. The model was extended with lost, refused and replaced commands, law O10 was added with two planted bugs it rejects, and the firmware was written to that model: the control board forgets what it told the edge whenever a knob command is not confirmed, and sends it again.
 
 ## Open holes
 
@@ -86,7 +86,7 @@ Found by the model before the firmware was written: a knob command that got no a
 - Manual starter test has no rest period of its own, so it can be repeated back to back.
 - Liveness is not stated: no law says a command is eventually acknowledged.
 - Feature switches, the console parser, settings storage and pin handling are in the sketches and are not covered by any law.
-- The operator model treats button debouncing, the knob's pulse measurement and the 100 ms spacing of knob commands as given. They are in the control sketch and are not covered by a law.
+- The operator model treats button debouncing, the knob's pulse measurement and the 100 ms spacing of knob commands as given. Law O1's "already held when the inputs are switched on" depends on the sketch reading each button's level at that moment, before the first step. They are in the control sketch and are not covered by a law.
 - Law O10 says a command is on its way, not that it arrives. How long the throttle can stay open after the knob closes is bounded by the link's give-up time, about one second, and after that by the edge's own link timeout. No law states that bound.
 - The throttle knob module has a `Select` button that switches it to a fixed mid position or a continuous sweep. The firmware cannot tell either from a hand on the knob. Law O8 does not help once the knob has been at idle.
 - Disabling the inputs with the throttle open leaves the edge where it is. Laws O9 and O10 apply only while the inputs are on.
