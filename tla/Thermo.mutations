@@ -1,0 +1,61 @@
+mutation stale report leaks temperature value
+detects TypeOK
+- ELSE IF now - takenAt > StaleAfter THEN [state |-> "stale", quarterC |-> 0]
++ ELSE IF now - takenAt > StaleAfter THEN [state |-> "stale", quarterC |-> Bits14to3(word)]
+
+mutation dummy bit 15 is ignored
+detects ReadingNeedsGoodWord
+- BadWord(w) == w = 0 \/ Bit15(w) = 1 \/ Bit1(w) = 1
++ BadWord(w) == w = 0 \/ Bit1(w) = 1
+
+mutation device id bit 1 is ignored
+detects ReadingNeedsGoodWord
+- BadWord(w) == w = 0 \/ Bit15(w) = 1 \/ Bit1(w) = 1
++ BadWord(w) == w = 0 \/ Bit15(w) = 1
+
+mutation all-zero word is accepted as zero degrees
+detects ReadingNeedsGoodWord
+- BadWord(w) == w = 0 \/ Bit15(w) = 1 \/ Bit1(w) = 1
++ BadWord(w) == Bit15(w) = 1 \/ Bit1(w) = 1
+
+mutation open thermocouple bit is ignored
+detects OpenIsReported
+- ELSE IF Bit2(word) = 1 THEN [state |-> "open", quarterC |-> 0]
++ ELSE IF FALSE THEN [state |-> "open", quarterC |-> 0]
+
+mutation staleness hides an open thermocouple
+detects OpenIsReported
+-   ELSE IF Bit2(word) = 1 THEN [state |-> "open", quarterC |-> 0]
+-   ELSE IF now - takenAt > StaleAfter THEN [state |-> "stale", quarterC |-> 0]
++   ELSE IF now - takenAt > StaleAfter THEN [state |-> "stale", quarterC |-> 0]
++   ELSE IF Bit2(word) = 1 THEN [state |-> "open", quarterC |-> 0]
+
+mutation temperature shifts off by one bit
+detects DecodeIsExact
+- ELSE [state |-> "ok", quarterC |-> Bits14to3(word)]
++ ELSE [state |-> "ok", quarterC |-> (word \div 16) % 4096]
+
+mutation old good reading is never marked stale
+detects ReadingIsFresh
+- ELSE IF now - takenAt > StaleAfter THEN [state |-> "stale", quarterC |-> 0]
++ ELSE IF FALSE THEN [state |-> "stale", quarterC |-> 0]
+
+mutation staleness boundary is off by one tick
+detects ReadingIsFresh
+- ELSE IF now - takenAt > StaleAfter THEN [state |-> "stale", quarterC |-> 0]
++ ELSE IF now - takenAt >= StaleAfter THEN [state |-> "stale", quarterC |-> 0]
+
+mutation report ignores whether a first read happened
+detects NothingBeforeFirstRead
+- IF ~taken THEN [state |-> "none", quarterC |-> 0]
++ IF FALSE THEN [state |-> "none", quarterC |-> 0]
+
+mutation chip is read without waiting for the read interval
+detects ReadSpacing
+- ReadDue == ~taken \/ (now - takenAt >= ReadEvery)
++ ReadDue == TRUE
+
+mutation read interval check is off by one tick
+detects ReadSpacing
+- ReadDue == ~taken \/ (now - takenAt >= ReadEvery)
++ ReadDue == ~taken \/ (now - takenAt + 1 >= ReadEvery)

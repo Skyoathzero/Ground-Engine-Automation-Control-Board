@@ -1,0 +1,10 @@
+spec Thermo.tla
+check INVARIANTS TypeOK ReadingNeedsGoodWord OpenIsReported DecodeIsExact ReadingIsFresh NothingBeforeFirstRead ReadSpacing
+reach ReachedNone | shipped-shape
+reach ReachedOk | shipped-shape
+reach ReachedOpen | shipped-shape
+reach ReachedStale | shipped-shape
+reach ReachedTwoReads | shipped-shape
+run boundary interval=1 stale=1 | ReadEvery=1 StaleAfter=1 MaxTime=3 MaxReads=2 AllWords=FALSE
+run shipped-shape interval=2 stale=4 | ReadEvery=2 StaleAfter=4 MaxTime=6 MaxReads=2 AllWords=FALSE
+run all-words every-16-bit-word | ReadEvery=1 StaleAfter=1 MaxTime=2 MaxReads=1 AllWords=TRUE
