@@ -1,5 +1,19 @@
 # Step cards
 
+## Build guide: start here
+
+The short path, one component at a time. The mechanic wires a card, the tester runs its test while the next card is being wired. Order: R1, S1, N1, R2, R3.
+
+| File | Cards | Component |
+|---|---|---|
+| `build-relay.html` | R1, R2, R3 | Relay module, ignition relay into the CDI lead, starter relay |
+| `build-servo.html` | S1 | Throttle servo and its 5 V supply |
+| `build-sensor.html` | N1, N2 | CDI RPM plug, optional sensor splice |
+
+The build guide leaves out the bench-only cards of the full plan below: the voltage divider, fake sensor, pulse LED, knob and both lamp tests.
+
+## Full plan
+
 Six pages of test steps with wiring pictures, to be worked in page order. Open the `page-N.html` files in a browser.
 
 | Page | Cards | Where |
