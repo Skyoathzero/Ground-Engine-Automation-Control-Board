@@ -24,6 +24,9 @@ PICTURE_WORDS = {
     "Knob: Man light on. Never press Select.": "Knob: lampu Man menyala. Jangan tekan Select.",
     "Knob OUT has 9 pins in 3 equal levels. Use any S pin.": "OUT knob: 9 pin, 3 tingkat yang sama. Pakai pin S mana saja.",
     "push button": "tombol tekan",
+    "probe tip": "ujung sensor",
+    "reading falls when heated: swap these two ?": "angka turun saat dipanaskan: tukar dua kabel ini ?",
+    "Never feed the module from 5 V: its signal goes straight to the ESP32.": "Jangan beri modul 5 V: sinyalnya langsung ke ESP32.",
     "fuse 3 A": "sekring 3 A",
     "fuse 5 A": "sekring 5 A",
     "fuse 10 A": "sekring 10 A",
@@ -48,7 +51,12 @@ PICTURE_WORDS = {
 }
 
 EXTRA_CSS = """
-  .cover h1 { font-size: 24pt; }
+  .cover { height: auto; display: block; }
+  .cover h1 { font-size: 22pt; }
+  .cover .sub { margin-bottom: 8pt; }
+  .cover h3 { margin: 9pt 0 4pt; }
+  .cover table { font-size: 9.2pt; margin-bottom: 4pt; }
+  .cover th, .cover td { padding: 2.2pt 7pt 2.2pt 0; }
   .rules li { margin: 0 0 4pt; }
   .card .note { border: 1.5px solid var(--warning); border-radius: 8px; padding: 5pt 9pt; margin: 0 0 7pt; font-size: 9.8pt; }
   .card .note b { color: var(--warning); }
@@ -57,7 +65,7 @@ EXTRA_CSS = """
 """
 
 RULES = [
-    "Kerjakan satu kartu sampai selesai. Centang tiap langkah. Urutan: R1, K1, X1, S1, N1, R2, R3. N2 boleh nanti.",
+    "Kerjakan satu kartu sampai selesai. Centang tiap langkah. Urutan: R1, K1, X1, S1, N1, T1, R2, R3. N2 boleh nanti.",
     "Pasang kabel menurut tulisan di papan, bukan menurut posisi di gambar.",
     "Jumper di header 3-pin relay dilepas sebelum aki disambung.",
     "Sekring di setiap kabel dari aki +, sedekat mungkin ke aki.",
@@ -75,8 +83,10 @@ EDGE_PINS = [
     ("`10`", "Relay `IN2`, relay pengapian", "R1, R2"),
     ("`18`", "Servo, kabel oranye", "S1"),
     ("`4`", "Colokan 3-pin CDI, kabel kuning, lewat resistor", "N1"),
+    ("`11`, `12`, `13`", "Modul sensor suhu: `CS`, `SCK`, `SO`", "T1"),
+    ("`3V3`", "Modul sensor suhu `VCC`", "T1"),
     ("`5`", "Sambungan sinyal sensor hall, lewat 100 kΩ", "N2"),
-    ("`G`", "Servo cokelat, colokan CDI cokelat, step-down `OUT−`", "S1, N1"),
+    ("`G`", "Servo cokelat, colokan CDI cokelat, step-down `OUT−`, modul sensor suhu `GND`", "S1, N1, T1"),
 ]
 
 CONTROL_PINS = [
@@ -170,6 +180,27 @@ CARDS = [
             "Sama, USB ESP32 dicabut: [blank] V. Harus di bawah 3,3 V.",
         ],
         "stop": "pin `4` terbaca di atas 3,3 V. Lepas kabel kuning.",
+    },
+    {
+        "id": "T1", "layout": "T1", "title": "Sensor suhu (termokopel) ke ESP32 edge", "tag": "di mesin · modul jauh dari panas",
+        "build": [
+            "Buzzer dari ujung logam sensor ke tiap kabelnya. Bunyi: ya / tidak [blank]. Kalau bunyi: lapor dulu, ujung sensor harus diisolasi dari logam mesin.",
+            "Dua kabel sensor ke terminal sekrup modul, `+` dan `−`. Kabel yang ditarik magnet = `−`.",
+            "Modul `VCC` → ESP32 `3V3`. Jangan ke 5 V.",
+            "Modul `GND` → ESP32 `G`.",
+            "Modul `SCK` → ESP32 `12`.",
+            "Modul `CS` → ESP32 `11`.",
+            "Modul `SO` → ESP32 `13`.",
+            "Pasang modul jauh dari mesin dan knalpot: modul hanya tahan 85 °C.",
+            "Kabel sensor jauh dari kabel busi dan CDI.",
+            "Pasang ujung sensor di kepala silinder. Posisi: [blank]",
+        ],
+        "check": [
+            "Modul `VCC` ke `GND`: [blank] V. Harus sekitar 3,3 V.",
+            "Penguji membaca suhu, mesin dingin: [blank] °C. Harus kira-kira suhu ruangan.",
+            "Ujung sensor digenggam: angka naik. Kalau turun: tukar dua kabel sensor.",
+        ],
+        "stop": "angka turun saat dipanaskan, terbaca 0 terus, atau loncat-loncat saat mesin hidup.",
     },
     {
         "id": "R2", "layout": "C4", "title": "Relay pengapian ke kabel daya CDI", "tag": "di mesin · ini tombol matinya",
