@@ -2,4 +2,32 @@
 
 # MilitaryDroneAdapt
 
+ESP32 control for a two-stroke boxer-twin engine on a static test stand: start, stop, throttle and RPM, with a second ESP32 as the remote.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `firmware/core` | Hardware-independent C++: engine safety sequencer, link protocol, pulse meter |
+| `firmware/edge` | Sketch for the board on the engine |
+| `firmware/control` | Sketch for the remote board |
+| `tla` | TLA+ models of the safety sequencer and the link, with planted-bug files |
+| `docs/laws.md` | Every law, its proof label, the open holes and the assumptions |
+| `scripts/check.sh` | The local checks: host compile, both firmware builds, both models and their mutations |
+
+## Build and flash
+
+```shell
+bash scripts/check.sh
+arduino-cli compile --fqbn esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc --library firmware/core firmware/edge
+arduino-cli upload -p <port> --fqbn esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc firmware/edge
+arduino-cli monitor -p <port> -c baudrate=115200
+```
+
+Use `firmware/control` in place of `firmware/edge` for the remote board. A board that has never run this firmware needs BOOT held while RESET is tapped before the first upload, and one RESET tap after it.
+
+## Using the edge console
+
+Every feature starts disabled and every engine output pin starts released. Enable one feature at a time with `enable <name>`; `status` prints one line per feature and `help` lists the commands. `save` keeps the input features and the link for the next power-up; ignition, starter and servo never start enabled.
+
 Created in [T3 Code](https://t3.codes).

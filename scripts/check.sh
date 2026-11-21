@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+skill="${FORMAL_VERIFY_SKILL_DIR:-$HOME/.claude/plugins/cache/agent-formal-verify/agent-formal-verify/0.4.3/skills/formal-verify}"
+build="${BUILD_DIR:-${TMPDIR:-/tmp}/militarydroneadapt-build}"
+edge_board="${EDGE_FQBN:-esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc}"
+control_board="${CONTROL_FQBN:-esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc}"
+
+if [ -z "${JAVA:-}" ] && [ -x /opt/homebrew/opt/openjdk/bin/java ]; then
+  export JAVA=/opt/homebrew/opt/openjdk/bin/java
+fi
+
+echo "== core compiles on the host"
+for source in "$repo"/firmware/core/src/*.cpp; do
+  clang++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only "$source"
+done
+
+echo "== edge firmware builds"
+arduino-cli compile --fqbn "$edge_board" --library "$repo/firmware/core" \
+  --build-path "$build/edge" --warnings all "$repo/firmware/edge" | tail -n 2
+
+echo "== control firmware builds"
+arduino-cli compile --fqbn "$control_board" --library "$repo/firmware/core" \
+  --build-path "$build/control" --warnings all "$repo/firmware/control" | tail -n 2
+
+echo "== models"
+for model in EdgeSafety Link; do
+  bash "$skill/scripts/tlc-matrix.sh" "$repo/tla/$model.matrix" | grep -E "^(PASS|FAIL|SUMMARY|UNAVAILABLE)"
+  python3 "$skill/scripts/mutate.py" "$repo/tla/$model.mutations" | grep -E "^(MISSED|UNCOVERED|SUMMARY|UNAVAILABLE)"
+done
+
+echo "== all checks passed"
