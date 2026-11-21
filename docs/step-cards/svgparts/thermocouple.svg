@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 42">
+  <defs>
+    <linearGradient id="thermocouple-metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f2f5f8"/>
+      <stop offset="30%" stop-color="#d2d8e0"/>
+      <stop offset="70%" stop-color="#9aa3ae"/>
+      <stop offset="100%" stop-color="#6c747e"/>
+    </linearGradient>
+    <linearGradient id="thermocouple-ferrule" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#dfe4ea"/>
+      <stop offset="45%" stop-color="#aeb6c0"/>
+      <stop offset="100%" stop-color="#68707a"/>
+    </linearGradient>
+    <linearGradient id="thermocouple-braid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8f5ee"/>
+      <stop offset="35%" stop-color="#ebe5d8"/>
+      <stop offset="75%" stop-color="#d4cbb8"/>
+      <stop offset="100%" stop-color="#b5aa94"/>
+    </linearGradient>
+    <linearGradient id="thermocouple-boot" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#535963"/>
+      <stop offset="40%" stop-color="#343840"/>
+      <stop offset="100%" stop-color="#1e2126"/>
+    </linearGradient>
+    <linearGradient id="thermocouple-lead" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f5f7fa"/>
+      <stop offset="50%" stop-color="#c3cbd4"/>
+      <stop offset="100%" stop-color="#7c8590"/>
+    </linearGradient>
+    <clipPath id="thermocouple-braid-clip">
+      <rect x="31" y="16" width="84" height="10" rx="2"/>
+    </clipPath>
+  </defs>
+
+  <g>
+    <rect x="155" y="4.8" width="13" height="2.4" rx="1.1" fill="url(#thermocouple-lead)" stroke="#58606a" stroke-width="0.5"/>
+    <rect x="155" y="34.8" width="13" height="2.4" rx="1.1" fill="url(#thermocouple-lead)" stroke="#58606a" stroke-width="0.5"/>
+
+    <path d="M 119 18.5 C 130 18.5, 132 6, 144 6 L 156 6" fill="none" stroke="#6f685c" stroke-width="5.6" stroke-linecap="round"/>
+    <path d="M 119 18.5 C 130 18.5, 132 6, 144 6 L 156 6" fill="none" stroke="#e9e3d5" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M 119 17.6 C 130 17.6, 132 5.1, 144 5.1 L 155.5 5.1" fill="none" stroke="#faf8f2" stroke-width="1.1" stroke-linecap="round" opacity="0.85"/>
+
+    <path d="M 119 23.5 C 130 23.5, 132 36, 144 36 L 156 36" fill="none" stroke="#6f685c" stroke-width="5.6" stroke-linecap="round"/>
+    <path d="M 119 23.5 C 130 23.5, 132 36, 144 36 L 156 36" fill="none" stroke="#e9e3d5" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M 119 22.6 C 130 22.6, 132 35.1, 144 35.1 L 155.5 35.1" fill="none" stroke="#faf8f2" stroke-width="1.1" stroke-linecap="round" opacity="0.85"/>
+  </g>
+
+  <g>
+    <rect x="31" y="16" width="84" height="10" rx="2" fill="url(#thermocouple-braid)"/>
+    <g clip-path="url(#thermocouple-braid-clip)" stroke="#a39883" stroke-width="0.9" fill="none" opacity="0.75">
+      <path d="M 27 26 L 37 16 M 33 26 L 43 16 M 39 26 L 49 16 M 45 26 L 55 16 M 51 26 L 61 16 M 57 26 L 67 16 M 63 26 L 73 16 M 69 26 L 79 16 M 75 26 L 85 16 M 81 26 L 91 16 M 87 26 L 97 16 M 93 26 L 103 16 M 99 26 L 109 16 M 105 26 L 115 16 M 111 26 L 121 16"/>
+      <path d="M 27 16 L 37 26 M 33 16 L 43 26 M 39 16 L 49 26 M 45 16 L 55 26 M 51 16 L 61 26 M 57 16 L 67 26 M 63 16 L 73 26 M 69 16 L 79 26 M 75 16 L 85 26 M 81 16 L 91 26 M 87 16 L 97 26 M 93 16 L 103 26 M 99 16 L 109 26 M 105 16 L 115 26 M 111 16 L 121 26"/>
+    </g>
+    <line x1="32" y1="17.8" x2="114" y2="17.8" stroke="#ffffff" stroke-width="1.1" opacity="0.55"/>
+    <rect x="31" y="16" width="84" height="10" rx="2" fill="none" stroke="#857c6b" stroke-width="0.9"/>
+  </g>
+
+  <g>
+    <rect x="112" y="14.8" width="10" height="12.4" rx="2" fill="url(#thermocouple-boot)" stroke="#1a1c20" stroke-width="0.8"/>
+    <line x1="113.5" y1="16.5" x2="120.5" y2="16.5" stroke="#7c838f" stroke-width="0.7" opacity="0.7"/>
+  </g>
+
+  <g>
+    <rect x="2" y="16.5" width="23" height="9" rx="4.2" fill="url(#thermocouple-metal)" stroke="#4f565f" stroke-width="0.9"/>
+    <line x1="5.5" y1="18.6" x2="23" y2="18.6" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.75"/>
+    <rect x="23.5" y="15.4" width="8" height="11.2" rx="1.4" fill="url(#thermocouple-ferrule)" stroke="#4f565f" stroke-width="0.85"/>
+    <line x1="26.2" y1="16" x2="26.2" y2="26" stroke="#5d656f" stroke-width="0.6"/>
+    <line x1="28.8" y1="16" x2="28.8" y2="26" stroke="#5d656f" stroke-width="0.6"/>
+  </g>
+</svg>

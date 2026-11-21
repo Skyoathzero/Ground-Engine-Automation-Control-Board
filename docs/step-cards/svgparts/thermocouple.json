@@ -1,0 +1,11 @@
+{
+  "id": "thermocouple",
+  "w": 170,
+  "h": 42,
+  "pins": {
+    "TIP": [10.0, 21.0],
+    "NEG": [166.0, 6.0],
+    "POS": [166.0, 36.0]
+  },
+  "credit": "drawn for this project"
+}
