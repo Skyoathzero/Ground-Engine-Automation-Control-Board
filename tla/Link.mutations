@@ -1,0 +1,49 @@
+mutation pending command resent to a restarted edge
+detects AtMostOnce
+only edge-reboot
+- /\ cHeard.boot = cPending.eboot
++ /\ TRUE
+
+mutation old control session adopted again
+detects AtMostOnce
+only control-reboots
+- adopt == fresh /\ f.cboot # eCtl /\ (eCtl = 0 \/ f.echo > eAdopt)
++ adopt == fresh /\ f.cboot # eCtl
+
+mutation older command accepted after a newer one
+detects InOrder
+only steady
+- apply == current /\ f.type = "command" /\ f.id > eLastId
++ apply == current /\ f.type = "command" /\ f.id # eLastId
+
+mutation stale command accepted
+detects FreshApply
+- f.echo <= eTick /\ eTick - f.echo <= Fresh
++ f.echo <= eTick
+
+mutation acknowledgement from another control session believed
+detects AckTruth
+only control-reboots
+- acked == cPending.present /\ f.cboot = cBoot /\ f.lastId = cPending.id
++ acked == cPending.present /\ f.lastId = cPending.id
+
+mutation control gives up while the command can still be accepted
+detects NoLateApply
+- /\ now > cPending.sentAt + Fresh
++ /\ now > cPending.sentAt
+
+mutation stale frame keeps the link alive
+detects AliveIsFresh
+only steady
+- ELSE IF current THEN Seen(eTick) ELSE eLastHeard
++ ELSE IF f.eboot = eBoot THEN Seen(eTick) ELSE eLastHeard
+
+mutation issued command not recorded
+detects OnlyIssued
+- /\ issued' = issued \cup {[boot |-> cBoot, id |-> cNext]}
++ /\ issued' = issued
+
+mutation clock runs past its bound
+detects TypeOK
+- /\ now < MaxTime
++ /\ now <= MaxTime

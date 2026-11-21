@@ -1,0 +1,11 @@
+spec Link.tla
+check INVARIANTS TypeOK AtMostOnce InOrder OnlyIssued FreshApply AckTruth NoLateApply AliveIsFresh
+reach TwoApplied | steady
+reach GaveUp | steady
+reach Acked | steady
+reach AliveAfterControlReboot | control-reboots
+reach AppliedAfterEdgeReboot | edge-reboot
+run steady time=3 fresh=1 timeout=1 ids=2 frames=5 | MaxTime=3 Fresh=1 Timeout=1 MaxId=2 MaxControlBoot=1 MaxEdgeBoot=1 MaxFrames=5
+run control-reboots time=2 fresh=1 timeout=1 ids=1 frames=5 | MaxTime=2 Fresh=1 Timeout=1 MaxId=1 MaxControlBoot=3 MaxEdgeBoot=1 MaxFrames=5
+run edge-reboot time=2 fresh=1 timeout=1 ids=2 frames=5 | MaxTime=2 Fresh=1 Timeout=1 MaxId=2 MaxControlBoot=1 MaxEdgeBoot=2 MaxFrames=5
+run both-reboot time=2 fresh=2 timeout=1 ids=1 frames=5 | MaxTime=2 Fresh=2 Timeout=1 MaxId=1 MaxControlBoot=2 MaxEdgeBoot=2 MaxFrames=5

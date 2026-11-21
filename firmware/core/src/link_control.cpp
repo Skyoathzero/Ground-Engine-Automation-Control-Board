@@ -49,12 +49,14 @@ bool issue(ControlLink& control, uint8_t kind, uint16_t value, uint32_t now_ms, 
   control.pending_value = value;
   control.pending_issued_ms = now_ms;
   control.pending_last_send_ms = now_ms;
+  control.pending_edge_boot = control.edge_boot;
   out = command_frame(control);
   return true;
 }
 
 bool resend_due(ControlLink& control, uint32_t now_ms, const Timing& timing, ControlFrame& out) {
   if (!control.pending || !control.heard) return false;
+  if (control.edge_boot != control.pending_edge_boot) return false;
   if ((now_ms - control.pending_issued_ms) > timing.resend_window_ms) return false;
   if ((now_ms - control.pending_last_send_ms) < timing.resend_every_ms) return false;
   control.pending_last_send_ms = now_ms;

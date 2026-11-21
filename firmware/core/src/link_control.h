@@ -24,6 +24,7 @@ struct ControlLink {
   uint16_t pending_value = 0;
   uint32_t pending_issued_ms = 0;
   uint32_t pending_last_send_ms = 0;
+  uint32_t pending_edge_boot = 0;
   bool heard = false;
   uint32_t edge_boot = 0;
   uint32_t edge_tick_ms = 0;
