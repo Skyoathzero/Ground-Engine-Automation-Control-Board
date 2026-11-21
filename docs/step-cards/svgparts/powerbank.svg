@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 110">
+  <defs>
+    <linearGradient id="powerbank-body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4e555f"/>
+      <stop offset="32%" stop-color="#3b414a"/>
+      <stop offset="78%" stop-color="#2f343c"/>
+      <stop offset="100%" stop-color="#262a31"/>
+    </linearGradient>
+    <linearGradient id="powerbank-btn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#606875"/>
+      <stop offset="55%" stop-color="#3d434d"/>
+      <stop offset="100%" stop-color="#2a2e36"/>
+    </linearGradient>
+    <radialGradient id="powerbank-led-on" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#e3ffe7"/>
+      <stop offset="45%" stop-color="#3de068"/>
+      <stop offset="100%" stop-color="#179438"/>
+    </radialGradient>
+    <radialGradient id="powerbank-led-off" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#3c434d"/>
+      <stop offset="100%" stop-color="#1b1f25"/>
+    </radialGradient>
+    <linearGradient id="powerbank-metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e8ecf0"/>
+      <stop offset="32%" stop-color="#bfc6cf"/>
+      <stop offset="68%" stop-color="#dadfe6"/>
+      <stop offset="100%" stop-color="#969ea8"/>
+    </linearGradient>
+    <linearGradient id="powerbank-white-plug" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="48%" stop-color="#f1f3f6"/>
+      <stop offset="100%" stop-color="#d4dae2"/>
+    </linearGradient>
+    <linearGradient id="powerbank-usbc-metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eef1f5"/>
+      <stop offset="30%" stop-color="#c4cbd3"/>
+      <stop offset="66%" stop-color="#dfe4ea"/>
+      <stop offset="100%" stop-color="#97a0aa"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Subtle drop shadow under power bank body -->
+  <rect x="4.5" y="6" width="99" height="66" rx="9.5" fill="#181b20" opacity="0.22"/>
+
+  <!-- White USB cable (behind plugs, smooth S-curve with 3D shading on #e9e5de) -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M 117.5,47.6 C 138,47.6 122,99.6 141,99.6" stroke="#22252a" stroke-width="6.2" opacity="0.14"/>
+    <path d="M 117,46 C 137.5,46 121.5,98 140.5,98" stroke="#767e88" stroke-width="6.4"/>
+    <path d="M 117,46 C 137.5,46 121.5,98 140.5,98" stroke="#eef1f4" stroke-width="4.6"/>
+    <path d="M 117,45.1 C 137.5,45.1 121.5,97.1 140.5,97.1" stroke="#ffffff" stroke-width="1.6" opacity="0.9"/>
+  </g>
+
+  <!-- USB-A socket flange on body's right-hand end -->
+  <g>
+    <rect x="99.5" y="36.5" width="5.5" height="19" rx="1.2" fill="url(#powerbank-metal)" stroke="#5b636d" stroke-width="0.8"/>
+    <rect x="103.5" y="38.2" width="1.8" height="15.6" rx="0.5" fill="#23272d"/>
+  </g>
+
+  <!-- White USB-A plug plugged into the right-hand USB socket -->
+  <g>
+    <rect x="112.5" y="42.2" width="5.6" height="7.6" rx="1.2" fill="url(#powerbank-white-plug)" stroke="#767e88" stroke-width="0.8"/>
+    <line x1="114.6" y1="42.8" x2="114.6" y2="49.2" stroke="#b8c0ca" stroke-width="0.7"/>
+    <line x1="116.4" y1="43.2" x2="116.4" y2="48.8" stroke="#b8c0ca" stroke-width="0.7"/>
+    <rect x="104.2" y="38.5" width="9.2" height="15" rx="1.8" fill="url(#powerbank-white-plug)" stroke="#767e88" stroke-width="0.9"/>
+    <line x1="107.0" y1="40.5" x2="107.0" y2="51.5" stroke="#c3cad3" stroke-width="0.85"/>
+    <line x1="109.6" y1="40.5" x2="109.6" y2="51.5" stroke="#c3cad3" stroke-width="0.85"/>
+    <line x1="105.3" y1="39.7" x2="112.3" y2="39.7" stroke="#ffffff" stroke-width="0.7" opacity="0.85"/>
+  </g>
+
+  <!-- USB-C plug at right edge, plug tip pointing right (tip at 169.0, 98.0) -->
+  <g>
+    <rect x="139.2" y="94.2" width="5.6" height="7.6" rx="1.2" fill="url(#powerbank-white-plug)" stroke="#767e88" stroke-width="0.8"/>
+    <line x1="141.1" y1="94.8" x2="141.1" y2="101.2" stroke="#b8c0ca" stroke-width="0.7"/>
+    <line x1="142.8" y1="94.6" x2="142.8" y2="101.4" stroke="#b8c0ca" stroke-width="0.7"/>
+    <!-- Silver USB-C metal plug barrel -->
+    <rect x="156.5" y="93.2" width="12.5" height="9.6" rx="1.8" fill="url(#powerbank-usbc-metal)" stroke="#626a74" stroke-width="0.85"/>
+    <line x1="158.2" y1="94.5" x2="167.8" y2="94.5" stroke="#ffffff" stroke-width="0.7" opacity="0.8"/>
+    <rect x="161.2" y="95.0" width="3.2" height="1.5" rx="0.55" fill="#525a64"/>
+    <rect x="161.2" y="99.5" width="3.2" height="1.5" rx="0.55" fill="#525a64"/>
+    <line x1="166.7" y1="93.7" x2="166.7" y2="102.3" stroke="#858e99" stroke-width="0.5"/>
+    <!-- White molded USB-C plug boot -->
+    <rect x="144" y="90.5" width="13.5" height="15" rx="2.4" fill="url(#powerbank-white-plug)" stroke="#767e88" stroke-width="0.95"/>
+    <line x1="147.2" y1="92.7" x2="147.2" y2="103.3" stroke="#c3cad3" stroke-width="0.85"/>
+    <line x1="149.8" y1="92.7" x2="149.8" y2="103.3" stroke="#c3cad3" stroke-width="0.85"/>
+    <line x1="145.6" y1="91.8" x2="156.0" y2="91.8" stroke="#ffffff" stroke-width="0.75" opacity="0.85"/>
+  </g>
+
+  <!-- Main dark grey slim rectangular power bank body -->
+  <g>
+    <rect x="3" y="4" width="99" height="66" rx="9" fill="url(#powerbank-body)" stroke="#6d7683" stroke-width="1.2"/>
+    <!-- Inner chamfer rim highlight -->
+    <rect x="4.5" y="5.5" width="96" height="63" rx="7.6" fill="none" stroke="#626b78" stroke-width="0.65" opacity="0.7"/>
+    <line x1="12" y1="5.4" x2="93" y2="5.4" stroke="#8a94a2" stroke-width="0.85" stroke-linecap="round" opacity="0.55"/>
+    <!-- Subtle end-cap casing seams -->
+    <line x1="13" y1="5.2" x2="13" y2="68.8" stroke="#1e2228" stroke-width="0.7" opacity="0.55"/>
+    <line x1="13.8" y1="5.2" x2="13.8" y2="68.8" stroke="#5d6572" stroke-width="0.5" opacity="0.45"/>
+    <line x1="92" y1="5.2" x2="92" y2="68.8" stroke="#1e2228" stroke-width="0.7" opacity="0.55"/>
+    <line x1="91.2" y1="5.2" x2="91.2" y2="68.8" stroke="#5d6572" stroke-width="0.5" opacity="0.45"/>
+
+    <!-- Small round power button -->
+    <circle cx="25" cy="21.5" r="6.2" fill="#20242a" stroke="#5c6572" stroke-width="0.75"/>
+    <circle cx="25" cy="21.5" r="4.6" fill="url(#powerbank-btn)" stroke="#7a8391" stroke-width="0.6"/>
+    <circle cx="24.1" cy="20.3" r="1.7" fill="#8b95a3" opacity="0.42"/>
+
+    <!-- Row of four small charge-level LEDs (three lit green, one dark) -->
+    <rect x="39.5" y="17" width="41" height="9" rx="4.5" fill="#21252b" stroke="#525b67" stroke-width="0.6"/>
+    <!-- LED 1 (lit green) -->
+    <circle cx="45" cy="21.5" r="4.0" fill="#3de068" opacity="0.26"/>
+    <circle cx="45" cy="21.5" r="2.8" fill="#17241b" stroke="#2d343d" stroke-width="0.4"/>
+    <circle cx="45" cy="21.5" r="2.3" fill="url(#powerbank-led-on)"/>
+    <circle cx="44.3" cy="20.8" r="0.65" fill="#ffffff" opacity="0.85"/>
+    <!-- LED 2 (lit green) -->
+    <circle cx="55" cy="21.5" r="4.0" fill="#3de068" opacity="0.26"/>
+    <circle cx="55" cy="21.5" r="2.8" fill="#17241b" stroke="#2d343d" stroke-width="0.4"/>
+    <circle cx="55" cy="21.5" r="2.3" fill="url(#powerbank-led-on)"/>
+    <circle cx="54.3" cy="20.8" r="0.65" fill="#ffffff" opacity="0.85"/>
+    <!-- LED 3 (lit green) -->
+    <circle cx="65" cy="21.5" r="4.0" fill="#3de068" opacity="0.26"/>
+    <circle cx="65" cy="21.5" r="2.8" fill="#17241b" stroke="#2d343d" stroke-width="0.4"/>
+    <circle cx="65" cy="21.5" r="2.3" fill="url(#powerbank-led-on)"/>
+    <circle cx="64.3" cy="20.8" r="0.65" fill="#ffffff" opacity="0.85"/>
+    <!-- LED 4 (dark) -->
+    <circle cx="75" cy="21.5" r="2.8" fill="#171a1f" stroke="#3c434d" stroke-width="0.45"/>
+    <circle cx="75" cy="21.5" r="2.2" fill="url(#powerbank-led-off)"/>
+    <circle cx="74.4" cy="20.8" r="0.55" fill="#6d7683" opacity="0.5"/>
+
+    <!-- Printed text "POWER BANK" in light grey -->
+    <text x="52.5" y="52" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="0.45" fill="#c8ced6">POWER BANK</text>
+  </g>
+</svg>

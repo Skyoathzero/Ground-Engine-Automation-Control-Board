@@ -1,35 +1,42 @@
 {
  "id": "R1",
  "width": 680,
- "height": 485,
+ "height": 560,
  "describe": "ESP32-S3 5V to relay VCC, GPIO7 to IN1, GPIO10 to IN2. Battery plus through a 5 A fuse to relay JD-VCC, battery minus to relay GND on the 3-pin header. The ESP32-S3 is powered from a power bank over USB. The jumper cap is removed from the relay's 3-pin header and all six screws stay empty.",
  "parts": [
   {
    "ref": "relay",
    "part": "relay2",
-   "x": 28,
-   "y": 100,
-   "scale": 0.95
+   "x": 24,
+   "y": 176,
+   "scale": 0.94
   },
   {
    "ref": "esp",
    "part": "esp32s3",
-   "x": 240,
-   "y": 100,
-   "scale": 1.38
+   "x": 232,
+   "y": 176,
+   "scale": 1.33
+  },
+  {
+   "ref": "pb",
+   "part": "powerbank",
+   "x": 456,
+   "y": 46,
+   "scale": 0.92
   },
   {
    "ref": "fuse",
    "part": "fuse",
-   "x": 106,
-   "y": 364,
+   "x": 144,
+   "y": 456,
    "scale": 0.9
   },
   {
    "ref": "bat",
    "part": "battery12",
-   "x": 250,
-   "y": 362,
+   "x": 320,
+   "y": 438,
    "scale": 0.9
   }
  ],
@@ -40,28 +47,28 @@
    "color": "red",
    "via": [
     [
-     591.9,
-     268
+     571.15,
+     344
     ],
     [
-     664,
-     268
+     662,
+     344
     ],
     [
-     664,
-     82
+     662,
+     34
     ],
     [
-     224,
-     82
+     217,
+     34
     ],
     [
-     224,
-     266
+     217,
+     334
     ],
     [
-     174.3,
-     266
+     168.76,
+     334
     ]
    ]
   },
@@ -71,12 +78,12 @@
    "color": "blue",
    "via": [
     [
-     378.4,
-     304
+     365.399,
+     384
     ],
     [
-     151.5,
-     304
+     146.2,
+     384
     ]
    ]
   },
@@ -86,12 +93,12 @@
    "color": "blue",
    "via": [
     [
-     515.7,
-     326
+     497.6675,
+     402
     ],
     [
-     162.9,
-     326
+     157.48,
+     402
     ]
    ]
   },
@@ -101,16 +108,16 @@
    "color": "red",
    "via": [
     [
-     282.4,
-     356
+     352.4,
+     432
     ],
     [
-     222,
-     356
+     264,
+     432
     ],
     [
-     222,
-     381.55
+     264,
+     473.55
     ]
    ]
   },
@@ -120,8 +127,8 @@
    "color": "red",
    "via": [
     [
-     58.4,
-     381.55
+     54.08,
+     473.55
     ]
    ]
   },
@@ -131,12 +138,27 @@
    "color": "black",
    "via": [
     [
-     361.6,
-     344
+     431.6,
+     418
     ],
     [
-     81.2,
-     344
+     76.64,
+     418
+    ]
+   ]
+  },
+  {
+   "from": "pb.USB",
+   "to": "esp.USB",
+   "color": "white",
+   "via": [
+    [
+     646,
+     136.16
+    ],
+    [
+     646,
+     272.425
     ]
    ]
   }
@@ -146,13 +168,13 @@
   {
    "at": "esp.5V",
    "text": "5V",
-   "dx": -26,
+   "dx": -24,
    "dy": 22
   },
   {
    "at": "esp.GPIO7",
    "text": "GPIO7",
-   "dx": -36,
+   "dx": -34,
    "dy": 22
   },
   {
@@ -162,34 +184,63 @@
    "dy": 22
   },
   {
+   "at": "esp.USB",
+   "text": "USB",
+   "dx": -38,
+   "dy": -26
+  },
+  {
+   "at": "pb.USB",
+   "text": "USB",
+   "dx": -6,
+   "dy": -26
+  },
+  {
+   "at": [
+    646,
+    158
+   ],
+   "text": "power bank",
+   "dx": -84,
+   "dy": 0
+  },
+  {
    "at": "relay.JD-VCC",
    "text": "JD-VCC",
-   "dx": -18,
-   "dy": 22
+   "dx": -6,
+   "dy": 24
   },
   {
    "at": "relay.GND_J",
    "text": "GND_J",
-   "dx": 34,
-   "dy": 22
-  },
-  {
-   "at": "relay.IN1",
-   "text": "IN1",
-   "dx": -32,
-   "dy": 54
-  },
-  {
-   "at": "relay.IN2",
-   "text": "IN2",
-   "dx": 42,
-   "dy": 52
+   "dx": 32,
+   "dy": 24
   },
   {
    "at": "relay.VCC",
    "text": "VCC",
    "dx": 24,
-   "dy": 20
+   "dy": 22
+  },
+  {
+   "at": "relay.VCC_J",
+   "text": "jumper cap removed",
+   "dx": 15,
+   "dy": 54,
+   "size": 11,
+   "tone": "warn"
+  },
+  {
+   "at": "relay.IN1",
+   "text": "IN1",
+   "dx": 28,
+   "dy": 54
+  },
+  {
+   "at": "relay.IN2",
+   "text": "IN2",
+   "dx": 58,
+   "dy": 54
   },
   {
    "at": "fuse",
@@ -208,34 +259,20 @@
    "text": "NEG",
    "dx": 28,
    "dy": -2
-  },
-  {
-   "at": "esp.USB",
-   "text": "USB: power bank",
-   "dx": -70,
-   "dy": -34,
-   "tone": "muted"
   }
  ],
  "labels": [
   {
    "x": 18,
-   "y": 22,
+   "y": 20,
    "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
    "size": 12,
    "muted": true
   },
   {
-   "x": 28,
-   "y": 74,
+   "x": 24,
+   "y": 166,
    "text": "All six screws stay empty.",
-   "size": 12,
-   "muted": true
-  },
-  {
-   "x": 28,
-   "y": 91,
-   "text": "Jumper cap off the 3-pin header.",
    "size": 12,
    "muted": true
   }

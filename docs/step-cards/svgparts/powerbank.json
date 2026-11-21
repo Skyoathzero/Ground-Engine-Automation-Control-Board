@@ -1,0 +1,9 @@
+{
+  "id": "powerbank",
+  "w": 170,
+  "h": 110,
+  "pins": {
+    "USB": [169.0, 98.0]
+  },
+  "credit": "drawn for this project"
+}
