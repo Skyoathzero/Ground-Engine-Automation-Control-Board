@@ -26,6 +26,18 @@ arduino-cli monitor -p <port> -c baudrate=115200
 
 Use `firmware/control` in place of `firmware/edge` for the remote board. A board that has never run this firmware needs BOOT held while RESET is tapped before the first upload, and one RESET tap after it.
 
+## Testing by hand
+
+```shell
+python3 scripts/stand.py                 # interactive console on the control board
+python3 scripts/stand.py relay-test      # guided relay test, asks what you saw at each step
+python3 scripts/stand.py send ign on     # one command
+python3 scripts/stand.py list            # which boards are plugged in
+python3 scripts/stand.py --board edge    # console on the edge board instead
+```
+
+It finds the board by itself and needs nothing installed beyond Python 3.
+
 ## Using the edge console
 
 Every feature starts disabled and every engine output pin starts released. Enable one feature at a time with `enable <name>`; `status` prints one line per feature and `help` lists the commands. `save` keeps the input features and the link for the next power-up; ignition, starter and servo never start enabled.
