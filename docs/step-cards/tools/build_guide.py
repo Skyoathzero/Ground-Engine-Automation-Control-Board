@@ -167,7 +167,7 @@ SECTIONS = [
          "the servo buzzes hard, gets hot, or the ESP32 restarts when it moves."),
     ]),
     ("Sensor", [
-        ("N1", "CDI RPM plug to the ESP32", "edge on the computer · measure first", "C2",
+        ("N1", "Fallback: CDI RPM plug to the ESP32", "only if card N2 disturbs the spark", "C2",
          ["CDI powered, engine still. On the CDI's loose 3-pin plug put the black probe on brown. Red probe on red: [blank] V. Red probe on yellow: [blank] V.",
           "Send me those two numbers. They decide the resistor on the yellow wire.",
           "Yellow wire through that resistor to ESP32 `GPIO4`.",
@@ -178,15 +178,17 @@ SECTIONS = [
           "Type `save`, so RPM reading comes back by itself after every power-up."],
          "one pulse is counted for each full turn.",
          "`GPIO4` reads above 3.3 V, or the count does not match the turns. Tell me what you saw."),
-        ("N2", "Optional later: splice on the hall sensor cable", "on the engine · only after everything else works", "D4",
-         ["Engine off, CDI off. Use the black inline plug on the sensor cable; do not cut the cable.",
-          "Splice the signal wire only, with a 100 kΩ resistor right at the splice, then to ESP32 `GPIO5`.",
-          "150 kΩ from ESP32 `GPIO5` to `GND`."],
-         ["Measure `GPIO5` to `GND`: under 3.3 V.",
-          "Type `rpm source sensor`, `enable rpm`, turn the hub five turns: `pulses=5` on the `[rpm] sensor` line.",
-          "The engine must still spark exactly as before with the ESP32 unplugged."],
-         "the sensor line counts one pulse per turn and the spark is unchanged.",
-         "the spark gets weaker or irregular. Remove the splice."),
+        ("N2", "RPM through the optocoupler board", "on the engine · channel 1 of the board", "N2",
+         ["Engine off, CDI off. Tap the hall sensor cable at its black inline plug; do not cut the cable.",
+          "Sensor signal wire to the screw marked `IN1` on the optocoupler board, sensor ground wire to the `G` next to it. Go by the printed labels. The sensor's supply wire is not tapped.",
+          "The screw marked `V1`, opposite `IN1`, to ESP32 `GPIO5`. The `G` next to it to ESP32 `GND`.",
+          "No resistor, and no 5 V or 3.3 V, on this board."],
+         ["CDI powered, turn the hub by hand: the small light of channel 1 blinks once per turn.",
+          "Edge board on the computer. Type `rpm source sensor`, `enable rpm`, turn the hub five turns, then `status`: `pulses=5` on the `[rpm] sensor` line. If it shows 0, swap the two wires on the `IN1` side.",
+          "Plugs out and lying on engine metal: the spark is as strong with the board connected as with its two `IN1` side wires removed.",
+          "Type `save`, so RPM reading comes back by itself after every power-up."],
+         "one pulse is counted for each full turn and the spark is unchanged.",
+         "the spark gets weaker or irregular with the board connected. Remove the two wires on the `IN1` side and tell me."),
     ]),
 ]
 
@@ -196,7 +198,7 @@ def main():
     head = head[:head.index("<body>")]
     head = re.sub(r"<title>.*?</title>", "<title>Build guide</title>", head)
     head = head.replace("</style>", EXTRA_CSS + "</style>")
-    lede = "The mechanic wires one card, you test it while the next one is being wired. Order across the components: R1, K1, X1, S1, N1, T1, R2, R3. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer."
+    lede = "The mechanic wires one card, you test it while the next one is being wired. Order across the components: R1, K1, X1, S1, N2, T1, R2, R3. Card N1 is a fallback. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer."
     credit = '  <p class="credit">Part drawings: servo, step-down, meter, resistor, button, potentiometer, LED, transistor, capacitor, switch and fuse from the Fritzing parts library, CC BY-SA 3.0. The rest drawn for this project.</p>\n'
     for section, cards in SECTIONS:
         parts = [head, "<body>\n", '<div class="tp">\n',

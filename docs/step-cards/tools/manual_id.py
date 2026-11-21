@@ -24,6 +24,9 @@ PICTURE_WORDS = {
     "Knob: Man light on. Never press Select.": "Knob: lampu Man menyala. Jangan tekan Select.",
     "Knob OUT has 9 pins in 3 equal levels. Use any S pin.": "OUT knob: 9 pin, 3 tingkat yang sama. Pakai pin S mana saja.",
     "push button": "tombol tekan",
+    "spark must stay the same with this board connected ?": "percikan harus tetap sama dengan papan ini terpasang ?",
+    "tap signal and ground only, never the supply wire ?": "sadap sinyal dan ground saja, jangan kabel catu ?",
+    "No resistor needed: the ESP32 pulls pin 5 up by itself.": "Tanpa resistor: ESP32 menarik pin 5 ke atas sendiri.",
     "probe tip": "ujung sensor",
     "reading falls when heated: swap these two ?": "angka turun saat dipanaskan: tukar dua kabel ini ?",
     "Never feed the module from 5 V: its signal goes straight to the ESP32.": "Jangan beri modul 5 V: sinyalnya langsung ke ESP32.",
@@ -65,7 +68,7 @@ EXTRA_CSS = """
 """
 
 RULES = [
-    "Kerjakan satu kartu sampai selesai. Centang tiap langkah. Urutan: R1, K1, X1, S1, N1, T1, R2, R3. N2 boleh nanti.",
+    "Kerjakan satu kartu sampai selesai. Centang tiap langkah. Urutan: R1, K1, X1, S1, N2, T1, R2, R3. N1 hanya cadangan.",
     "Pasang kabel menurut tulisan di papan, bukan menurut posisi di gambar.",
     "Jumper di header 3-pin relay dilepas sebelum aki disambung.",
     "Sekring di setiap kabel dari aki +, sedekat mungkin ke aki.",
@@ -82,11 +85,11 @@ EDGE_PINS = [
     ("`9`", "Tombol stop di mesin", "X1"),
     ("`10`", "Relay `IN2`, relay pengapian", "R1, R2"),
     ("`18`", "Servo, kabel oranye", "S1"),
-    ("`4`", "Colokan 3-pin CDI, kabel kuning, lewat resistor", "N1"),
+    ("`5`", "Optocoupler `V1`, sensor RPM", "N2"),
     ("`11`, `12`, `13`", "Modul sensor suhu: `CS`, `SCK`, `SO`", "T1"),
     ("`3V3`", "Modul sensor suhu `VCC`", "T1"),
-    ("`5`", "Sambungan sinyal sensor hall, lewat 100 kΩ", "N2"),
-    ("`G`", "Servo cokelat, colokan CDI cokelat, step-down `OUT−`, modul sensor suhu `GND`", "S1, N1, T1"),
+    ("`4`", "Cadangan: colokan 3-pin CDI, kabel kuning, lewat resistor", "N1"),
+    ("`G`", "Servo cokelat, optocoupler `G`, step-down `OUT−`, modul sensor suhu `GND`", "S1, N2, T1"),
 ]
 
 CONTROL_PINS = [
@@ -168,18 +171,21 @@ CARDS = [
         "stop": "servo berdengung keras atau panas, atau ESP32 restart saat servo bergerak.",
     },
     {
-        "id": "N1", "layout": "C2", "title": "Colokan RPM CDI ke ESP32", "tag": "di mesin · ukur dulu",
+        "id": "N2", "layout": "N2", "title": "Sensor RPM lewat optocoupler", "tag": "di mesin · saluran 1 papan optocoupler",
         "build": [
-            "CDI diberi daya, mesin diam. Probe hitam di kabel cokelat colokan 3-pin CDI. Probe merah di merah: [blank] V. Di kuning: [blank] V.",
-            "Laporkan dua angka itu. Tunggu nilai resistornya: [blank]",
-            "Kabel kuning → resistor itu → ESP32 `4`.",
-            "Kabel cokelat → ESP32 `G`. Kabel merah dibiarkan kosong.",
+            "Mesin mati, CDI mati. Sadap kabel sensor hall di colokan hitamnya. Jangan potong kabel.",
+            "Kabel sinyal sensor → sekrup `IN1` di papan optocoupler. Ikuti tulisan di papan.",
+            "Kabel ground sensor → `G` di sebelah `IN1`. Kabel catu sensor tidak disadap.",
+            "Sekrup `V1`, di seberang `IN1` → ESP32 `5`.",
+            "`G` di sebelah `V1` → ESP32 `G`.",
+            "Tidak ada resistor, tidak ada 5 V atau 3,3 V ke papan ini.",
         ],
         "check": [
-            "ESP32 `4` ke `G`, ESP32 hidup: [blank] V. Harus di bawah 3,3 V.",
-            "Sama, USB ESP32 dicabut: [blank] V. Harus di bawah 3,3 V.",
+            "CDI hidup, hub diputar tangan: lampu kecil saluran 1 berkedip sekali tiap putaran.",
+            "Penguji menghitung pulsa: 5 putaran = 5 pulsa. Kalau 0: tukar dua kabel di sisi `IN1`.",
+            "Busi di luar, di logam mesin: percikan sama kuat dengan papan terpasang dan dilepas.",
         ],
-        "stop": "pin `4` terbaca di atas 3,3 V. Lepas kabel kuning.",
+        "stop": "percikan melemah atau tidak teratur dengan papan terpasang. Lepas dua kabel di sisi `IN1`, lapor.",
     },
     {
         "id": "T1", "layout": "T1", "title": "Sensor suhu (termokopel) ke ESP32 edge", "tag": "di mesin · modul jauh dari panas",
@@ -236,17 +242,18 @@ CARDS = [
         "stop": "starter berputar lebih dari 4 detik. Langsung matikan saklar pengaman.",
     },
     {
-        "id": "N2", "layout": "D4", "title": "Opsional: sambungan sensor hall", "tag": "di mesin · setelah semua lain jalan",
+        "id": "N1", "layout": "C2", "title": "Cadangan: colokan RPM CDI ke ESP32", "tag": "hanya kalau kartu N2 mengganggu percikan",
         "build": [
-            "Mesin mati, CDI mati. Pakai colokan hitam di kabel sensor. Jangan potong kabel.",
-            "Sambung kabel sinyal saja. Resistor 100 kΩ tepat di sambungan, lalu ke ESP32 `5`.",
-            "Resistor 150 kΩ dari ESP32 `5` ke `G`.",
+            "CDI diberi daya, mesin diam. Probe hitam di kabel cokelat colokan 3-pin CDI. Probe merah di merah: [blank] V. Di kuning: [blank] V.",
+            "Laporkan dua angka itu. Tunggu nilai resistornya: [blank]",
+            "Kabel kuning → resistor itu → ESP32 `4`.",
+            "Kabel cokelat → ESP32 `G`. Kabel merah dibiarkan kosong.",
         ],
         "check": [
-            "ESP32 `5` ke `G`: [blank] V. Harus di bawah 3,3 V.",
-            "Percikan busi sama seperti sebelum sambungan dipasang.",
+            "ESP32 `4` ke `G`, ESP32 hidup: [blank] V. Harus di bawah 3,3 V.",
+            "Sama, USB ESP32 dicabut: [blank] V. Harus di bawah 3,3 V.",
         ],
-        "stop": "percikan busi melemah atau tidak teratur. Lepas sambungan.",
+        "stop": "pin `4` terbaca di atas 3,3 V. Lepas kabel kuning.",
     },
 ]
 
