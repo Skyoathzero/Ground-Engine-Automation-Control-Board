@@ -1,11 +1,12 @@
 spec EdgeSafety.tla
-check INVARIANTS TypeOK StarterTimeCap NoStarterWhileRunning CrankNeedsIgnition RestRespected AttemptCap RemoteIgnitionNeedsLink RemoteThrottleNeedsLink StopWins HardOverspeedKills SoftOverspeedIdles JogIsLocal LatchHoldsIdle ButtonIdles SignalLossKills IgnitionHasOwner
+check INVARIANTS TypeOK StarterTimeCap NoStarterWhileRunning CrankNeedsIgnition RestRespected AttemptCap RemoteIgnitionNeedsLink RemoteThrottleNeedsLink StopWins HardOverspeedKills SoftOverspeedIdles JogIsLocal LatchHoldsIdle ButtonIdles SignalLossKills IgnitionHasOwner ReleaseEndsCrank
 reach Locked | small
 reach CrankAtLimit | small
 reach RemoteIgnition | small
 reach RemoteThrottle | small
 reach JogOn | small
 reach Latched | small
+reach ReleaseStoppedCrank | small
 run boundary crank=1 rest=1 attempts=1 link=1 | CrankLimit=1 Rest=1 MaxAttempts=1 LinkTimeout=1
 run small crank=2 rest=3 attempts=2 link=2 | CrankLimit=2 Rest=3 MaxAttempts=2 LinkTimeout=2
 run shipped-shape crank=3 rest=4 attempts=3 link=3 | CrankLimit=3 Rest=4 MaxAttempts=3 LinkTimeout=3

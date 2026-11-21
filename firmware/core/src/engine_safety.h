@@ -18,6 +18,7 @@ enum class CommandKind : uint8_t {
   JogOff,
   ThrottleSet,
   ThrottleIdle,
+  StartRelease,
 };
 
 enum class StarterState : uint8_t { Off, Crank, Jog };

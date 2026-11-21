@@ -6,6 +6,7 @@ import select
 import sys
 import termios
 import time
+import tty
 
 PORT_PATTERN = "/dev/cu.usbmodem*"
 BAUD = termios.B115200
@@ -17,6 +18,17 @@ KNOB_VIEW_STEP_US = 10
 THROTTLE_STEP_PERCENT = 5
 THROTTLE_ANSWER_SECONDS = 2.5
 THROTTLE_ANSWER_WORDS = ("accepted", "refused", "no answer")
+
+CRANK_RELEASE_SECONDS = 0.7
+DRIVE_TICK_SECONDS = 0.05
+
+DRIVE_HELP = """Engine panel. Keys act at once, without Enter:
+  i            ignition on
+  hold SPACE   crank while held; let go and the starter stops, ignition stays on
+  + or -       throttle %d percent up or down
+  0            throttle to idle
+  x            STOP: ignition off, starter off, throttle idle
+  q            STOP, then quit"""
 
 THROTTLE_HELP = """Throttle from the keyboard. Type one of these and press Enter:
   0 to 100   throttle in percent (0 is idle)
@@ -376,6 +388,95 @@ def throttle_console(board, idle_us, max_us):
     print("Left the throttle at idle.")
 
 
+def edge_summary(text):
+    fields = dict(word.split("=", 1) for word in text.split() if "=" in word)
+    return "  edge: ignition %s   starter %s   throttle %s us   rpm %s   temp %s%s%s" % (
+        "ON" if fields.get("ign") == "1" else "off", fields.get("starter", "?"),
+        fields.get("throttle_us", "?"), fields.get("rpm", "?"), fields.get("temp", "?"),
+        "   THROTTLE LATCHED (press 0)" if fields.get("latch") == "1" else "",
+        "   STARTER LOCKED (cut the edge's power to reset)" if fields.get("locked") == "1" else "")
+
+
+def show_drive_lines(lines):
+    for text in lines:
+        if text.startswith("[edge]"):
+            print(edge_summary(text))
+        else:
+            show([text])
+
+
+def drive_throttle(board, percent, idle_us, max_us):
+    width_us = idle_us + (max_us - idle_us) * percent // 100
+    board.send("throttle idle" if percent == 0 else "throttle %d" % width_us)
+    print("  throttle %d%%" % percent)
+    return percent
+
+
+def drive(board, idle_us, max_us):
+    print(DRIVE_HELP % THROTTLE_STEP_PERCENT)
+    report = wait_for_edge(board, "control", EDGE_WAIT_SECONDS)
+    print(describe(report))
+    if not report["answering"]:
+        print(EDGE_SILENT_HELP)
+        return
+    if not report["outputs_enabled"]:
+        if not enable_outputs(board, "control")["outputs_enabled"]:
+            return
+    board.send("disable inputs")
+    board.send("throttle idle")
+    show_drive_lines(board.lines(0.4))
+    keyboard = sys.stdin.fileno()
+    keyboard_settings = termios.tcgetattr(keyboard)
+    percent = 0
+    cranking = False
+    space_seen = 0.0
+    try:
+        tty.setcbreak(keyboard)
+        while True:
+            ready, _, _ = select.select([keyboard, board.descriptor], [], [], DRIVE_TICK_SECONDS)
+            if board.descriptor in ready:
+                show_drive_lines(board.lines(0.02))
+            keys = os.read(keyboard, 64).decode("utf-8", "replace") if keyboard in ready else ""
+            if keyboard in ready and keys == "":
+                break
+            leave = False
+            for key in keys:
+                if key == " ":
+                    if not cranking:
+                        board.send("start")
+                        print("  cranking while SPACE is held")
+                        cranking = True
+                    space_seen = time.time()
+                elif key in ("i", "I"):
+                    board.send("ign on")
+                elif key in ("x", "X"):
+                    board.send("stop")
+                    print("  STOP sent")
+                    percent = 0
+                    cranking = False
+                elif key in ("+", "="):
+                    percent = drive_throttle(board, min(100, percent + THROTTLE_STEP_PERCENT), idle_us, max_us)
+                elif key in ("-", "_"):
+                    percent = drive_throttle(board, max(0, percent - THROTTLE_STEP_PERCENT), idle_us, max_us)
+                elif key == "0":
+                    percent = drive_throttle(board, 0, idle_us, max_us)
+                elif key in ("q", "Q"):
+                    leave = True
+            if leave:
+                break
+            if cranking and (time.time() - space_seen) > CRANK_RELEASE_SECONDS:
+                board.send("start off")
+                print("  SPACE let go: starter off")
+                cranking = False
+    except KeyboardInterrupt:
+        print()
+    finally:
+        termios.tcsetattr(keyboard, termios.TCSADRAIN, keyboard_settings)
+        board.send("stop")
+        show_drive_lines(board.lines(REPLY_SECONDS))
+    print("Stopped: ignition off, starter off, throttle idle.")
+
+
 def confirm(board, role, field, wanted):
     deadline = time.time() + CONFIRM_SECONDS
     while True:
@@ -508,13 +609,14 @@ def main():
         description="Talk to the engine stand's control or edge board over USB.")
     parser.add_argument("action", nargs="?", default="console",
                         choices=["console", "send", "list", "relay-test", "check", "inputs", "throttle-test",
-                                 "throttle"],
+                                 "throttle", "drive"],
                         help="console: interactive (default). send: one command. "
                              "list: show connected boards. relay-test: switch the relays with Enter. "
                              "check: is the edge answering and what it reports. "
                              "inputs: live view of the control board's buttons and knob. "
                              "throttle-test: switch the knob on and watch the throttle follow it. "
-                             "throttle: set the throttle from the keyboard, in percent.")
+                             "throttle: set the throttle from the keyboard, in percent. "
+                             "drive: ignition, hold-to-crank starter, throttle and stop on single keys.")
     parser.add_argument("command", nargs="*", help="words of the command for 'send'")
     parser.add_argument("--board", default="control", choices=["control", "edge"],
                         help="which board to talk to (default: control)")
@@ -545,6 +647,9 @@ def main():
         elif arguments.action == "relay-test":
             board.lines(0.2)
             relay_toggle(board, arguments.board)
+        elif arguments.action == "drive":
+            board.lines(0.2)
+            drive(board, arguments.idle_us, arguments.max_us)
         elif arguments.action == "throttle":
             board.lines(0.2)
             throttle_console(board, arguments.idle_us, arguments.max_us)

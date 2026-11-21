@@ -15,7 +15,7 @@ vars == <<ctl, input, ghosts>>
 Sources == {"local", "remote"}
 Owners == Sources \cup {"none"}
 Kinds == {"none", "ign_on", "ign_off", "start", "stop", "jog_on", "jog_off",
-          "throttle_open", "throttle_idle"}
+          "throttle_open", "throttle_idle", "release"}
 Rpms == {"zero", "turning", "caught", "soft", "hard"}
 Running == {"caught", "soft", "hard"}
 Inputs == [rpm : Rpms, heartbeat : BOOLEAN, kind : Kinds, src : Sources, button : BOOLEAN]
@@ -63,6 +63,7 @@ Step(i) ==
                   ELSE IF startOk THEN "crank"
                   ELSE IF jogOk THEN "jog"
                   ELSE IF i.kind = "jog_off" /\ starter = "jog" THEN "off"
+                  ELSE IF i.kind = "release" /\ starter = "crank" THEN "off"
                   ELSE starter
       ticks1 == IF began THEN 0 ELSE crankTicks
       lostSignal == ran /\ ~turning
@@ -152,6 +153,7 @@ LatchHoldsIdle == latch => throttle = "idle"
 ButtonIdles == input.button => (throttle = "idle" /\ latch)
 SignalLossKills == ghostLost => (~ign /\ throttle = "idle")
 IgnitionHasOwner == ign <=> owner # "none"
+ReleaseEndsCrank == input.kind = "release" => starter # "crank"
 
 Locked == locked
 CrankAtLimit == starter = "crank" /\ crankTicks = CrankLimit
@@ -159,4 +161,5 @@ RemoteIgnition == ign /\ owner = "remote"
 RemoteThrottle == throttle = "open" /\ throttleOwner = "remote"
 JogOn == starter = "jog"
 Latched == latch
+ReleaseStoppedCrank == input.kind = "release" /\ starter = "off" /\ restLeft = Rest /\ ign
 ====

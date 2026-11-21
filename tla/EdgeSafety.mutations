@@ -77,3 +77,8 @@ mutation link silence counter never saturates
 detects TypeOK
 - ELSE Min(silence + 1, LinkTimeout)
 + ELSE silence + 1
+
+mutation letting go of the starter button does not stop the crank
+detects ReleaseEndsCrank
+- ELSE IF i.kind = "release" /\ starter = "crank" THEN "off"
++ ELSE IF i.kind = "release" /\ starter = "jog" THEN "off"

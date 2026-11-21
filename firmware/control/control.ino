@@ -181,6 +181,7 @@ const char* kind_text(uint8_t kind) {
     case engine::CommandKind::JogOff: return "starter off";
     case engine::CommandKind::ThrottleSet: return "throttle";
     case engine::CommandKind::ThrottleIdle: return "throttle idle";
+    case engine::CommandKind::StartRelease: return "start off";
   }
   return "?";
 }
@@ -431,7 +432,7 @@ void print_status() {
 
 void print_help() {
   Serial.println("status | help | watch on|off");
-  Serial.println("ign on|off | start | stop");
+  Serial.println("ign on|off | start | start off | stop   (start off lets the starter go and leaves ignition on)");
   Serial.println("relay check | relay ok   (relay check enables the edge outputs, relay ok keeps them for every power-up)");
   Serial.println("throttle <width_us> | throttle idle");
   Serial.println("link peer <aa:bb:cc:dd:ee:ff> | link peer none | link mac");
@@ -523,6 +524,9 @@ void handle_line(char* line) {
   if (strcmp(first, "relay") == 0 && second != nullptr) {
     if (strcmp(second, "check") == 0) return void(issue_kind(peerlink::BoardRelayCheck, 0));
     if (strcmp(second, "ok") == 0) return void(issue_kind(peerlink::BoardRelayOk, 0));
+  }
+  if (strcmp(first, "start") == 0 && second != nullptr && strcmp(second, "off") == 0) {
+    return void(issue_command(engine::CommandKind::StartRelease));
   }
   if (strcmp(first, "start") == 0) return void(issue_command(engine::CommandKind::Start));
   if (strcmp(first, "stop") == 0) return void(issue_command(engine::CommandKind::Stop));

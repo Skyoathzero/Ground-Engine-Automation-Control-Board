@@ -44,6 +44,7 @@ Verdict judge(const Command& command, bool remote_ok, RpmBand band, bool ignitio
     case CommandKind::Stop:
     case CommandKind::JogOff:
     case CommandKind::ThrottleIdle:
+    case CommandKind::StartRelease:
       return Verdict::Accepted;
   }
   return Verdict::RefusedUnknown;
@@ -104,6 +105,8 @@ Decision step(State& state, const Limits& limits, const Input& input) {
   } else if (jog_ok) {
     starter1 = StarterState::Jog;
   } else if (command.kind == CommandKind::JogOff && state.starter == StarterState::Jog) {
+    starter1 = StarterState::Off;
+  } else if (command.kind == CommandKind::StartRelease && state.starter == StarterState::Crank) {
     starter1 = StarterState::Off;
   }
   const uint32_t on_since1 = began ? now_ms : state.starter_on_since_ms;

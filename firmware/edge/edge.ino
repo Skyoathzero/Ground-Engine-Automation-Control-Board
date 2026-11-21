@@ -375,7 +375,7 @@ bool enable_feature(Feature feature) {
       clear_channel(plug_channel);
       clear_channel(sensor_channel);
       pinMode(pins::kRpmPlug, INPUT);
-      pinMode(pins::kRpmSensor, INPUT);
+      pinMode(pins::kRpmSensor, INPUT_PULLUP);
       attachInterrupt(digitalPinToInterrupt(pins::kRpmPlug), on_plug_edge, FALLING);
       attachInterrupt(digitalPinToInterrupt(pins::kRpmSensor), on_sensor_edge, FALLING);
       break;
@@ -544,7 +544,7 @@ void print_status() {
 void print_help() {
   Serial.println("status | help | save   (save keeps rpm, button, knob, led, link and temp for power-up)");
   Serial.println("enable <ign|starter|servo|rpm|button|knob|led|link|temp> | disable <same>");
-  Serial.println("ign on|off | starter on|off | start | stop");
+  Serial.println("ign on|off | starter on|off | start | start off | stop");
   Serial.println("throttle <width_us> | throttle idle");
   Serial.println("limit idle|max <width_us> | limit caught|soft|hard <rpm>");
   Serial.println("pulse <hz>   (0 stops the test pulse)");
@@ -769,6 +769,9 @@ void handle_line(char* line) {
     if (strcmp(second, "on") == 0) return report("starter on", submit_local(engine::CommandKind::JogOn));
     if (strcmp(second, "off") == 0) return report("starter off", submit_local(engine::CommandKind::JogOff));
   }
+  if (strcmp(first, "start") == 0 && second != nullptr && strcmp(second, "off") == 0) {
+    return report("start off", submit_local(engine::CommandKind::StartRelease));
+  }
   if (strcmp(first, "start") == 0) return report("start", submit_local(engine::CommandKind::Start));
   if (strcmp(first, "stop") == 0) return report("stop", submit_local(engine::CommandKind::Stop));
 
@@ -871,7 +874,7 @@ engine::Command command_from_frame(const peerlink::ControlFrame& frame) {
   engine::Command command;
   command.source = engine::Source::Remote;
   command.throttle_us = frame.value;
-  const uint8_t last_kind = static_cast<uint8_t>(engine::CommandKind::ThrottleIdle);
+  const uint8_t last_kind = static_cast<uint8_t>(engine::CommandKind::StartRelease);
   command.kind = frame.kind <= last_kind ? static_cast<engine::CommandKind>(frame.kind)
                                          : engine::CommandKind::None;
   return command;

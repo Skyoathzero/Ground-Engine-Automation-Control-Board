@@ -31,8 +31,11 @@ Model: `tla/EdgeSafety.tla`. Code: `firmware/core/src/engine_safety.cpp`, functi
 | S13 | While the stop button is pressed, the throttle is at idle and latched. | `ButtonIdles` |
 | S14 | If the engine was running and the pulse signal disappears, ignition goes off and the throttle goes to idle. | `SignalLossKills` |
 | S15 | Ignition is on exactly when it has an owner. | `IgnitionHasOwner` |
+| S16 | In the step that receives `start off`, the starter is not cranking. Ignition is left as it was. A crank ended this way counts as a failed try and starts the rest period, like any other. | `ReleaseEndsCrank` |
 
-TLC result: 3 of 3 sizes pass (155,045 states), 6 of 6 reachability checks pass, 16 of 16 planted bugs detected.
+TLC result: 3 of 3 sizes pass (179,477 states), 7 of 7 reachability checks pass, 17 of 17 planted bugs detected.
+
+Law S16 was added on 2026-11-21 for a hold-to-crank starter. Laws S1 to S15 were rechecked with the new command in the model and still hold. S16 says nothing about ignition staying on; that follows from the code leaving it untouched and is not proven.
 
 ## Link laws
 
@@ -120,6 +123,7 @@ TLC result: 3 of 3 runs pass (397,731 states), 5 of 5 reachability checks pass, 
 - One pulse per revolution is assumed.
 - The relay module is assumed to switch on when its input is low. Every output pin stays an input until its feature is enabled, so a wrong assumption cannot switch anything at boot.
 - The arm switch in series with the starter relay is physical and outside the firmware.
+- Hold-to-crank in the test tool rests on the keyboard repeating a held key. The tool sends `start off` about 0.7 s after the last repeat, so a tap cranks for about that long, and a tool that dies while the key is held leaves the crank to the 4 s cap of law S1.
 - The thermocouple chip ties the probe's negative wire to ground. A probe tip bonded to engine metal that shares the supply negative is reported to read 0 or jump; no law detects that, and a wrong but plausible reading is passed on as valid.
 - The operator model assumes the control board's loop runs at least once between any two changes of its inputs, so no press or link drop is shorter than one loop.
 - Throttle commands typed on the control console while the inputs are on are outside the operator laws.
