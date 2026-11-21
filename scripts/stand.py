@@ -13,6 +13,7 @@ IDENTIFY_SECONDS = 1.2
 REPLY_SECONDS = 1.5
 STATUS_SECONDS = 0.6
 STATUS_QUIET_SECONDS = 0.1
+KNOB_VIEW_STEP_US = 10
 CONFIRM_SECONDS = 2.5
 EDGE_WAIT_SECONDS = 20
 ALERT_WORDS = ("not answering", "no answer", "stopped answering", "refused", "not been heard")
@@ -250,6 +251,55 @@ def watch_inputs(board):
         time.sleep(0.2)
 
 
+def throttle_line(sections):
+    inputs = sections.get("inputs", {})
+    edge = sections.get("edge", {})
+    alive = sections.get("link", {}).get("alive") == "1"
+    knob_us = inputs.get("knob_us", "0")
+    rounded = (int(knob_us) // KNOB_VIEW_STEP_US) * KNOB_VIEW_STEP_US if knob_us.isdigit() else 0
+    return "knob %-4s %4d us   armed %-3s   edge throttle %s us%s%s" % (
+        inputs.get("knob", "?"), rounded, "yes" if inputs.get("armed") == "1" else "no",
+        edge.get("throttle_us", "?") if alive else "?",
+        "   LATCHED (turn the knob to its lowest end)" if alive and edge.get("latch") == "1" else "",
+        "" if alive else "   EDGE NOT ANSWERING")
+
+
+def throttle_test(board):
+    print("Throttle test with the knob. The throttle cable should be unhooked from the servo arm.")
+    report = wait_for_edge(board, "control", EDGE_WAIT_SECONDS)
+    print(describe(report))
+    if not report["answering"]:
+        print(EDGE_SILENT_HELP)
+        return
+    if "inputs" not in board.status():
+        print("This board does not report its buttons and knob. Is it the control board with the latest firmware?")
+        return
+    if not report["outputs_enabled"]:
+        if not enable_outputs(board, "control")["outputs_enabled"]:
+            return
+    board.send("enable inputs")
+    show(board.lines(REPLY_SECONDS))
+    print("Turn the knob to its lowest end first, then up slowly. A new line appears when something changes.")
+    print("Ctrl-C to stop: the throttle goes to idle and the knob and buttons are switched off again.")
+    shown = None
+    try:
+        while True:
+            line = throttle_line(board.status())
+            show(board.take_notes())
+            if line != shown:
+                print(line)
+                shown = line
+            time.sleep(0.2)
+    except KeyboardInterrupt:
+        print()
+    finally:
+        board.send("disable inputs")
+        board.send("throttle idle")
+        show(board.lines(REPLY_SECONDS))
+        print("Stopped: knob and buttons off, throttle sent to idle.")
+        print("To keep the knob and buttons on at every power-up: enable inputs, then save.")
+
+
 def confirm(board, role, field, wanted):
     deadline = time.time() + CONFIRM_SECONDS
     while True:
@@ -381,11 +431,12 @@ def main():
     parser = argparse.ArgumentParser(
         description="Talk to the engine stand's control or edge board over USB.")
     parser.add_argument("action", nargs="?", default="console",
-                        choices=["console", "send", "list", "relay-test", "check", "inputs"],
+                        choices=["console", "send", "list", "relay-test", "check", "inputs", "throttle-test"],
                         help="console: interactive (default). send: one command. "
                              "list: show connected boards. relay-test: switch the relays with Enter. "
                              "check: is the edge answering and what it reports. "
-                             "inputs: live view of the control board's buttons and knob.")
+                             "inputs: live view of the control board's buttons and knob. "
+                             "throttle-test: switch the knob on and watch the throttle follow it.")
     parser.add_argument("command", nargs="*", help="words of the command for 'send'")
     parser.add_argument("--board", default="control", choices=["control", "edge"],
                         help="which board to talk to (default: control)")
@@ -412,6 +463,9 @@ def main():
         elif arguments.action == "relay-test":
             board.lines(0.2)
             relay_toggle(board, arguments.board)
+        elif arguments.action == "throttle-test":
+            board.lines(0.2)
+            throttle_test(board)
         elif arguments.action == "inputs":
             board.lines(0.2)
             watch_inputs(board)

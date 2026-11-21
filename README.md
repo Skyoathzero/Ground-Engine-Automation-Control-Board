@@ -33,6 +33,7 @@ python3 scripts/stand.py                 # interactive console on the control bo
 python3 scripts/stand.py relay-test      # Enter switches relay 2 on and off, 1 switches relay 1
 python3 scripts/stand.py check           # is the edge answering, and what it reports for each relay
 python3 scripts/stand.py inputs          # live view of the control board's buttons and knob
+python3 scripts/stand.py throttle-test   # switch the knob on and watch the edge's throttle follow it
 python3 scripts/stand.py send ign on     # one command
 python3 scripts/stand.py list            # which boards are plugged in
 python3 scripts/stand.py --board edge    # console on the edge board instead
