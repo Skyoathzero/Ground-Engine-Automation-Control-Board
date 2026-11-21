@@ -9,6 +9,7 @@
 #include "link_edge.h"
 #include "link_frame.h"
 #include "pulse_meter.h"
+#include "thermocouple.h"
 
 namespace pins {
 constexpr uint8_t kKnob = 1;
@@ -19,6 +20,9 @@ constexpr uint8_t kStarterRelay = 7;
 constexpr uint8_t kPulseLed = 8;
 constexpr uint8_t kStopButton = 9;
 constexpr uint8_t kIgnitionRelay = 10;
+constexpr uint8_t kTempCs = 11;
+constexpr uint8_t kTempSck = 12;
+constexpr uint8_t kTempSo = 13;
 constexpr uint8_t kServo = 18;
 }
 
@@ -36,13 +40,25 @@ constexpr uint8_t kRadioChannel = 1;
 constexpr uint16_t kKnobDeadbandUs = 8;
 constexpr uint32_t kConsoleBaud = 115200;
 constexpr uint32_t kWatchdogNoteMs = 5000;
+constexpr uint32_t kTempHalfClockUs = 2;
 }
 
-enum class Feature : uint8_t { Ignition, Starter, Servo, Rpm, Button, Knob, Led, Link, Count };
+enum class Feature : uint8_t {
+  Ignition,
+  Starter,
+  Servo,
+  Rpm,
+  Button,
+  Knob,
+  Led,
+  Link,
+  Temp,
+  Count
+};
 
 constexpr size_t kFeatureCount = static_cast<size_t>(Feature::Count);
-const char* const kFeatureNames[kFeatureCount] = {"ign",    "starter", "servo", "rpm",
-                                                  "button", "knob",    "led",   "link"};
+const char* const kFeatureNames[kFeatureCount] = {"ign",    "starter", "servo", "rpm", "button",
+                                                  "knob",   "led",     "link",  "temp"};
 
 enum class LogTag : uint8_t { Safety, Link, Rpm, Knob, Count };
 
@@ -68,6 +84,8 @@ peerlink::EdgeLink edge_link;
 pulse::Settings pulse_settings;
 PulseChannel plug_channel;
 PulseChannel sensor_channel;
+thermocouple::Settings temp_settings;
+thermocouple::Sample temp_sample;
 QueueHandle_t radio_queue = nullptr;
 hw_timer_t* test_pulse_timer = nullptr;
 
@@ -375,6 +393,14 @@ bool enable_feature(Feature feature) {
       if (!start_radio()) return false;
       register_radio_peer();
       break;
+    case Feature::Temp:
+      temp_sample = thermocouple::Sample{};
+      digitalWrite(pins::kTempCs, HIGH);
+      pinMode(pins::kTempCs, OUTPUT);
+      digitalWrite(pins::kTempSck, LOW);
+      pinMode(pins::kTempSck, OUTPUT);
+      pinMode(pins::kTempSo, INPUT);
+      break;
     case Feature::Count: return false;
   }
   feature_enabled[static_cast<size_t>(feature)] = true;
@@ -405,6 +431,12 @@ void disable_feature(Feature feature) {
     case Feature::Knob: break;
     case Feature::Led: release_pin(pins::kPulseLed); break;
     case Feature::Link: stop_radio(); break;
+    case Feature::Temp:
+      release_pin(pins::kTempCs);
+      release_pin(pins::kTempSck);
+      release_pin(pins::kTempSo);
+      temp_sample = thermocouple::Sample{};
+      break;
     case Feature::Count: return;
   }
   feature_enabled[static_cast<size_t>(feature)] = false;
@@ -501,11 +533,17 @@ void print_status() {
                 relay_active_level == LOW ? "low" : "high", relay_check_passed);
   Serial.printf("[relay] check_running=%d outputs_enabled_at_power_up=%d\n", relay_check_running,
                 relay_check_passed);
+  const thermocouple::Reading temp_reading =
+      thermocouple::interpret(temp_sample, now_ms, temp_settings);
+  Serial.printf("[temp] enabled=%d state=%s c=%u.%02u raw=0x%04x pins=%u,%u,%u\n",
+                enabled(Feature::Temp), thermocouple::state_text(temp_reading.state),
+                temp_reading.quarter_c / 4, (temp_reading.quarter_c % 4) * 25, temp_sample.word,
+                pins::kTempSck, pins::kTempCs, pins::kTempSo);
 }
 
 void print_help() {
-  Serial.println("status | help | save   (save keeps rpm, button, knob, led and link for power-up)");
-  Serial.println("enable <ign|starter|servo|rpm|button|knob|led|link> | disable <same>");
+  Serial.println("status | help | save   (save keeps rpm, button, knob, led, link and temp for power-up)");
+  Serial.println("enable <ign|starter|servo|rpm|button|knob|led|link|temp> | disable <same>");
   Serial.println("ign on|off | starter on|off | start | stop");
   Serial.println("throttle <width_us> | throttle idle");
   Serial.println("limit idle|max <width_us> | limit caught|soft|hard <rpm>");
@@ -575,22 +613,33 @@ void load_settings() {
   peer_known = settings_store.getBytes("peer", peer_mac, sizeof(peer_mac)) == sizeof(peer_mac);
 }
 
+constexpr size_t kTelemetryFeatureCount = 8;
+
 uint8_t feature_bits() {
   uint8_t bits = 0;
-  for (size_t index = 0; index < kFeatureCount; ++index) {
+  for (size_t index = 0; index < kTelemetryFeatureCount; ++index) {
     if (feature_enabled[index]) bits = static_cast<uint8_t>(bits | (1u << index));
   }
   return bits;
 }
 
-constexpr uint8_t kRestorableFeatures =
+constexpr uint16_t kRestorableFeatures =
     (1u << static_cast<uint8_t>(Feature::Rpm)) | (1u << static_cast<uint8_t>(Feature::Button)) |
     (1u << static_cast<uint8_t>(Feature::Knob)) | (1u << static_cast<uint8_t>(Feature::Led)) |
-    (1u << static_cast<uint8_t>(Feature::Link));
+    (1u << static_cast<uint8_t>(Feature::Link)) | (1u << static_cast<uint8_t>(Feature::Temp));
+
+uint16_t restorable_feature_bits() {
+  uint16_t bits = 0;
+  for (size_t index = 0; index < kFeatureCount; ++index) {
+    if (feature_enabled[index]) bits = static_cast<uint16_t>(bits | (1u << index));
+  }
+  return static_cast<uint16_t>(bits & kRestorableFeatures);
+}
 
 void save_boot_profile() {
-  const uint8_t bits = static_cast<uint8_t>(feature_bits() & kRestorableFeatures);
-  settings_store.putUChar("boot_features", bits);
+  const uint16_t bits = restorable_feature_bits();
+  settings_store.putUChar("boot_features", static_cast<uint8_t>(bits & 0xFFu));
+  settings_store.putBool("boot_temp", enabled(Feature::Temp));
   Serial.print("save: at power-up this board will enable ");
   bool any = false;
   for (size_t index = 0; index < kFeatureCount; ++index) {
@@ -604,8 +653,11 @@ void save_boot_profile() {
 }
 
 void restore_boot_profile() {
-  const uint8_t bits =
-      static_cast<uint8_t>(settings_store.getUChar("boot_features", 0) & kRestorableFeatures);
+  uint16_t bits = settings_store.getUChar("boot_features", 0);
+  if (settings_store.getBool("boot_temp", false)) {
+    bits = static_cast<uint16_t>(bits | (1u << static_cast<uint8_t>(Feature::Temp)));
+  }
+  bits = static_cast<uint16_t>(bits & kRestorableFeatures);
   for (size_t index = 0; index < kFeatureCount; ++index) {
     if ((bits & (1u << index)) != 0) enable_feature(static_cast<Feature>(index));
   }
@@ -696,7 +748,7 @@ void handle_line(char* line) {
   if (strcmp(first, "enable") == 0 || strcmp(first, "disable") == 0) {
     Feature feature;
     if (!find_feature(second, feature)) {
-      Serial.println("usage: enable|disable <ign|starter|servo|rpm|button|knob|led|link>");
+      Serial.println("usage: enable|disable <ign|starter|servo|rpm|button|knob|led|link|temp>");
       return;
     }
     if (strcmp(first, "enable") == 0) {
@@ -909,6 +961,33 @@ void sample_knob() {
   }
 }
 
+uint16_t read_max6675_word() {
+  digitalWrite(pins::kTempSck, LOW);
+  digitalWrite(pins::kTempCs, LOW);
+  delayMicroseconds(timing::kTempHalfClockUs);
+  uint16_t word = 0;
+  for (int bit = 15; bit >= 0; --bit) {
+    if (digitalRead(pins::kTempSo) == HIGH) {
+      word = static_cast<uint16_t>(word | (1u << bit));
+    }
+    digitalWrite(pins::kTempSck, HIGH);
+    delayMicroseconds(timing::kTempHalfClockUs);
+    digitalWrite(pins::kTempSck, LOW);
+    delayMicroseconds(timing::kTempHalfClockUs);
+  }
+  digitalWrite(pins::kTempCs, HIGH);
+  return word;
+}
+
+void sample_temp() {
+  if (!enabled(Feature::Temp)) return;
+  const uint32_t now_ms = millis();
+  if (!thermocouple::read_due(temp_sample, now_ms, temp_settings)) return;
+  temp_sample.word = read_max6675_word();
+  temp_sample.taken_ms = millis();
+  temp_sample.taken = true;
+}
+
 void send_telemetry() {
   if (!radio_started || !peer_known) return;
   const uint32_t now_ms = millis();
@@ -938,6 +1017,10 @@ void send_telemetry() {
   frame.features = feature_bits();
   const uint32_t rest_left_ds = last_decision.rest_left_ms / 100;
   frame.rest_left_ds = static_cast<uint16_t>(rest_left_ds > 0xFFFF ? 0xFFFF : rest_left_ds);
+  const thermocouple::Reading temp_reading =
+      thermocouple::interpret(temp_sample, now_ms, temp_settings);
+  frame.temp_state = static_cast<uint8_t>(temp_reading.state);
+  frame.temp_quarter_c = temp_reading.quarter_c;
 
   uint8_t bytes[peerlink::kMaxFrameSize];
   const size_t length = peerlink::encode(frame, bytes);
@@ -992,6 +1075,7 @@ void loop() {
   sample_button();
   sample_knob();
   run_safety(engine::Command{});
+  sample_temp();
   send_telemetry();
   blink_pulse_led();
   log_rpm();
