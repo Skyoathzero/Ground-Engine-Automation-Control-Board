@@ -230,6 +230,26 @@ def check(board, role):
     return report["answering"]
 
 
+def watch_inputs(board):
+    print("Press the buttons and turn the knob. A new line appears when something changes. Ctrl-C to stop.")
+    shown = None
+    while True:
+        fields = board.status().get("inputs")
+        if fields is None:
+            print("This board does not report its buttons and knob. Is it the control board with the latest firmware?")
+            return
+        line = "CDI button %s   starter button %s   knob %s (%s us)   armed %s   inputs %s" % (
+            "DOWN" if fields.get("cdi_button") == "1" else "up",
+            "DOWN" if fields.get("starter_button") == "1" else "up",
+            fields.get("knob", "?"), fields.get("knob_us", "?"),
+            "yes" if fields.get("armed") == "1" else "no",
+            "on" if fields.get("enabled") == "1" else "OFF (type: enable inputs)")
+        if line != shown:
+            print(line)
+            shown = line
+        time.sleep(0.2)
+
+
 def confirm(board, role, field, wanted):
     deadline = time.time() + CONFIRM_SECONDS
     while True:
@@ -361,10 +381,11 @@ def main():
     parser = argparse.ArgumentParser(
         description="Talk to the engine stand's control or edge board over USB.")
     parser.add_argument("action", nargs="?", default="console",
-                        choices=["console", "send", "list", "relay-test", "check"],
+                        choices=["console", "send", "list", "relay-test", "check", "inputs"],
                         help="console: interactive (default). send: one command. "
                              "list: show connected boards. relay-test: switch the relays with Enter. "
-                             "check: is the edge answering and what it reports.")
+                             "check: is the edge answering and what it reports. "
+                             "inputs: live view of the control board's buttons and knob.")
     parser.add_argument("command", nargs="*", help="words of the command for 'send'")
     parser.add_argument("--board", default="control", choices=["control", "edge"],
                         help="which board to talk to (default: control)")
@@ -391,6 +412,9 @@ def main():
         elif arguments.action == "relay-test":
             board.lines(0.2)
             relay_toggle(board, arguments.board)
+        elif arguments.action == "inputs":
+            board.lines(0.2)
+            watch_inputs(board)
         elif arguments.action == "check":
             board.lines(0.2)
             if not check(board, arguments.board):

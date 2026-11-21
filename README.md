@@ -32,6 +32,7 @@ Use `firmware/control` in place of `firmware/edge` for the remote board. A board
 python3 scripts/stand.py                 # interactive console on the control board
 python3 scripts/stand.py relay-test      # Enter switches relay 2 on and off, 1 switches relay 1
 python3 scripts/stand.py check           # is the edge answering, and what it reports for each relay
+python3 scripts/stand.py inputs          # live view of the control board's buttons and knob
 python3 scripts/stand.py send ign on     # one command
 python3 scripts/stand.py list            # which boards are plugged in
 python3 scripts/stand.py --board edge    # console on the edge board instead

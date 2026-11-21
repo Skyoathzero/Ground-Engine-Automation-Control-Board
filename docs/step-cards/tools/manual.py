@@ -11,7 +11,7 @@ import compose
 ROOT = os.path.dirname(HERE)
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-ORDER = ["R1", "S1", "N1", "R2", "R3", "N2"]
+ORDER = ["R1", "K1", "S1", "N1", "R2", "R3", "N2"]
 
 CSS = """
   @page { size: A4; margin: 14mm 13mm 15mm 13mm; }
@@ -106,7 +106,7 @@ def body():
   <h1>Engine test stand<br>ESP32 remote start, stop and throttle</h1>
   <div class="sub">For the mechanic who wires it and the person who tests it.</div>
   <div class="box">
-    <b>How to use this manual.</b> The mechanic wires one card at a time. The tester runs that card's test while the next card is being wired. Work the cards in this order: R1, S1, N1, R2, R3. Card N2 is optional and comes last. Do not skip a failed test.
+    <b>How to use this manual.</b> The mechanic wires one card at a time. The tester runs that card's test while the next card is being wired. Work the cards in this order: R1, K1, S1, N1, R2, R3. Card N2 is optional and comes last. Do not skip a failed test.
   </div>
   <div class="box stop">
     <b class="lead">Not covered: running the engine.</b> This manual ends with the first crank with the spark plugs out. Starting the engine stays locked until the load on the propeller hub and the way the engine is stopped by hand are settled.
@@ -233,6 +233,12 @@ def body():
     <tr><td><code>throttle 1500</code>, <code>throttle idle</code></td><td>Servo pulse width in microseconds, or back to idle</td></tr>
     <tr><td><code>watch on</code></td><td>Prints the edge board's report every second</td></tr>
     <tr><td>BOOT button on the board</td><td>Sends <code>ign on</code>, or <code>ign off</code> if ignition is already on</td></tr>
+    <tr><td><code>enable inputs</code>, <code>disable inputs</code></td><td>Switches the CDI button, starter button and throttle knob of card K1 on or off</td></tr>
+    <tr><td><code>knob idle 1100</code></td><td>A knob reading below this counts as idle</td></tr>
+    <tr><td><code>save</code></td><td>Keeps the inputs on at every power-up</td></tr>
+    <tr><td>CDI button</td><td>Sends <code>ign on</code>, or <code>stop</code> if ignition is already on</td></tr>
+    <tr><td>Starter button</td><td>Sends <code>start</code></td></tr>
+    <tr><td>Throttle knob</td><td>Opens the throttle only after it has been at idle; sends idle when its signal disappears</td></tr>
   </table>
   <h3>On the edge board's own console</h3>
   <table>
@@ -280,7 +286,7 @@ def body():
         "rev": git_revision(),
         "full": figure("FULL", "MFULL", "The whole circuit. Dashed wires are already on the engine."),
         "p1": figure("P1", "MP1", "Option B: the battery feeds the relay module directly and the ESP32 through the step-down."),
-        "cards": '<section class="chapter"><h2>4 · Build and test cards</h2><p>One card per page. Order: R1, S1, N1, R2, R3, then N2 if wanted.</p></section>' + cards_in_order(),
+        "cards": '<section class="chapter"><h2>4 · Build and test cards</h2><p>One card per page. Order: R1, K1, S1, N1, R2, R3, then N2 if wanted.</p></section>' + cards_in_order(),
     }
 
 

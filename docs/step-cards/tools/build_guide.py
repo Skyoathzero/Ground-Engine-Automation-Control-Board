@@ -101,6 +101,24 @@ SECTIONS = [
          "it cranks only with the arm switch on, stops by itself, and the ESP32 does not restart.",
          "the starter keeps turning after 4 s. Switch the arm switch off at once."),
     ]),
+    ("Control", [
+        ("K1", "Buttons and throttle knob to the control ESP32", "at the computer · edge outputs not needed", "K1",
+         ["With the beeper, from the button module's `GND` to each `D` pin: press A, pin [blank]; press B, pin [blank]. Expected: `D3` and `D4`.",
+          "Button module `GND` to ESP32 `G`.",
+          "Button A pin to ESP32 `GPIO13`. This is the CDI button.",
+          "Button B pin to ESP32 `GPIO14`. This is the starter button.",
+          "Knob module `IN +` to ESP32 `3V3`, never to 5 V. `IN −` to ESP32 `G`.",
+          "Knob module `OUT S` to ESP32 `GPIO4`.",
+          "Tape over the knob module's `Select` button."],
+         ["The knob module's `Man` light is on. If it is dark, stop and tell me: it then needs 5 V and two resistors.",
+          "Type `enable inputs`, then run `python3 scripts/stand.py inputs`.",
+          "Press each button: its line changes to `DOWN` and back to `up`.",
+          "Turn the knob end to end. Lowest reading: [blank] µs. Highest: [blank] µs. If the lowest is not under 1100, type `knob idle` with a number 50 above it.",
+          "With the edge answering and the knob at its lowest: the view shows `armed yes`.",
+          "Type `save` to keep the inputs on at every power-up."],
+         "both buttons and the knob show in the live view, and the knob arms only at its lowest position.",
+         "the `Neutral` or `Auto` light comes on, or a button shows `DOWN` while nobody presses it."),
+    ]),
     ("Servo", [
         ("S1", "Throttle servo and its 5 V supply", "edge on the computer · cable unhooked first", "A6",
          ["Unhook the red cable clevis from the servo arm.",
@@ -148,7 +166,7 @@ def main():
     head = head[:head.index("<body>")]
     head = re.sub(r"<title>.*?</title>", "<title>Build guide</title>", head)
     head = head.replace("</style>", EXTRA_CSS + "</style>")
-    lede = "The mechanic wires one card, you test it while the next one is being wired. Order across the three components: R1, S1, N1, R2, R3. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer."
+    lede = "The mechanic wires one card, you test it while the next one is being wired. Order across the components: R1, K1, S1, N1, R2, R3. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer."
     credit = '  <p class="credit">Part drawings: servo, step-down, meter, resistor, button, potentiometer, LED, transistor, capacitor, switch and fuse from the Fritzing parts library, CC BY-SA 3.0. The rest drawn for this project.</p>\n'
     for section, cards in SECTIONS:
         parts = [head, "<body>\n", '<div class="tp">\n',
