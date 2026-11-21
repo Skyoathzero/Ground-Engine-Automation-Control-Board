@@ -9,6 +9,7 @@
 #include "link_control.h"
 #include "link_frame.h"
 #include "operator_input.h"
+#include "thermocouple.h"
 
 namespace pins {
 constexpr uint8_t kCommandButton = 0;
@@ -195,6 +196,11 @@ void print_features(uint8_t bits) {
   if (!any) Serial.print("none");
 }
 
+const char* temp_state_text(uint8_t state) {
+  if (state > static_cast<uint8_t>(thermocouple::State::Stale)) return "?";
+  return thermocouple::state_text(static_cast<thermocouple::State>(state));
+}
+
 void print_telemetry(const peerlink::TelemetryFrame& frame) {
   Serial.printf(
       "[edge] rpm=%lu engine=%s ign=%d owner=%s starter=%s throttle_us=%u latch=%d locked=%d "
@@ -208,6 +214,10 @@ void print_telemetry(const peerlink::TelemetryFrame& frame) {
       frame.attempts, frame.rest_left_ds / 10, frame.rest_left_ds % 10,
       (frame.flags & peerlink::FlagLinkAlive) != 0);
   print_features(frame.features);
+  Serial.printf(" temp=%s", temp_state_text(frame.temp_state));
+  if (frame.temp_state == static_cast<uint8_t>(thermocouple::State::Ok)) {
+    Serial.printf(":%u.%02u", frame.temp_quarter_c / 4, (frame.temp_quarter_c % 4) * 25);
+  }
   Serial.println();
 }
 
@@ -216,7 +226,8 @@ bool telemetry_changed(const peerlink::TelemetryFrame& before,
   return before.flags != after.flags || before.starter != after.starter ||
          before.band != after.band || before.features != after.features ||
          before.attempts != after.attempts || before.throttle_us != after.throttle_us ||
-         before.ignition_owner != after.ignition_owner || before.edge_boot != after.edge_boot;
+         before.ignition_owner != after.ignition_owner || before.edge_boot != after.edge_boot ||
+         before.temp_state != after.temp_state;
 }
 
 void report_result(const peerlink::CommandResult& result) {

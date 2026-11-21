@@ -77,6 +77,23 @@ TLC result: 2 of 2 scenarios pass (77,400 states), 7 of 7 reachability checks pa
 
 Law O10 was added after the first nine, when writing the firmware showed a gap none of them covered: a knob command that got no answer, or that a button command replaced, would have been taken as delivered, and with the knob back at idle the edge could have stayed open. The first version of the model had no lost commands in it, so it could not have shown this. The model was extended with lost, refused and replaced commands, law O10 was added with two planted bugs it rejects, and the firmware was written to that model: the control board forgets what it told the edge whenever a knob command is not confirmed, and sends it again.
 
+## Temperature sensor laws
+
+Model: `tla/Thermo.tla`. Code: `firmware/core/src/thermocouple.cpp`, functions `read_due` and `interpret`, called from `firmware/edge/edge.ino`.
+
+The model checks every possible 16-bit word (`0x0000` to `0xFFFF`) for a single read and a 48-word bit-combination sample across multiple timed reads.
+
+| Law | Guarantee | Model name |
+|---|---|---|
+| T1 | A temperature is reported as valid only if the last word read has bit 15, bit 2 and bit 1 all zero and is not `0x0000`. | `ReadingNeedsGoodWord` |
+| T2 | A word with bit 15 and bit 1 zero and bit 2 set is reported as `open`, never as a temperature. | `OpenIsReported` |
+| T3 | A valid temperature equals bits 14..3 of the last word read, in quarter degrees Celsius. | `DecodeIsExact` |
+| T4 | A temperature is reported as valid only if its word was read no longer ago than the staleness limit; an older good word is reported as `stale`. | `ReadingIsFresh` |
+| T5 | Before any word has been read, the report is `none`. | `NothingBeforeFirstRead` |
+| T6 | Two reads of the chip are never closer together than the read interval. | `ReadSpacing` |
+
+TLC result: 3 of 3 runs pass (397,731 states), 5 of 5 reachability checks pass, 12 of 12 planted bugs detected. All six laws are `model-only`.
+
 ## Open holes
 
 - No law is `reproduced`. The C++ is checked against the model by reading only.
@@ -90,6 +107,9 @@ Law O10 was added after the first nine, when writing the firmware showed a gap n
 - Law O10 says a command is on its way, not that it arrives. How long the throttle can stay open after the knob closes is bounded by the link's give-up time, about one second, and after that by the edge's own link timeout. No law states that bound.
 - The throttle knob module has a `Select` button that switches it to a fixed mid position or a continuous sweep. The firmware cannot tell either from a hand on the knob. Law O8 does not help once the knob has been at idle.
 - Disabling the inputs with the throttle open leaves the edge where it is. Laws O9 and O10 apply only while the inputs are on.
+- Nothing checks `thermocouple.cpp` against `Thermo.tla` mechanically; the C++ is checked against the model by reading only.
+- The MAX6675 bit-bang pin switching, microsecond delays and GPIO mode changes are in `firmware/edge/edge.ino` and are not covered by any law.
+- `Thermo` explores every 16-bit word across a single read and a 48-word bit-combination sample across multiple timed reads up to 6 ticks; longer spans and `millis()` wrap-around are not explored by TLC.
 
 ## Assumptions outside the laws
 
@@ -104,6 +124,8 @@ Law O10 was added after the first nine, when writing the firmware showed a gap n
 - Throttle commands typed on the control console while the inputs are on are outside the operator laws.
 - The knob's pulse width is sent to the edge unchanged, as a servo pulse width. The edge clamps it to its own idle and maximum limits.
 - Once the relay check has been confirmed with `relay ok`, the edge enables ignition, starter and servo at every power-up. There is no local arming input, by the owner's decision on 2026-11-21, so nothing at the engine stops it short of cutting its power, the starter line's arm switch, or the CDI supply.
+- The temperature reading is for monitoring only and is never passed to `engine::Input` or used in any engine safety decision.
+- The MAX6675 is wired with its `T-` input grounded so its open-thermocouple detector operates, and the shipped 250 ms read interval exceeds the chip's 220 ms maximum conversion time.
 
 ## Recheck
 
