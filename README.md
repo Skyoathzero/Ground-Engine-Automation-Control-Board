@@ -31,12 +31,15 @@ Use `firmware/control` in place of `firmware/edge` for the remote board. A board
 ```shell
 python3 scripts/stand.py                 # interactive console on the control board
 python3 scripts/stand.py relay-test      # guided relay test, asks what you saw at each step
+python3 scripts/stand.py check           # is the edge answering, and what it reports for each relay
 python3 scripts/stand.py send ign on     # one command
 python3 scripts/stand.py list            # which boards are plugged in
 python3 scripts/stand.py --board edge    # console on the edge board instead
 ```
 
 It finds the board by itself and needs nothing installed beyond Python 3.
+
+Every test checks that the edge is answering before and after each command and stops with a clear message when it is silent. After each command it prints what the edge itself reports for the two relays, so a relay that does not move while the edge reports it on is a wiring fault, not a radio or program fault.
 
 ## Using the edge console
 
