@@ -37,6 +37,8 @@ enum class Verdict : uint8_t {
   RefusedLatched,
   RefusedFeatureOff,
   RefusedUnknown,
+  RefusedJumperOff,
+  RefusedNoRelayCheck,
 };
 
 enum Event : uint16_t {

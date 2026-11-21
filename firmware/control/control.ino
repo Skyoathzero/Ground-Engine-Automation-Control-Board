@@ -130,6 +130,8 @@ void send_frame(const peerlink::ControlFrame& frame) {
 }
 
 const char* kind_text(uint8_t kind) {
+  if (kind == peerlink::BoardRelayCheck) return "relay check";
+  if (kind == peerlink::BoardRelayOk) return "relay ok";
   switch (static_cast<engine::CommandKind>(kind)) {
     case engine::CommandKind::None: return "none";
     case engine::CommandKind::IgnitionOn: return "ign on";
@@ -189,7 +191,13 @@ void report_result(const peerlink::CommandResult& result) {
   }
 }
 
+void issue_kind(uint8_t kind, uint16_t value);
+
 void issue_command(engine::CommandKind kind, uint16_t value = 0) {
+  issue_kind(static_cast<uint8_t>(kind), value);
+}
+
+void issue_kind(uint8_t kind, uint16_t value) {
   if (!peer_known) {
     Serial.println("refused: no edge address set, use: link peer <mac>");
     return;
@@ -199,7 +207,7 @@ void issue_command(engine::CommandKind kind, uint16_t value = 0) {
     return;
   }
   peerlink::ControlFrame frame;
-  if (!peerlink::issue(control_link, static_cast<uint8_t>(kind), value, millis(), frame)) {
+  if (!peerlink::issue(control_link, kind, value, millis(), frame)) {
     Serial.println("refused: the edge has not been heard yet");
     return;
   }
@@ -251,6 +259,7 @@ void print_status() {
 void print_help() {
   Serial.println("status | help | watch on|off");
   Serial.println("ign on|off | start | stop");
+  Serial.println("relay check | relay ok   (need the enable jumper GPIO2 to GND on the edge)");
   Serial.println("throttle <width_us> | throttle idle");
   Serial.println("link peer <aa:bb:cc:dd:ee:ff> | link peer none | link mac");
   Serial.println("log frames on|off");
@@ -335,6 +344,10 @@ void handle_line(char* line) {
   if (strcmp(first, "starter") == 0 && second != nullptr) {
     if (strcmp(second, "on") == 0) return issue_command(engine::CommandKind::JogOn);
     if (strcmp(second, "off") == 0) return issue_command(engine::CommandKind::JogOff);
+  }
+  if (strcmp(first, "relay") == 0 && second != nullptr) {
+    if (strcmp(second, "check") == 0) return issue_kind(peerlink::BoardRelayCheck, 0);
+    if (strcmp(second, "ok") == 0) return issue_kind(peerlink::BoardRelayOk, 0);
   }
   if (strcmp(first, "start") == 0) return issue_command(engine::CommandKind::Start);
   if (strcmp(first, "stop") == 0) return issue_command(engine::CommandKind::Stop);

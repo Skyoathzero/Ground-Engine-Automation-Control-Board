@@ -13,6 +13,8 @@ constexpr size_t kMaxFrameSize = 40;
 
 enum class FrameType : uint8_t { Heartbeat = 1, Command = 2, Telemetry = 3 };
 
+enum BoardCommand : uint8_t { BoardRelayCheck = 100, BoardRelayOk = 101 };
+
 enum TelemetryFlag : uint8_t {
   FlagIgnition = 1 << 0,
   FlagLatch = 1 << 1,

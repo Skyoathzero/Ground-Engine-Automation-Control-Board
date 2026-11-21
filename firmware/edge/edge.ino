@@ -90,6 +90,7 @@ bool button_pressed = false;
 bool button_raw_last = false;
 uint32_t button_changed_ms = 0;
 bool relay_check_passed = false;
+bool relay_check_running = false;
 bool arm_switch_on = false;
 bool arm_raw_last = false;
 uint32_t arm_changed_ms = 0;
@@ -417,8 +418,9 @@ void disable_feature(Feature feature) {
 constexpr Feature kArmedFeatures[] = {Feature::Ignition, Feature::Starter, Feature::Servo};
 
 void apply_arm_switch() {
-  if (arm_switch_on && !relay_check_passed) {
-    Serial.println("[arm] switch is on but ignored: pass the relay check, then type: relay ok");
+  if (!arm_switch_on) relay_check_running = false;
+  if (arm_switch_on && !relay_check_passed && !relay_check_running) {
+    Serial.println("[arm] jumper is on but ignored until the relay check: send relay check");
     return;
   }
   if (arm_switch_on) {
@@ -432,6 +434,22 @@ void apply_arm_switch() {
     if (enabled(feature)) disable_feature(feature);
   }
   Serial.println("[arm] disarmed: ign, starter and servo released");
+}
+
+engine::Verdict begin_relay_check() {
+  if (!arm_switch_on) return engine::Verdict::RefusedJumperOff;
+  relay_check_running = true;
+  apply_arm_switch();
+  return engine::Verdict::Accepted;
+}
+
+engine::Verdict confirm_relay_check() {
+  if (!arm_switch_on) return engine::Verdict::RefusedJumperOff;
+  if (!relay_check_running && !relay_check_passed) return engine::Verdict::RefusedNoRelayCheck;
+  relay_check_passed = true;
+  relay_check_running = false;
+  settings_store.putBool("relay_ok", true);
+  return engine::Verdict::Accepted;
 }
 
 void sample_arm_switch() {
@@ -512,7 +530,8 @@ void print_status() {
                 static_cast<unsigned long>(telemetry_failed));
   Serial.printf("[relay] active_level=%s check_passed=%d\n",
                 relay_active_level == LOW ? "low" : "high", relay_check_passed);
-  Serial.printf("[arm] switch=%s pin=%u\n", arm_switch_on ? "on" : "off", pins::kArmSwitch);
+  Serial.printf("[arm] jumper=%s relay_check_running=%d pin=%u\n", arm_switch_on ? "on" : "off",
+                relay_check_running, pins::kArmSwitch);
 }
 
 void print_help() {
@@ -523,7 +542,8 @@ void print_help() {
   Serial.println("limit idle|max <width_us> | limit caught|soft|hard <rpm>");
   Serial.println("pulse <hz>   (0 stops the test pulse)");
   Serial.println("rpm source plug|sensor");
-  Serial.println("relay level low|high | relay ok   (relay ok lets the arm switch on GPIO2 enable ign, starter, servo)");
+  Serial.println("relay level low|high | relay check | relay ok");
+  Serial.println("  jumper GPIO2 to GND enables ign, starter, servo once relay check and relay ok have passed");
   Serial.println("link peer <aa:bb:cc:dd:ee:ff> | link peer none | link mac");
   Serial.println("log <safety|link|rpm|knob> on|off");
 }
@@ -784,15 +804,16 @@ void handle_line(char* line) {
     }
   }
 
+  if (strcmp(first, "relay") == 0 && second != nullptr && strcmp(second, "check") == 0) {
+    return report("relay check", begin_relay_check());
+  }
+
   if (strcmp(first, "relay") == 0 && second != nullptr && strcmp(second, "ok") == 0) {
-    if (!enabled(Feature::Ignition) || !enabled(Feature::Starter)) {
-      Serial.println("relay ok: enable ign and starter and run the relay check first");
-      return;
+    if (enabled(Feature::Ignition) && enabled(Feature::Starter) && !relay_check_passed) {
+      relay_check_running = true;
     }
-    relay_check_passed = true;
-    settings_store.putBool("relay_ok", true);
-    Serial.println("relay ok: saved, the arm switch now enables ign, starter and servo");
-    return;
+    return report("relay ok", arm_switch_on ? confirm_relay_check()
+                                            : engine::Verdict::RefusedJumperOff);
   }
 
   if (strcmp(first, "link") == 0) return handle_link(second, third);
@@ -870,9 +891,14 @@ void drain_radio() {
       case peerlink::Reception::Apply: {
         heartbeat_pending = true;
         const engine::Command command = command_from_frame(frame);
-        const engine::Verdict verdict = command.kind == engine::CommandKind::None
-                                            ? engine::Verdict::RefusedUnknown
-                                            : submit(command);
+        engine::Verdict verdict = engine::Verdict::RefusedUnknown;
+        if (frame.kind == peerlink::BoardRelayCheck) {
+          verdict = begin_relay_check();
+        } else if (frame.kind == peerlink::BoardRelayOk) {
+          verdict = confirm_relay_check();
+        } else if (command.kind != engine::CommandKind::None) {
+          verdict = submit(command);
+        }
         edge_link.last_verdict = static_cast<uint8_t>(verdict);
         if (logging(LogTag::Link)) {
           Serial.printf("[link] command %lu kind=%u: %s\n",
