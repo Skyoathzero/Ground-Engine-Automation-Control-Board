@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 60">
+<rect x="20" y="4" width="126" height="52" rx="3" fill="#1c4fa3" stroke="#0c2c63" stroke-width="1"/>
+<rect x="8" y="24" width="14" height="4" fill="#c9ccd1"/>
+<rect x="8" y="32" width="14" height="4" fill="#c9ccd1"/>
+<ellipse cx="9" cy="30" rx="7" ry="9" fill="#2a2d33" stroke="#0c0d0f" stroke-width="0.8"/>
+<ellipse cx="7" cy="27" rx="2.4" ry="3.2" fill="#6b7078" opacity="0.8"/>
+<rect x="44" y="14" width="26" height="26" rx="2" fill="#2b6fd6" stroke="#0c2c63" stroke-width="0.8"/>
+<circle cx="57" cy="27" r="8" fill="#e8e3d2" stroke="#8d8a7c" stroke-width="0.8"/>
+<path d="M51 27 L63 27 M57 21 L57 33" stroke="#5b5a52" stroke-width="1.6"/>
+<rect x="80" y="12" width="20" height="14" rx="1" fill="#17191c" stroke="#3a3d42" stroke-width="0.6"/>
+<circle cx="84" cy="44" r="3.2" fill="#ff5a4d" stroke="#8a1a12" stroke-width="0.6"/>
+<circle cx="98" cy="44" r="3.2" fill="#3de068" stroke="#179438" stroke-width="0.6"/>
+<rect x="133.5" y="10.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
+<circle cx="138" cy="15" r="2.6" fill="#d9b24a" stroke="#8a6b1c" stroke-width="0.6"/>
+<text x="130" y="17.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="700" fill="#ffffff" text-anchor="end">VCC</text>
+<rect x="133.5" y="25.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
+<circle cx="138" cy="30" r="2.6" fill="#d9b24a" stroke="#8a6b1c" stroke-width="0.6"/>
+<text x="130" y="32.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="700" fill="#ffffff" text-anchor="end">GND</text>
+<rect x="133.5" y="40.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
+<circle cx="138" cy="45" r="2.6" fill="#d9b24a" stroke="#8a6b1c" stroke-width="0.6"/>
+<text x="130" y="47.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" font-weight="700" fill="#ffffff" text-anchor="end">DO</text>
+</svg>

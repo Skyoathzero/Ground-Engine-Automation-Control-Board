@@ -1,0 +1,133 @@
+{
+ "id": "O1",
+ "width": 680,
+ "height": 412,
+ "describe": "Optical speed sensor module on the edge ESP32-S3: module VCC to 3V3, module GND to GND, module DO to GPIO5. The sensor is aimed at one mark on the propeller hub.",
+ "parts": [
+  {
+   "ref": "esp",
+   "part": "esp32s3",
+   "x": 190,
+   "y": 46,
+   "scale": 1.33
+  },
+  {
+   "ref": "eye",
+   "part": "lightsensor",
+   "x": 70,
+   "y": 268,
+   "scale": 1.2
+  }
+ ],
+ "wires": [
+  {
+   "from": "esp.3V3",
+   "to": "eye.VCC",
+   "color": "red",
+   "via": [
+    [
+     235.22,
+     226
+    ],
+    [
+     270,
+     226
+    ],
+    [
+     270,
+     286.0
+    ]
+   ]
+  },
+  {
+   "from": "esp.GPIO5",
+   "to": "eye.DO",
+   "color": "blue",
+   "via": [
+    [
+     294.006,
+     322.0
+    ]
+   ]
+  },
+  {
+   "from": "esp.GND",
+   "to": "eye.GND",
+   "color": "black",
+   "via": [
+    [
+     543.913,
+     304.0
+    ]
+   ]
+  }
+ ],
+ "junctions": [],
+ "tags": [
+  {
+   "at": "esp.3V3",
+   "text": "3V3",
+   "dx": -34,
+   "dy": 16
+  },
+  {
+   "at": "esp.GPIO5",
+   "text": "GPIO5",
+   "dx": 42,
+   "dy": 22
+  },
+  {
+   "at": "esp.GND",
+   "text": "GND",
+   "dx": 34,
+   "dy": 22
+  },
+  {
+   "at": "eye.VCC",
+   "text": "VCC",
+   "dx": -4,
+   "dy": -34
+  },
+  {
+   "at": "eye.GND",
+   "text": "GND",
+   "dx": 150,
+   "dy": 22
+  },
+  {
+   "at": "eye.DO",
+   "text": "DO",
+   "dx": 20,
+   "dy": 28
+  },
+  {
+   "at": "eye.EYE",
+   "text": "aim at the hub mark",
+   "dx": 40,
+   "dy": -46
+  },
+  {
+   "at": "eye",
+   "text": "pin order differs between modules: follow the printed labels ?",
+   "dx": 200,
+   "dy": 72,
+   "tone": "warn"
+  }
+ ],
+ "labels": [
+  {
+   "x": 18,
+   "y": 20,
+   "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+   "size": 12,
+   "muted": true
+  },
+  {
+   "x": 18,
+   "y": 398,
+   "text": "Feed the module from 3V3, never 5 V. One mark on the hub gives one pulse per turn.",
+   "size": 12,
+   "muted": true
+  }
+ ]
+}
