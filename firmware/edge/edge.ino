@@ -94,6 +94,8 @@ uint32_t rpm_logged_ms = 0;
 uint32_t frames_received = 0;
 uint32_t frames_ignored = 0;
 uint32_t frames_bad = 0;
+volatile uint32_t frames_delivered = 0;
+volatile uint32_t frames_unanswered = 0;
 uint32_t telemetry_failed = 0;
 uint16_t servo_written_us = 0;
 char console_line[96];
@@ -144,6 +146,21 @@ uint32_t rpm_of(PulseChannel& channel) {
 uint32_t measured_rpm() {
   if (!enabled(Feature::Rpm)) return 0;
   return rpm_of(rpm_from_sensor ? sensor_channel : plug_channel);
+}
+
+void on_radio_sent(const esp_now_send_info_t*, esp_now_send_status_t status) {
+  if (status == ESP_NOW_SEND_SUCCESS) {
+    frames_delivered = frames_delivered + 1;
+  } else {
+    frames_unanswered = frames_unanswered + 1;
+  }
+}
+
+uint8_t radio_channel() {
+  uint8_t primary = 0;
+  wifi_second_chan_t secondary = WIFI_SECOND_CHAN_NONE;
+  if (esp_wifi_get_channel(&primary, &secondary) != ESP_OK) return 0;
+  return primary;
 }
 
 void on_radio_frame(const esp_now_recv_info_t* info, const uint8_t* data, int length) {
@@ -295,6 +312,7 @@ bool start_radio() {
   esp_wifi_set_channel(timing::kRadioChannel, WIFI_SECOND_CHAN_NONE);
   if (esp_now_init() != ESP_OK) return false;
   esp_now_register_recv_cb(on_radio_frame);
+  esp_now_register_send_cb(on_radio_sent);
   radio_started = true;
   return true;
 }
@@ -317,6 +335,7 @@ bool register_radio_peer() {
 void stop_radio() {
   if (!radio_started) return;
   esp_now_unregister_recv_cb();
+  esp_now_unregister_send_cb();
   esp_now_deinit();
   WiFi.mode(WIFI_OFF);
   radio_started = false;
@@ -444,10 +463,13 @@ void print_status() {
   }
   Serial.print(" own=");
   print_own_mac();
-  Serial.printf(" received=%lu ignored=%lu bad=%lu send_failed=%lu unauthenticated=1\n",
-                static_cast<unsigned long>(frames_received),
+  Serial.printf(" channel=%u received=%lu ignored=%lu bad=%lu sent_delivered=%lu sent_unanswered=%lu "
+                "send_failed=%lu unauthenticated=1\n",
+                radio_started ? radio_channel() : 0, static_cast<unsigned long>(frames_received),
                 static_cast<unsigned long>(frames_ignored),
                 static_cast<unsigned long>(frames_bad),
+                static_cast<unsigned long>(frames_delivered),
+                static_cast<unsigned long>(frames_unanswered),
                 static_cast<unsigned long>(telemetry_failed));
   Serial.printf("[relay] active_level=%s\n", relay_active_level == LOW ? "low" : "high");
 }
