@@ -453,7 +453,7 @@ void print_status() {
 }
 
 void print_help() {
-  Serial.println("status | help");
+  Serial.println("status | help | save   (save keeps rpm, button, knob, led, link and pulse for power-up)");
   Serial.println("enable <ign|starter|servo|rpm|button|knob|led|link> | disable <same>");
   Serial.println("ign on|off | starter on|off | start | stop");
   Serial.println("throttle <width_us> | throttle idle");
@@ -520,6 +520,46 @@ void load_settings() {
   relay_active_level = settings_store.getBool("relay_high", false) ? HIGH : LOW;
   rpm_from_sensor = settings_store.getBool("rpm_sensor", false);
   peer_known = settings_store.getBytes("peer", peer_mac, sizeof(peer_mac)) == sizeof(peer_mac);
+}
+
+uint8_t feature_bits() {
+  uint8_t bits = 0;
+  for (size_t index = 0; index < kFeatureCount; ++index) {
+    if (feature_enabled[index]) bits = static_cast<uint8_t>(bits | (1u << index));
+  }
+  return bits;
+}
+
+constexpr uint8_t kRestorableFeatures =
+    (1u << static_cast<uint8_t>(Feature::Rpm)) | (1u << static_cast<uint8_t>(Feature::Button)) |
+    (1u << static_cast<uint8_t>(Feature::Knob)) | (1u << static_cast<uint8_t>(Feature::Led)) |
+    (1u << static_cast<uint8_t>(Feature::Link));
+
+void save_boot_profile() {
+  const uint8_t bits = static_cast<uint8_t>(feature_bits() & kRestorableFeatures);
+  settings_store.putUChar("boot_features", bits);
+  settings_store.putUInt("boot_pulse_hz", test_pulse_hz);
+  Serial.print("save: at power-up this board will enable ");
+  bool any = false;
+  for (size_t index = 0; index < kFeatureCount; ++index) {
+    if ((bits & (1u << index)) == 0) continue;
+    Serial.print(any ? "," : "");
+    Serial.print(kFeatureNames[index]);
+    any = true;
+  }
+  if (!any) Serial.print("nothing");
+  Serial.printf(" and set the test pulse to %lu per second; ign, starter and servo never start enabled\n",
+                static_cast<unsigned long>(test_pulse_hz));
+}
+
+void restore_boot_profile() {
+  const uint8_t bits =
+      static_cast<uint8_t>(settings_store.getUChar("boot_features", 0) & kRestorableFeatures);
+  for (size_t index = 0; index < kFeatureCount; ++index) {
+    if ((bits & (1u << index)) != 0) enable_feature(static_cast<Feature>(index));
+  }
+  const uint32_t hz = settings_store.getUInt("boot_pulse_hz", 0);
+  if (hz > 0 && hz <= 1000) start_test_pulse(hz);
 }
 
 void handle_limit(const char* which, const char* amount) {
@@ -601,6 +641,7 @@ void handle_line(char* line) {
 
   if (strcmp(first, "status") == 0) return print_status();
   if (strcmp(first, "help") == 0) return print_help();
+  if (strcmp(first, "save") == 0) return save_boot_profile();
 
   if (strcmp(first, "enable") == 0 || strcmp(first, "disable") == 0) {
     Feature feature;
@@ -802,14 +843,6 @@ void sample_knob() {
   }
 }
 
-uint8_t feature_bits() {
-  uint8_t bits = 0;
-  for (size_t index = 0; index < kFeatureCount; ++index) {
-    if (feature_enabled[index]) bits = static_cast<uint8_t>(bits | (1u << index));
-  }
-  return bits;
-}
-
 void send_telemetry() {
   if (!radio_started || !peer_known) return;
   const uint32_t now_ms = millis();
@@ -878,9 +911,10 @@ void setup() {
   if (boot == 0) boot = 1;
   edge_link.boot = boot;
   last_decision.throttle_us = limits.throttle_idle_us;
+  restore_boot_profile();
   enableLoopWDT();
   Serial.println();
-  Serial.printf("edge ready, boot %08lx, every output released, type help\n",
+  Serial.printf("edge ready, boot %08lx, ign, starter and servo released, type help\n",
                 static_cast<unsigned long>(edge_link.boot));
 }
 
