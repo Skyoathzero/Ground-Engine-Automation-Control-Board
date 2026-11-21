@@ -1,0 +1,97 @@
+{
+ "id": "M1",
+ "width": 680,
+ "height": 360,
+ "describe": "CDI RPM plug wired to multimeter: black probe wire from meter COM to CDI RPM_BRN, red probe wire from meter V to CDI RPM_RED, with a note at CDI RPM_YEL to move the red probe there next.",
+ "parts": [
+  {
+   "ref": "cdi",
+   "part": "cdi",
+   "x": 102,
+   "y": 18,
+   "scale": 1.1
+  },
+  {
+   "ref": "meter",
+   "part": "meter",
+   "x": 504,
+   "y": 66,
+   "scale": 1.1
+  }
+ ],
+ "wires": [
+  {
+   "from": "meter.COM",
+   "to": "cdi.RPM_BRN",
+   "color": "black",
+   "via": [
+    [
+     564.94,
+     308
+    ],
+    [
+     256.0,
+     308
+    ]
+   ]
+  },
+  {
+   "from": "meter.V",
+   "to": "cdi.RPM_RED",
+   "color": "red",
+   "via": [
+    [
+     591.78,
+     338
+    ],
+    [
+     245.0,
+     338
+    ]
+   ]
+  }
+ ],
+ "tags": [
+  {
+   "at": "cdi.RPM_YEL",
+   "text": "then move the red probe here",
+   "dx": -108,
+   "dy": 66,
+   "tone": "muted"
+  },
+  {
+   "at": "cdi.RPM_RED",
+   "text": "RED",
+   "dx": -34,
+   "dy": 28
+  },
+  {
+   "at": "cdi.RPM_BRN",
+   "text": "BRN",
+   "dx": 42,
+   "dy": 24
+  },
+  {
+   "at": "meter.COM",
+   "text": "COM",
+   "dx": -34,
+   "dy": 36
+  },
+  {
+   "at": "meter.V",
+   "text": "V",
+   "dx": 32,
+   "dy": 36
+  }
+ ],
+ "labels": [
+  {
+   "x": 182,
+   "y": 236,
+   "text": "RPM plug",
+   "size": 12,
+   "muted": true,
+   "anchor": "middle"
+  }
+ ]
+}

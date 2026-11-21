@@ -1,0 +1,58 @@
+{
+  "id": "C5",
+  "width": 680,
+  "height": 472,
+  "describe": "Relay 2 NO to CDI PWR_RED in red, existing grey spark lead from CDI HT1 to engine PLUG_L, and existing grey spark lead from CDI HT2 to engine PLUG_R.",
+  "parts": [
+    { "ref": "engine", "part": "engine", "x": 374, "y": 24, "scale": 0.84 },
+    { "ref": "cdi", "part": "cdi", "x": 406, "y": 236, "scale": 0.72 },
+    { "ref": "relay", "part": "relay2", "x": 54, "y": 212, "scale": 1.0 }
+  ],
+  "wires": [
+    {
+      "from": "relay.K2_A",
+      "to": "cdi.PWR_RED",
+      "color": "red",
+      "via": [[166.0, 186], [292, 186], [292, 426], [571.6, 426]]
+    },
+    {
+      "from": "cdi.HT1",
+      "to": "engine.PLUG_L",
+      "color": "grey",
+      "existing": true,
+      "via": [[478.0, 212], [346, 212], [346, 92.88]]
+    },
+    {
+      "from": "cdi.HT2",
+      "to": "engine.PLUG_R",
+      "color": "grey",
+      "existing": true,
+      "via": [[521.2, 212], [652, 212], [652, 92.88]]
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    { "at": "relay.K2_A", "text": "NO", "dx": -30, "dy": -38 },
+    { "at": "cdi.PWR_RED", "text": "PWR_RED", "dx": 48, "dy": 6 },
+    { "at": "cdi.HT1", "text": "HT1", "dx": -36, "dy": -12 },
+    { "at": "cdi.HT2", "text": "HT2", "dx": 36, "dy": -12 },
+    { "at": "engine.PLUG_L", "text": "PLUG_L", "dx": -42, "dy": -26 },
+    { "at": "engine.PLUG_R", "text": "PLUG_R", "dx": 16, "dy": -34 }
+  ],
+  "labels": [
+    {
+      "x": 20,
+      "y": 34,
+      "text": "Plugs out of the heads, lying on engine metal.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 20,
+      "y": 458,
+      "text": "Screw order: follow your tape marks from B1 and B2.",
+      "size": 12,
+      "muted": true
+    }
+  ]
+}

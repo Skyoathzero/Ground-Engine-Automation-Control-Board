@@ -1,0 +1,172 @@
+{
+  "id": "B3",
+  "width": 680,
+  "height": 470,
+  "describe": "ESP32-S3 GPIO7 to relay module IN1. 12 V battery POS through a 5 A fuse to relay 1 COM, relay 1 NO to lamp A, and lamp B to battery NEG.",
+  "parts": [
+    {
+      "ref": "relay",
+      "part": "relay2",
+      "x": 24,
+      "y": 226,
+      "scale": 1.0
+    },
+    {
+      "ref": "esp",
+      "part": "esp32s3",
+      "x": 242,
+      "y": 226,
+      "scale": 1.4
+    },
+    {
+      "ref": "lamp",
+      "part": "lamp",
+      "x": 124,
+      "y": 66,
+      "scale": 1.05
+    },
+    {
+      "ref": "fuse",
+      "part": "fuse",
+      "x": 296,
+      "y": 152,
+      "scale": 0.95
+    },
+    {
+      "ref": "bat",
+      "part": "battery12",
+      "x": 514,
+      "y": 84,
+      "scale": 0.9
+    }
+  ],
+  "wires": [
+    {
+      "from": "esp.GPIO7",
+      "to": "relay.IN1",
+      "color": "blue",
+      "via": [
+        [382.4, 412],
+        [154.0, 412]
+      ]
+    },
+    {
+      "from": "bat.POS",
+      "to": "fuse.B",
+      "color": "red",
+      "via": [
+        [546.4, 66],
+        [468, 66],
+        [468, 170.5]
+      ]
+    },
+    {
+      "from": "fuse.A",
+      "to": "relay.K1_B",
+      "color": "red",
+      "via": [
+        [84.0, 170.5]
+      ]
+    },
+    {
+      "from": "relay.K1_A",
+      "to": "lamp.A",
+      "color": "red",
+      "via": [
+        [60.0, 148],
+        [134.0, 148]
+      ]
+    },
+    {
+      "from": "lamp.B",
+      "to": "bat.NEG",
+      "color": "black",
+      "via": [
+        [166.5, 148],
+        [218, 148],
+        [218, 46],
+        [625.6, 46]
+      ]
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    {
+      "at": "esp.GPIO7",
+      "text": "GPIO7",
+      "dx": 36,
+      "dy": 22
+    },
+    {
+      "at": "relay.IN1",
+      "text": "IN1",
+      "dx": -26,
+      "dy": 24
+    },
+    {
+      "at": "relay.K1_A",
+      "text": "NO",
+      "dx": -24,
+      "dy": -40
+    },
+    {
+      "at": "relay.K1_B",
+      "text": "COM",
+      "dx": 34,
+      "dy": -40
+    },
+    {
+      "at": "fuse",
+      "text": "fuse 5 A",
+      "dx": 0,
+      "dy": -32
+    },
+    {
+      "at": "lamp.A",
+      "text": "A",
+      "dx": -24,
+      "dy": -6
+    },
+    {
+      "at": "lamp.B",
+      "text": "B",
+      "dx": 22,
+      "dy": -12
+    },
+    {
+      "at": "bat.POS",
+      "text": "POS",
+      "dx": -28,
+      "dy": 2
+    },
+    {
+      "at": "bat.NEG",
+      "text": "NEG",
+      "dx": 20,
+      "dy": -18
+    }
+  ],
+  "labels": [
+    {
+      "x": 18,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 18,
+      "y": 442,
+      "text": "Screw order: follow your tape marks from B1 and B2.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 18,
+      "y": 458,
+      "text": "B2 wiring stays in place.",
+      "size": 12,
+      "muted": true
+    }
+  ]
+}

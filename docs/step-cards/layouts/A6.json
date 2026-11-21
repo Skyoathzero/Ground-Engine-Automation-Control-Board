@@ -1,0 +1,221 @@
+{
+ "id": "A6",
+ "width": 680,
+ "height": 480,
+ "describe": "12 V battery positive through a 5 A fuse to step-down IN+, battery negative to step-down IN-. Step-down OUT+ to servo red wire, step-down OUT- to servo brown wire and ESP32-S3 GND, 470 microfarad capacitor across OUT+ and OUT- with negative stripe to OUT-, and ESP32-S3 GPIO18 to servo orange wire.",
+ "parts": [
+  {
+   "ref": "esp",
+   "part": "esp32s3",
+   "x": 250,
+   "y": 36,
+   "scale": 1.35,
+   "rot": 0
+  },
+  {
+   "ref": "servo",
+   "part": "servo",
+   "x": 34,
+   "y": 130,
+   "scale": 0.9,
+   "rot": 0
+  },
+  {
+   "ref": "bat",
+   "part": "battery12",
+   "x": 36,
+   "y": 344,
+   "scale": 0.85,
+   "rot": 0
+  },
+  {
+   "ref": "fuse",
+   "part": "fuse",
+   "x": 192,
+   "y": 292,
+   "scale": 0.85,
+   "rot": 0
+  },
+  {
+   "ref": "sd",
+   "part": "stepdown",
+   "x": 306,
+   "y": 354,
+   "scale": 0.95,
+   "rot": 0
+  },
+  {
+   "ref": "cap",
+   "part": "cap",
+   "x": 464,
+   "y": 374,
+   "scale": 0.85,
+   "rot": 270
+  }
+ ],
+ "wires": [
+  {
+   "from": "bat.POS",
+   "to": "fuse.A",
+   "color": "red",
+   "via": [
+    [66.6, 308.575]
+   ]
+  },
+  {
+   "from": "fuse.B",
+   "to": "sd.IN+",
+   "color": "red",
+   "via": [
+    [290, 308.575],
+    [290, 359.415]
+   ]
+  },
+  {
+   "from": "bat.NEG",
+   "to": "sd.IN-",
+   "color": "black",
+   "via": [
+    [141.4, 336],
+    [228, 336],
+    [228, 417.84]
+   ]
+  },
+  {
+   "from": "servo.SIG",
+   "to": "esp.GPIO18",
+   "color": "orange",
+   "via": [
+    [445.075, 215.68]
+   ]
+  },
+  {
+   "from": "servo.VCC",
+   "to": "sd.OUT+",
+   "color": "red",
+   "via": [
+    [564, 228.82],
+    [564, 359.415]
+   ]
+  },
+  {
+   "from": "servo.GND",
+   "to": "sd.OUT-",
+   "color": "brown",
+   "via": [
+    [202, 241.96],
+    [202, 266],
+    [18, 266],
+    [18, 464],
+    [586, 464],
+    [586, 417.84]
+   ]
+  },
+  {
+   "from": "esp.GND",
+   "to": [586, 417.84],
+   "color": "black",
+   "via": [
+    [609.1675, 417.84]
+   ]
+  },
+  {
+   "from": "cap.POS",
+   "to": [540, 359.415],
+   "color": "red",
+   "via": [
+    [540, 384.115]
+   ]
+  },
+  {
+   "from": "cap.NEG",
+   "to": [540, 417.84],
+   "color": "brown",
+   "via": [
+    [540, 392.7]
+   ]
+  }
+ ],
+ "junctions": [
+  [586, 417.84],
+  [540, 359.415],
+  [540, 417.84]
+ ],
+ "tags": [
+  {
+   "at": "esp.GPIO18",
+   "text": "GPIO18",
+   "dx": -44,
+   "dy": 20
+  },
+  {
+   "at": "esp.GND",
+   "text": "GND",
+   "dx": 30,
+   "dy": 20
+  },
+  {
+   "at": "fuse",
+   "text": "fuse 5 A",
+   "dx": 0,
+   "dy": -24
+  },
+  {
+   "at": "cap",
+   "text": "470 µF",
+   "dx": 4,
+   "dy": -52
+  },
+  {
+   "at": "servo.SIG",
+   "text": "ORG",
+   "dx": 34,
+   "dy": -22
+  },
+  {
+   "at": [298, 228.82],
+   "text": "RED",
+   "dx": 0,
+   "dy": 24
+  },
+  {
+   "at": [150, 266],
+   "text": "BRN",
+   "dx": 0,
+   "dy": 20
+  },
+  {
+   "at": "sd.IN+",
+   "text": "IN+",
+   "dx": 16,
+   "dy": -20
+  },
+  {
+   "at": "sd.IN-",
+   "text": "IN-",
+   "dx": -24,
+   "dy": 22
+  },
+  {
+   "at": "sd.OUT+",
+   "text": "OUT+",
+   "dx": -12,
+   "dy": -22
+  },
+  {
+   "at": "sd.OUT-",
+   "text": "OUT-",
+   "dx": -18,
+   "dy": 22
+  }
+ ],
+ "labels": [
+  {
+   "x": 20,
+   "y": 22,
+   "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+   "size": 12,
+   "muted": true
+  }
+ ]
+}

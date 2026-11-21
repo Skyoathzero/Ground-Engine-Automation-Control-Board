@@ -1,0 +1,126 @@
+{
+ "id": "C1",
+ "width": 680,
+ "height": 432,
+ "describe": "ESP32-S3 GPIO18 to servo orange wire, servo red wire to step-down OUT+, and servo brown wire to step-down OUT- and also to ESP32-S3 GND.",
+ "parts": [
+  {
+   "ref": "esp",
+   "part": "esp32s3",
+   "x": 220,
+   "y": 36,
+   "scale": 1.45,
+   "rot": 0
+  },
+  {
+   "ref": "servo",
+   "part": "servo",
+   "x": 24,
+   "y": 154,
+   "scale": 1.0,
+   "rot": 0
+  },
+  {
+   "ref": "sd",
+   "part": "stepdown",
+   "x": 270,
+   "y": 316,
+   "scale": 1.0,
+   "rot": 0
+  }
+ ],
+ "wires": [
+  {
+   "from": "servo.SIG",
+   "to": "esp.GPIO18",
+   "color": "orange",
+   "via": [
+    [429.525, 249.2]
+   ]
+  },
+  {
+   "from": "servo.VCC",
+   "to": "sd.OUT+",
+   "color": "red",
+   "via": [
+    [502, 263.8],
+    [502, 321.7]
+   ]
+  },
+  {
+   "from": "servo.GND",
+   "to": "sd.OUT-",
+   "color": "brown",
+   "via": [
+    [238, 278.4],
+    [238, 410],
+    [502, 410],
+    [502, 383.2]
+   ]
+  },
+  {
+   "from": "esp.GND",
+   "to": [502, 410],
+   "color": "black",
+   "via": [
+    [605.7725, 410]
+   ]
+  }
+ ],
+ "junctions": [
+  [502, 410]
+ ],
+ "tags": [
+  {
+   "at": "esp.GPIO18",
+   "text": "GPIO18",
+   "dx": 42,
+   "dy": 22
+  },
+  {
+   "at": "esp.GND",
+   "text": "GND",
+   "dx": 30,
+   "dy": 22
+  },
+  {
+   "at": "servo.SIG",
+   "text": "ORG",
+   "dx": 34,
+   "dy": -24
+  },
+  {
+   "at": [274, 263.8],
+   "text": "RED",
+   "dx": 0,
+   "dy": 24
+  },
+  {
+   "at": "servo.GND",
+   "text": "BRN",
+   "dx": 16,
+   "dy": 28
+  },
+  {
+   "at": "sd.OUT+",
+   "text": "OUT+",
+   "dx": 38,
+   "dy": 16
+  },
+  {
+   "at": "sd.OUT-",
+   "text": "OUT-",
+   "dx": 38,
+   "dy": -16
+  }
+ ],
+ "labels": [
+  {
+   "x": 20,
+   "y": 22,
+   "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+   "size": 12,
+   "muted": true
+  }
+ ]
+}

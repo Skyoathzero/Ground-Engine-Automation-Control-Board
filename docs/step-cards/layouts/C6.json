@@ -1,0 +1,81 @@
+{
+  "id": "C6",
+  "width": 680,
+  "height": 478,
+  "describe": "ESP32-S3 GPIO7 to relay module IN1 in blue; battery POS to a 10 A fuse, fuse to arm switch COM, arm switch ON to relay 1 COM, and relay 1 NO to the starter control wire (marked uncertain) in red.",
+  "parts": [
+    { "ref": "esp", "part": "esp32s3", "x": 18, "y": 34, "scale": 1.35 },
+    { "ref": "relay", "part": "relay2", "x": 242, "y": 276, "scale": 0.94 },
+    { "ref": "bat", "part": "battery12", "x": 530, "y": 314, "scale": 0.82 },
+    { "ref": "f1", "part": "fuse", "x": 542.95, "y": 192, "scale": 0.85, "rot": 270 },
+    { "ref": "sw", "part": "toggle", "x": 474, "y": 108, "scale": 1.0, "rot": 180 }
+  ],
+  "wires": [
+    {
+      "from": "esp.GPIO7",
+      "to": "relay.IN1",
+      "color": "blue",
+      "via": [[153.41, 208], [20, 208], [20, 434], [364.2, 434]]
+    },
+    {
+      "from": "bat.POS",
+      "to": "f1.A",
+      "color": "red"
+    },
+    {
+      "from": "f1.B",
+      "to": "sw.COM",
+      "color": "red",
+      "via": [[559.52, 70], [504.0, 70]]
+    },
+    {
+      "from": "sw.ON",
+      "to": "relay.K1_B",
+      "color": "red",
+      "via": [[488.3, 70], [442, 70], [442, 238], [298.4, 238]]
+    },
+    {
+      "from": "relay.K1_A",
+      "to": [128, 240],
+      "color": "red",
+      "via": [[275.84, 240]]
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    { "at": "esp.GPIO7", "text": "GPIO7", "dx": 36, "dy": 22 },
+    { "at": "relay.IN1", "text": "IN1", "dx": 32, "dy": 14 },
+    { "at": "relay.K1_A", "text": "NO", "dx": -28, "dy": -36 },
+    { "at": "relay.K1_B", "text": "COM", "dx": 32, "dy": -36 },
+    { "at": [128, 240], "text": "starter control wire ?", "dx": 0, "dy": 34, "tone": "warn" },
+    { "at": "bat.POS", "text": "POS", "dx": -32, "dy": -14 },
+    { "at": "f1", "text": "fuse 10 A", "dx": 54, "dy": 0 },
+    { "at": "sw", "text": "arm switch", "dx": 0, "dy": 48 },
+    { "at": "sw.COM", "text": "COM", "dx": 28, "dy": -16 },
+    { "at": "sw.ON", "text": "ON", "dx": -22, "dy": -16 }
+  ],
+  "labels": [
+    {
+      "x": 20,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 20,
+      "y": 462,
+      "text": "Screw order: follow your tape marks from B1 and B2.",
+      "size": 11.5,
+      "muted": true
+    },
+    {
+      "x": 660,
+      "y": 462,
+      "text": "The thick motor cable is not touched.",
+      "size": 11.5,
+      "muted": true,
+      "anchor": "end"
+    }
+  ]
+}

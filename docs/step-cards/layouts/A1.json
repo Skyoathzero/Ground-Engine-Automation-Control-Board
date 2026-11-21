@@ -1,0 +1,169 @@
+{
+ "id": "A1",
+ "width": 680,
+ "height": 330,
+ "describe": "ESP32-S3 5V pin to a 100 kilo-ohm resistor, to point M, to a 150 kilo-ohm resistor, to ESP32-S3 GND. Meter V probe on point M, meter COM probe on GND.",
+ "parts": [
+  {
+   "ref": "esp",
+   "part": "esp32s3",
+   "x": 20,
+   "y": 34,
+   "scale": 1.5
+  },
+  {
+   "ref": "r1",
+   "part": "resistor",
+   "x": 250,
+   "y": 240,
+   "scale": 1.0
+  },
+  {
+   "ref": "r2",
+   "part": "resistor",
+   "x": 400,
+   "y": 240,
+   "scale": 1.0
+  },
+  {
+   "ref": "meter",
+   "part": "meter",
+   "x": 560,
+   "y": 120,
+   "scale": 1.0
+  }
+ ],
+ "wires": [
+  {
+   "from": "esp.5V",
+   "to": "r1.A",
+   "color": "red",
+   "via": [
+    [
+     402.5,
+     226
+    ],
+    [
+     230,
+     226
+    ],
+    [
+     230,
+     250.6
+    ]
+   ]
+  },
+  {
+   "from": "r1.B",
+   "to": "r2.A",
+   "color": "blue"
+  },
+  {
+   "from": "r2.B",
+   "to": "esp.GND",
+   "color": "black",
+   "via": [
+    [
+     520,
+     250.6
+    ],
+    [
+     520,
+     214
+    ],
+    [
+     419.1,
+     214
+    ]
+   ]
+  },
+  {
+   "from": "meter.V",
+   "to": [
+    370,
+    250.6
+   ],
+   "color": "red",
+   "via": [
+    [
+     639.8,
+     318
+    ],
+    [
+     370,
+     318
+    ]
+   ]
+  },
+  {
+   "from": "meter.COM",
+   "to": [
+    520,
+    250.6
+   ],
+   "color": "black",
+   "via": [
+    [
+     615.4,
+     300
+    ],
+    [
+     520,
+     300
+    ]
+   ]
+  }
+ ],
+ "junctions": [
+  [
+   370,
+   250.6
+  ],
+  [
+   520,
+   250.6
+  ]
+ ],
+ "tags": [
+  {
+   "at": "esp.5V",
+   "text": "5V",
+   "dy": 22,
+   "dx": -18
+  },
+  {
+   "at": "esp.GND",
+   "text": "GND",
+   "dy": 22,
+   "dx": 22
+  },
+  {
+   "at": "r1",
+   "text": "100 kΩ",
+   "dy": -24
+  },
+  {
+   "at": "r2",
+   "text": "150 kΩ",
+   "dy": 24
+  },
+  {
+   "at": [
+    370,
+    250.5
+   ],
+   "text": "M",
+   "dy": 22,
+   "dx": -26
+  }
+ ],
+ "labels": [
+  {
+   "x": 20,
+   "y": 22,
+   "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+   "size": 12,
+   "muted": true
+  }
+ ]
+}

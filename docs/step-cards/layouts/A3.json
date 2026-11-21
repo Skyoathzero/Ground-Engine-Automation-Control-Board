@@ -1,0 +1,285 @@
+{
+ "id": "A3",
+ "width": 680,
+ "height": 480,
+ "describe": "ESP32-S3 5V through a 10 kilo-ohm resistor to junction S; NPN transistor collector to junction S, emitter to ESP32-S3 GND, and base through a 1 kilo-ohm resistor to ESP32-S3 GPIO6; junction S through a 100 kilo-ohm resistor to ESP32-S3 GPIO5; ESP32-S3 GPIO5 through a 150 kilo-ohm resistor to ESP32-S3 GND.",
+ "parts": [
+  {
+   "ref": "esp",
+   "part": "esp32s3",
+   "x": 80,
+   "y": 34,
+   "scale": 1.5
+  },
+  {
+   "ref": "r10k",
+   "part": "resistor",
+   "x": 452.1,
+   "y": 228,
+   "scale": 1.0,
+   "rot": 90
+  },
+  {
+   "ref": "r1k",
+   "part": "resistor",
+   "x": 252,
+   "y": 234,
+   "scale": 1.0,
+   "rot": 0
+  },
+  {
+   "ref": "r100k",
+   "part": "resistor",
+   "x": 182,
+   "y": 317.4,
+   "scale": 1.0,
+   "rot": 0
+  },
+  {
+   "ref": "r150k",
+   "part": "resistor",
+   "x": 86,
+   "y": 352,
+   "scale": 1.0,
+   "rot": 90
+  },
+  {
+   "ref": "npn",
+   "part": "npn",
+   "x": 347,
+   "y": 374,
+   "scale": 1.05,
+   "rot": 180
+  }
+ ],
+ "wires": [
+  {
+   "from": "esp.5V",
+   "to": "r10k.A",
+   "color": "red"
+  },
+  {
+   "from": "r10k.B",
+   "to": [
+    350.675,
+    328
+   ],
+   "color": "blue",
+   "via": [
+    [
+     462.5,
+     328
+    ]
+   ]
+  },
+  {
+   "from": [
+    350.675,
+    328
+   ],
+   "to": "r100k.B",
+   "color": "blue"
+  },
+  {
+   "from": "r100k.A",
+   "to": [
+    96.4,
+    328
+   ],
+   "color": "blue"
+  },
+  {
+   "from": "esp.GPIO5",
+   "to": "r150k.A",
+   "color": "blue",
+   "via": [
+    [
+     197.3,
+     266
+    ],
+    [
+     96.4,
+     266
+    ]
+   ]
+  },
+  {
+   "from": "esp.GPIO6",
+   "to": "r1k.A",
+   "color": "blue",
+   "via": [
+    [
+     213.875,
+     244.6
+    ]
+   ]
+  },
+  {
+   "from": "r1k.B",
+   "to": "npn.B",
+   "color": "blue",
+   "via": [
+    [
+     368.0,
+     244.6
+    ]
+   ]
+  },
+  {
+   "from": "npn.C",
+   "to": [
+    350.675,
+    328
+   ],
+   "color": "blue"
+  },
+  {
+   "from": "npn.E",
+   "to": [
+    656,
+    348
+   ],
+   "color": "black",
+   "via": [
+    [
+     385.325,
+     348
+    ]
+   ]
+  },
+  {
+   "from": "r150k.B",
+   "to": "esp.GND",
+   "color": "black",
+   "via": [
+    [
+     96.4,
+     466
+    ],
+    [
+     656,
+     466
+    ],
+    [
+     656,
+     230
+    ],
+    [
+     479.075,
+     230
+    ]
+   ]
+  }
+ ],
+ "junctions": [
+  [
+   350.675,
+   328
+  ],
+  [
+   96.4,
+   328
+  ],
+  [
+   656,
+   348
+  ]
+ ],
+ "tags": [
+  {
+   "at": "esp.GPIO5",
+   "text": "GPIO5",
+   "dx": -36,
+   "dy": 26
+  },
+  {
+   "at": "esp.GPIO6",
+   "text": "GPIO6",
+   "dx": 38,
+   "dy": 22
+  },
+  {
+   "at": "esp.5V",
+   "text": "5V",
+   "dx": -26,
+   "dy": 24
+  },
+  {
+   "at": "esp.GND",
+   "text": "GND",
+   "dx": 34,
+   "dy": 22
+  },
+  {
+   "at": "r10k",
+   "text": "10 kΩ",
+   "dx": 44,
+   "dy": 4
+  },
+  {
+   "at": "r1k",
+   "text": "1 kΩ",
+   "dx": 0,
+   "dy": 26
+  },
+  {
+   "at": "r100k",
+   "text": "100 kΩ",
+   "dx": 0,
+   "dy": -24
+  },
+  {
+   "at": "r150k",
+   "text": "150 kΩ",
+   "dx": -46,
+   "dy": 0
+  },
+  {
+   "at": [
+    350.675,
+    328
+   ],
+   "text": "S",
+   "dx": -22,
+   "dy": -22
+  },
+  {
+   "at": "npn.C",
+   "text": "C",
+   "dx": -24,
+   "dy": 6
+  },
+  {
+   "at": "npn.B",
+   "text": "B",
+   "dx": 0,
+   "dy": -13
+  },
+  {
+   "at": "npn.E",
+   "text": "E",
+   "dx": 24,
+   "dy": 6
+  },
+  {
+   "at": [
+    385,
+    432
+   ],
+   "text": "check your transistor's leg order ?",
+   "dx": 135,
+   "dy": 0,
+   "tone": "warn",
+   "size": 11
+  }
+ ],
+ "labels": [
+  {
+   "x": 20,
+   "y": 22,
+   "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+   "size": 12,
+   "muted": true
+  }
+ ]
+}

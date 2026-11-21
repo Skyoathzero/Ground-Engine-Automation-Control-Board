@@ -1,0 +1,180 @@
+{
+ "id": "C3",
+ "width": 680,
+ "height": 460,
+ "describe": "Existing spark leads from CDI HT1 to the left plug and HT2 to the right plug, plugs out of the heads lying on engine metal. CDI RPM yellow wire through resistor R to ESP32-S3 GPIO4. The pulse LED stays on GPIO8 as wired in card A4.",
+ "parts": [
+  {
+   "ref": "eng",
+   "part": "engine",
+   "x": 38,
+   "y": 58,
+   "scale": 0.7,
+   "rot": 0
+  },
+  {
+   "ref": "cdi",
+   "part": "cdi",
+   "x": 58,
+   "y": 240,
+   "scale": 0.65,
+   "rot": 0
+  },
+  {
+   "ref": "esp",
+   "part": "esp32s3",
+   "x": 286,
+   "y": 58,
+   "scale": 1.25,
+   "rot": 0
+  },
+  {
+   "ref": "r1",
+   "part": "resistor",
+   "x": 244,
+   "y": 412,
+   "scale": 1.0,
+   "rot": 0
+  }
+ ],
+ "wires": [
+  {
+   "from": "cdi.HT1",
+   "to": "eng.PLUG_L",
+   "color": "grey",
+   "existing": true,
+   "via": [
+    [
+     123.0,
+     218
+    ],
+    [
+     22,
+     218
+    ],
+    [
+     22,
+     115.4
+    ]
+   ]
+  },
+  {
+   "from": "cdi.HT2",
+   "to": "eng.PLUG_R",
+   "color": "grey",
+   "existing": true,
+   "via": [
+    [
+     162.0,
+     218
+    ],
+    [
+     264,
+     218
+    ],
+    [
+     264,
+     115.4
+    ]
+   ]
+  },
+  {
+   "from": "cdi.RPM_YEL",
+   "to": "r1.A",
+   "color": "yellow",
+   "via": [
+    [
+     136.0,
+     422.6
+    ]
+   ]
+  },
+  {
+   "from": "r1.B",
+   "to": "esp.GPIO4",
+   "color": "yellow",
+   "via": [
+    [
+     369.9375,
+     422.6
+    ]
+   ]
+  }
+ ],
+ "junctions": [],
+ "tags": [
+  {
+   "at": "eng.PLUG_L",
+   "text": "left plug",
+   "dx": 22,
+   "dy": 46
+  },
+  {
+   "at": "eng.PLUG_R",
+   "text": "right plug",
+   "dx": -24,
+   "dy": 46
+  },
+  {
+   "at": "cdi.HT1",
+   "text": "HT 1",
+   "dx": -34,
+   "dy": -14
+  },
+  {
+   "at": "cdi.HT2",
+   "text": "HT 2",
+   "dx": 34,
+   "dy": -14
+  },
+  {
+   "at": "cdi.RPM_YEL",
+   "text": "YEL",
+   "dx": -34,
+   "dy": 22
+  },
+  {
+   "at": "r1",
+   "text": "R ? (from M1)",
+   "dx": 0,
+   "dy": -26,
+   "tone": "warn"
+  },
+  {
+   "at": "esp.GPIO4",
+   "text": "GPIO4",
+   "dx": -38,
+   "dy": 22
+  },
+  {
+   "at": "esp.GPIO8",
+   "text": "GPIO8: pulse LED, wired as in A4",
+   "dx": 70,
+   "dy": 44,
+   "tone": "muted"
+  }
+ ],
+ "labels": [
+  {
+   "x": 20,
+   "y": 22,
+   "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+   "size": 12,
+   "muted": true
+  },
+  {
+   "x": 20,
+   "y": 46,
+   "text": "Plugs out of the heads, lying on engine metal.",
+   "size": 12,
+   "muted": true
+  },
+  {
+   "x": 386,
+   "y": 330,
+   "text": "The brown wire to GND from C2 stays in place.",
+   "size": 12,
+   "muted": true
+  }
+ ]
+}

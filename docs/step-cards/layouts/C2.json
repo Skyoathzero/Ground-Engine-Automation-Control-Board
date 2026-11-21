@@ -1,0 +1,113 @@
+{
+ "id": "C2",
+ "width": 680,
+ "height": 348,
+ "describe": "CDI RPM yellow pin through resistor R ? (from M1) to ESP32-S3 GPIO4, CDI RPM brown pin to ESP32-S3 GND, and CDI RPM red pin left empty.",
+ "parts": [
+  {
+   "ref": "cdi",
+   "part": "cdi",
+   "x": 20,
+   "y": 48,
+   "scale": 0.8,
+   "rot": 0
+  },
+  {
+   "ref": "esp",
+   "part": "esp32s3",
+   "x": 260,
+   "y": 82,
+   "scale": 1.35,
+   "rot": 0
+  },
+  {
+   "ref": "r1",
+   "part": "resistor",
+   "x": 206,
+   "y": 304,
+   "scale": 1.0,
+   "rot": 0
+  }
+ ],
+ "wires": [
+  {
+   "from": "cdi.RPM_YEL",
+   "to": "r1.A",
+   "color": "yellow",
+   "via": [
+    [116.0, 240],
+    [94, 240],
+    [94, 314.6]
+   ]
+  },
+  {
+   "from": "r1.B",
+   "to": "esp.GPIO4",
+   "color": "yellow",
+   "via": [
+    [350.6525, 314.6]
+   ]
+  },
+  {
+   "from": "cdi.RPM_BRN",
+   "to": "esp.GND_2",
+   "color": "brown",
+   "via": [
+    [132.0, 242],
+    [244, 242],
+    [244, 54],
+    [305.9, 54]
+   ]
+  }
+ ],
+ "junctions": [],
+ "tags": [
+  {
+   "at": "cdi.RPM_YEL",
+   "text": "YEL",
+   "dx": -42,
+   "dy": 14
+  },
+  {
+   "at": "cdi.RPM_RED",
+   "text": "empty",
+   "dx": 8,
+   "dy": 46,
+   "tone": "muted"
+  },
+  {
+   "at": "cdi.RPM_BRN",
+   "text": "BRN",
+   "dx": 42,
+   "dy": -18
+  },
+  {
+   "at": "r1",
+   "text": "R ? (from M1)",
+   "dx": 0,
+   "dy": -26,
+   "tone": "warn"
+  },
+  {
+   "at": "esp.GPIO4",
+   "text": "GPIO4",
+   "dx": 42,
+   "dy": 22
+  },
+  {
+   "at": "esp.GND_2",
+   "text": "GND",
+   "dx": 36,
+   "dy": -24
+  }
+ ],
+ "labels": [
+  {
+   "x": 20,
+   "y": 22,
+   "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+   "size": 12,
+   "muted": true
+  }
+ ]
+}

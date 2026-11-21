@@ -1,0 +1,108 @@
+{
+ "id": "A4",
+ "width": 680,
+ "height": 310,
+ "describe": "ESP32-S3 GPIO8 through a 330 ohm resistor to the LED long leg (anode), and the LED short leg (cathode) to ESP32-S3 GND.",
+ "parts": [
+  {
+   "ref": "esp",
+   "part": "esp32s3",
+   "x": 20,
+   "y": 34,
+   "scale": 1.5
+  },
+  {
+   "ref": "r1",
+   "part": "resistor",
+   "x": 295,
+   "y": 264,
+   "scale": 1.0
+  },
+  {
+   "ref": "led",
+   "part": "led",
+   "x": 552,
+   "y": 108,
+   "scale": 1.2
+  }
+ ],
+ "wires": [
+  {
+   "from": "esp.GPIO8",
+   "to": "r1.A",
+   "color": "blue",
+   "via": [
+    [
+     253.325,
+     274.6
+    ]
+   ]
+  },
+  {
+   "from": "r1.B",
+   "to": "led.ANODE",
+   "color": "blue",
+   "via": [
+    [
+     576.84,
+     274.6
+    ]
+   ]
+  },
+  {
+   "from": "esp.GND",
+   "to": "led.CATHODE",
+   "color": "black",
+   "via": [
+    [
+     419.075,
+     240
+    ],
+    [
+     562.32,
+     240
+    ]
+   ]
+  }
+ ],
+ "tags": [
+  {
+   "at": "esp.GPIO8",
+   "text": "GPIO8",
+   "dx": -38,
+   "dy": 28
+  },
+  {
+   "at": "esp.GND",
+   "text": "GND",
+   "dx": 34,
+   "dy": 20
+  },
+  {
+   "at": "r1",
+   "text": "330 Ω",
+   "dy": -24
+  },
+  {
+   "at": "led.CATHODE",
+   "text": "short leg",
+   "dx": -48,
+   "dy": -14
+  },
+  {
+   "at": "led.ANODE",
+   "text": "long leg",
+   "dx": 50,
+   "dy": -14
+  }
+ ],
+ "labels": [
+  {
+   "x": 20,
+   "y": 22,
+   "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+   "size": 12,
+   "muted": true
+  }
+ ]
+}

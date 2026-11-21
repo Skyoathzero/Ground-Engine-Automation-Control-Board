@@ -1,0 +1,99 @@
+{
+  "id": "D2",
+  "width": 680,
+  "height": 366,
+  "describe": "ESP32-S3 GPIO9 to one side of a push button, the other side of the push button to ESP32-S3 GND, and ESP32-S3 GPIO18 to the servo orange signal wire.",
+  "parts": [
+    {
+      "ref": "esp",
+      "part": "esp32s3",
+      "x": 115,
+      "y": 34,
+      "scale": 1.5
+    },
+    {
+      "ref": "servo",
+      "part": "servo",
+      "x": 86,
+      "y": 222,
+      "scale": 0.9
+    },
+    {
+      "ref": "btn",
+      "part": "button",
+      "x": 424,
+      "y": 252,
+      "scale": 1.4
+    }
+  ],
+  "wires": [
+    {
+      "from": "esp.GPIO18",
+      "to": "servo.SIG",
+      "color": "orange",
+      "via": [
+        [331.75, 307.7]
+      ]
+    },
+    {
+      "from": "esp.GPIO9",
+      "to": "btn.A",
+      "color": "blue",
+      "via": [
+        [398.05, 336],
+        [451.4, 336]
+      ]
+    },
+    {
+      "from": "btn.B",
+      "to": "esp.GND",
+      "color": "black",
+      "via": [
+        [460.3, 336],
+        [514.1, 336]
+      ]
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    {
+      "at": "esp.GPIO18",
+      "text": "GPIO18",
+      "dx": -36,
+      "dy": 22
+    },
+    {
+      "at": "esp.GPIO9",
+      "text": "GPIO9",
+      "dx": 28,
+      "dy": 22
+    },
+    {
+      "at": "esp.GND",
+      "text": "GND",
+      "dx": 26,
+      "dy": 22
+    },
+    {
+      "at": "servo.SIG",
+      "text": "ORG",
+      "dx": 30,
+      "dy": -24
+    },
+    {
+      "at": "btn",
+      "text": "stop button",
+      "dx": 0,
+      "dy": -46
+    }
+  ],
+  "labels": [
+    {
+      "x": 20,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    }
+  ]
+}

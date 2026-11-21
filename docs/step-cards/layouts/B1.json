@@ -1,0 +1,55 @@
+{
+  "id": "B1",
+  "width": 680,
+  "height": 480,
+  "describe": "Two-channel relay module shown alone, with the JD-VCC jumper marked to pull off, IN1 marked to the ESP32, K1 marked as starter, and K2 marked as ignition.",
+  "parts": [
+    {
+      "ref": "relay2",
+      "part": "relay2",
+      "x": 131,
+      "y": 60,
+      "scale": 2.2
+    }
+  ],
+  "wires": [],
+  "junctions": [],
+  "tags": [
+    {
+      "at": "relay2.JD-VCC",
+      "text": "pull the jumper off here",
+      "dx": 0,
+      "dy": 52,
+      "tone": "warn"
+    },
+    {
+      "at": "relay2.IN1",
+      "text": "to the ESP32",
+      "dx": 24,
+      "dy": 52,
+      "tone": "muted"
+    },
+    {
+      "at": "relay2.K1_B",
+      "text": "K1 = starter",
+      "dx": -36,
+      "dy": -82
+    },
+    {
+      "at": "relay2.K2_B",
+      "text": "K2 = ignition",
+      "dx": 36,
+      "dy": -82
+    }
+  ],
+  "labels": [
+    {
+      "x": 340,
+      "y": 460,
+      "text": "Three screws per relay: NO, COM, NC. Find which is which with the beeper.",
+      "size": 12,
+      "muted": true,
+      "anchor": "middle"
+    }
+  ]
+}

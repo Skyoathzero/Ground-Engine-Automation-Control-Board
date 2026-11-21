@@ -1,0 +1,16 @@
+{
+  "id": "fuse",
+  "w": 100,
+  "h": 39,
+  "pins": {
+    "A": [
+      2.6,
+      19.5
+    ],
+    "B": [
+      97.4,
+      19.5
+    ]
+  },
+  "credit": "Fritzing parts library, CC BY-SA 3.0"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "toggle",
+  "w": 60,
+  "h": 61,
+  "pins": {
+    "COM": [
+      30.0,
+      58.9
+    ],
+    "ON": [
+      45.7,
+      58.9
+    ]
+  },
+  "credit": "Fritzing parts library, CC BY-SA 3.0"
+}

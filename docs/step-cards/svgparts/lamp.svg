@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 70">
+  <defs>
+    <radialGradient id="lamp-glow-outer" cx="50%" cy="46%" r="50%">
+      <stop offset="0%" stop-color="#fff5a8" stop-opacity="0.95"/>
+      <stop offset="44%" stop-color="#ffd84d" stop-opacity="0.55"/>
+      <stop offset="78%" stop-color="#ffca28" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#ffca28" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lamp-glass" cx="44%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#fffce0" stop-opacity="0.92"/>
+      <stop offset="45%" stop-color="#fff1a6" stop-opacity="0.62"/>
+      <stop offset="82%" stop-color="#f5e398" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#b8c4cc" stop-opacity="0.52"/>
+    </radialGradient>
+    <linearGradient id="lamp-brass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8a7942"/>
+      <stop offset="30%" stop-color="#e3d28c"/>
+      <stop offset="65%" stop-color="#bfa95c"/>
+      <stop offset="100%" stop-color="#706030"/>
+    </linearGradient>
+    <linearGradient id="lamp-holder" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22262b"/>
+      <stop offset="28%" stop-color="#3c424b"/>
+      <stop offset="68%" stop-color="#23272d"/>
+      <stop offset="100%" stop-color="#15181c"/>
+    </linearGradient>
+    <linearGradient id="lamp-base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#343942"/>
+      <stop offset="45%" stop-color="#21252b"/>
+      <stop offset="100%" stop-color="#14171a"/>
+    </linearGradient>
+    <radialGradient id="lamp-screw" cx="36%" cy="34%" r="68%">
+      <stop offset="0%" stop-color="#f7f9fc"/>
+      <stop offset="52%" stop-color="#c4ccd6"/>
+      <stop offset="100%" stop-color="#757e8a"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Soft warm yellow ambient glow around the glass bulb -->
+  <circle cx="25" cy="20" r="19.5" fill="url(#lamp-glow-outer)"/>
+
+  <!-- Threaded metallic screw base entering the holder -->
+  <g>
+    <rect x="16" y="40" width="18" height="6" rx="1" fill="url(#lamp-brass)" stroke="#63552b" stroke-width="0.7"/>
+    <line x1="16.5" y1="42" x2="33.5" y2="42" stroke="#756432" stroke-width="0.7"/>
+    <line x1="16.5" y1="44" x2="33.5" y2="44" stroke="#756432" stroke-width="0.7"/>
+  </g>
+
+  <!-- Clear glass bulb envelope (top at y=3.0, <= 4 units margin) -->
+  <path d="M 16.2 40.5 C 16.2 35.2 9 30.2 9 19.5 C 9 10.2 16.2 3 25 3 C 33.8 3 41 10.2 41 19.5 C 41 30.2 33.8 35.2 33.8 40.5 Z" fill="url(#lamp-glass)" stroke="#7c8791" stroke-width="1"/>
+
+  <!-- Internal glass stem, lead wires, and glowing filament -->
+  <path d="M 22 40 L 23.2 28 L 26.8 28 L 28 40 Z" fill="#ffffff" fill-opacity="0.45" stroke="#a6b0b8" stroke-width="0.5"/>
+  <path d="M 23.2 30.5 L 18.8 19.5" fill="none" stroke="#6d7680" stroke-width="0.85" stroke-linecap="round"/>
+  <path d="M 26.8 30.5 L 31.2 19.5" fill="none" stroke="#6d7680" stroke-width="0.85" stroke-linecap="round"/>
+  <!-- Filament warm halo -->
+  <path d="M 18.8 19.5 Q 20.4 13.8 22 17.5 Q 23.5 12.8 25 17 Q 26.5 12.8 28 17.5 Q 29.6 13.8 31.2 19.5" fill="none" stroke="#ffe14d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+  <!-- Glowing tungsten filament coil -->
+  <path d="M 18.8 19.5 Q 20.4 13.8 22 17.5 Q 23.5 12.8 25 17 Q 26.5 12.8 28 17.5 Q 29.6 13.8 31.2 19.5" fill="none" stroke="#ff9400" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 19.4 18.6 Q 20.9 14.6 22.3 17.3 Q 23.7 13.6 25 16.9 Q 26.3 13.6 27.7 17.3 Q 29.1 14.6 30.6 18.6" fill="none" stroke="#fff7c2" stroke-width="0.55" stroke-linecap="round"/>
+
+  <!-- Specular glass reflections -->
+  <path d="M 13.8 13.5 C 12.2 16.4 11.8 20.2 12.6 23.4" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>
+  <path d="M 16.2 9 C 17.6 7.5 19.5 6.4 21.5 6" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>
+  <path d="M 36.2 25.8 C 35.1 29 33.6 31.3 32 33" fill="none" stroke="#ffffff" stroke-width="0.9" stroke-linecap="round" opacity="0.45"/>
+
+  <!-- Small black lamp holder -->
+  <!-- Upper cylindrical socket collar -->
+  <rect x="13" y="45" width="24" height="10.5" rx="1.8" fill="url(#lamp-holder)" stroke="#59626e" stroke-width="1"/>
+  <line x1="14.5" y1="46.5" x2="35.5" y2="46.5" stroke="#6c7685" stroke-width="0.7"/>
+  <!-- Lower flanged base -->
+  <rect x="3" y="54.5" width="44" height="12.5" rx="2.5" fill="url(#lamp-base)" stroke="#59626e" stroke-width="1"/>
+  <line x1="5" y1="56" x2="45" y2="56" stroke="#535c69" stroke-width="0.7"/>
+  <!-- Center raised insulating rib between terminals -->
+  <rect x="17" y="55.5" width="16" height="10.5" rx="1.2" fill="#252930" stroke="#444b57" stroke-width="0.7"/>
+
+  <!-- Left silver screw terminal (A at 9.5, 61.0) -->
+  <g>
+    <rect x="4.5" y="56.8" width="10" height="8.4" rx="1.2" fill="#aeb7c2" stroke="#555e69" stroke-width="0.6"/>
+    <circle cx="9.5" cy="61" r="4.2" fill="url(#lamp-screw)" stroke="#4c535c" stroke-width="0.7"/>
+    <line x1="6.8" y1="58.5" x2="12.2" y2="63.5" stroke="#363c42" stroke-width="1.35" stroke-linecap="round"/>
+    <line x1="7.1" y1="58.1" x2="12.5" y2="63.1" stroke="#f0f4f8" stroke-width="0.45" stroke-linecap="round"/>
+  </g>
+
+  <!-- Right silver screw terminal (B at 40.5, 61.0) -->
+  <g>
+    <rect x="35.5" y="56.8" width="10" height="8.4" rx="1.2" fill="#aeb7c2" stroke="#555e69" stroke-width="0.6"/>
+    <circle cx="40.5" cy="61" r="4.2" fill="url(#lamp-screw)" stroke="#4c535c" stroke-width="0.7"/>
+    <line x1="37.8" y1="58.5" x2="43.2" y2="63.5" stroke="#363c42" stroke-width="1.35" stroke-linecap="round"/>
+    <line x1="38.1" y1="58.1" x2="43.5" y2="63.1" stroke="#f0f4f8" stroke-width="0.45" stroke-linecap="round"/>
+  </g>
+</svg>

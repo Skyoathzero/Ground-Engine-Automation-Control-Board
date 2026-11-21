@@ -1,0 +1,113 @@
+{
+  "id": "D5",
+  "width": 680,
+  "height": 430,
+  "describe": "CDI RPM yellow wire through resistor R ? (from M1) to ESP32-S3 GPIO4, and ESP32-S3 GPIO18 to the servo orange signal wire. Measure, compare, move the throttle.",
+  "parts": [
+    {
+      "ref": "esp",
+      "part": "esp32s3",
+      "x": 165,
+      "y": 34,
+      "scale": 1.5
+    },
+    {
+      "ref": "cdi",
+      "part": "cdi",
+      "x": 20,
+      "y": 218,
+      "scale": 0.76
+    },
+    {
+      "ref": "r1",
+      "part": "resistor",
+      "x": 255.1,
+      "y": 256,
+      "scale": 1.0,
+      "rot": 90
+    },
+    {
+      "ref": "servo",
+      "part": "servo",
+      "x": 442,
+      "y": 266,
+      "scale": 0.9
+    }
+  ],
+  "wires": [
+    {
+      "from": "cdi.RPM_YEL",
+      "to": "r1.B",
+      "color": "yellow",
+      "via": [
+        [111.2, 408],
+        [265.7, 408]
+      ]
+    },
+    {
+      "from": "r1.A",
+      "to": "esp.GPIO4",
+      "color": "yellow"
+    },
+    {
+      "from": "esp.GPIO18",
+      "to": "servo.SIG",
+      "color": "orange",
+      "via": [
+        [381.75, 244],
+        [630, 244],
+        [630, 351.7]
+      ]
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    {
+      "at": "esp.GPIO4",
+      "text": "GPIO4",
+      "dx": -34,
+      "dy": 22
+    },
+    {
+      "at": "esp.GPIO18",
+      "text": "GPIO18",
+      "dx": -36,
+      "dy": 22
+    },
+    {
+      "at": "cdi.RPM_YEL",
+      "text": "RPM YEL",
+      "dx": -42,
+      "dy": 22
+    },
+    {
+      "at": "r1",
+      "text": "R ? (from M1)",
+      "dx": 72,
+      "dy": 0,
+      "tone": "warn"
+    },
+    {
+      "at": "servo.SIG",
+      "text": "ORG",
+      "dx": 28,
+      "dy": 24
+    }
+  ],
+  "labels": [
+    {
+      "x": 20,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 405,
+      "y": 226,
+      "text": "Measure, compare, move the throttle.",
+      "size": 12,
+      "muted": true
+    }
+  ]
+}

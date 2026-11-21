@@ -1,0 +1,227 @@
+{
+  "id": "B4",
+  "width": 680,
+  "height": 474,
+  "describe": "ESP32-S3 GPIO7 to relay module IN1, and a fake pulse jumper from ESP32-S3 GPIO6 to GPIO4. 12 V battery POS through a fuse to arm switch COM, arm switch ON to relay 1 COM, relay 1 NO to lamp A, and lamp B to battery NEG.",
+  "parts": [
+    {
+      "ref": "relay",
+      "part": "relay2",
+      "x": 24,
+      "y": 226,
+      "scale": 1.0
+    },
+    {
+      "ref": "esp",
+      "part": "esp32s3",
+      "x": 242,
+      "y": 226,
+      "scale": 1.4
+    },
+    {
+      "ref": "lamp",
+      "part": "lamp",
+      "x": 104,
+      "y": 66,
+      "scale": 1.05
+    },
+    {
+      "ref": "sw",
+      "part": "toggle",
+      "x": 246,
+      "y": 132,
+      "scale": 1.0,
+      "rot": 90
+    },
+    {
+      "ref": "fuse",
+      "part": "fuse",
+      "x": 362,
+      "y": 92,
+      "scale": 0.9
+    },
+    {
+      "ref": "bat",
+      "part": "battery12",
+      "x": 514,
+      "y": 84,
+      "scale": 0.9
+    }
+  ],
+  "wires": [
+    {
+      "from": "esp.GPIO7",
+      "to": "relay.IN1",
+      "color": "blue",
+      "via": [
+        [382.4, 428],
+        [154.0, 428]
+      ]
+    },
+    {
+      "from": "esp.GPIO6",
+      "to": "esp.GPIO4",
+      "color": "blue",
+      "via": [
+        [367.0, 400],
+        [336.0, 400]
+      ]
+    },
+    {
+      "from": "bat.POS",
+      "to": "fuse.B",
+      "color": "red",
+      "via": [
+        [546.4, 66],
+        [480, 66],
+        [480, 109.55]
+      ]
+    },
+    {
+      "from": "fuse.A",
+      "to": "sw.COM",
+      "color": "red",
+      "via": [
+        [224, 109.55],
+        [224, 162.0]
+      ]
+    },
+    {
+      "from": "sw.ON",
+      "to": "relay.K1_B",
+      "color": "red",
+      "via": [
+        [84.0, 177.7]
+      ]
+    },
+    {
+      "from": "relay.K1_A",
+      "to": "lamp.A",
+      "color": "red",
+      "via": [
+        [60.0, 148],
+        [114.0, 148]
+      ]
+    },
+    {
+      "from": "lamp.B",
+      "to": "bat.NEG",
+      "color": "black",
+      "via": [
+        [146.5, 148],
+        [190, 148],
+        [190, 46],
+        [625.6, 46]
+      ]
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    {
+      "at": "esp.GPIO4",
+      "text": "GPIO4",
+      "dx": -44,
+      "dy": 18
+    },
+    {
+      "at": "esp.GPIO6",
+      "text": "GPIO6",
+      "dx": 70,
+      "dy": 42
+    },
+    {
+      "at": "esp.GPIO7",
+      "text": "GPIO7",
+      "dx": 44,
+      "dy": 18
+    },
+    {
+      "at": [351.5, 400],
+      "text": "fake pulse jumper",
+      "dx": 100,
+      "dy": 54
+    },
+    {
+      "at": "relay.IN1",
+      "text": "IN1",
+      "dx": -28,
+      "dy": 26
+    },
+    {
+      "at": "relay.K1_A",
+      "text": "NO",
+      "dx": -24,
+      "dy": -40
+    },
+    {
+      "at": "relay.K1_B",
+      "text": "COM",
+      "dx": 34,
+      "dy": -40
+    },
+    {
+      "at": "sw",
+      "text": "arm switch",
+      "dx": 34,
+      "dy": 46
+    },
+    {
+      "at": "sw.COM",
+      "text": "COM",
+      "dx": -2,
+      "dy": -26
+    },
+    {
+      "at": "sw.ON",
+      "text": "ON",
+      "dx": -36,
+      "dy": 22
+    },
+    {
+      "at": "fuse",
+      "text": "fuse",
+      "dx": 0,
+      "dy": -30
+    },
+    {
+      "at": "lamp.A",
+      "text": "A",
+      "dx": -24,
+      "dy": -6
+    },
+    {
+      "at": "lamp.B",
+      "text": "B",
+      "dx": 20,
+      "dy": -12
+    },
+    {
+      "at": "bat.POS",
+      "text": "POS",
+      "dx": -28,
+      "dy": 2
+    },
+    {
+      "at": "bat.NEG",
+      "text": "NEG",
+      "dx": 20,
+      "dy": -18
+    }
+  ],
+  "labels": [
+    {
+      "x": 18,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 18,
+      "y": 458,
+      "text": "Screw order: follow your tape marks from B1 and B2.",
+      "size": 12,
+      "muted": true
+    }
+  ]
+}

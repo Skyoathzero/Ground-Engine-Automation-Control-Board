@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 230">
+  <defs>
+    <linearGradient id="cdi-metal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#edf1f4"/>
+      <stop offset="28%" stop-color="#cfd6dc"/>
+      <stop offset="52%" stop-color="#f5f8fa"/>
+      <stop offset="78%" stop-color="#bcc4cc"/>
+      <stop offset="100%" stop-color="#d8dfe4"/>
+    </linearGradient>
+    <linearGradient id="cdi-metal-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#b4bdc5"/>
+      <stop offset="45%" stop-color="#e4eaee"/>
+      <stop offset="100%" stop-color="#7c858e"/>
+    </linearGradient>
+    <linearGradient id="cdi-label" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#9ad0eb"/>
+      <stop offset="50%" stop-color="#80bede"/>
+      <stop offset="100%" stop-color="#70b0d2"/>
+    </linearGradient>
+    <linearGradient id="cdi-braid-cyl" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8f979e"/>
+      <stop offset="30%" stop-color="#e8ecef"/>
+      <stop offset="58%" stop-color="#d3d9de"/>
+      <stop offset="100%" stop-color="#7e868d"/>
+    </linearGradient>
+    <pattern id="cdi-braid-weave" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M 0,6 L 6,0 M -1,1 L 1,-1 M 5,7 L 7,5" stroke="#5d656c" stroke-width="0.9" stroke-opacity="0.55"/>
+      <path d="M 0,0 L 6,6 M -1,5 L 1,7 M 5,-1 L 7,1" stroke="#ffffff" stroke-width="0.8" stroke-opacity="0.6"/>
+      <path d="M 0,3 L 3,0 M 3,6 L 6,3" stroke="#6f777f" stroke-width="0.6" stroke-opacity="0.45"/>
+    </pattern>
+    <linearGradient id="cdi-shrink" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1c1f23"/>
+      <stop offset="32%" stop-color="#474d54"/>
+      <stop offset="68%" stop-color="#25292e"/>
+      <stop offset="100%" stop-color="#141619"/>
+    </linearGradient>
+    <linearGradient id="cdi-plug" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#202328"/>
+      <stop offset="30%" stop-color="#3a4047"/>
+      <stop offset="72%" stop-color="#262a30"/>
+      <stop offset="100%" stop-color="#17191d"/>
+    </linearGradient>
+    <linearGradient id="cdi-copper" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8f451d"/>
+      <stop offset="35%" stop-color="#f2b585"/>
+      <stop offset="65%" stop-color="#c97138"/>
+      <stop offset="100%" stop-color="#753614"/>
+    </linearGradient>
+  </defs>
+
+  <!-- TOP SPARK LEADS (HT1 left at x=100, HT2 right at x=160) -->
+  <g>
+    <!-- HT1 braided lead -->
+    <rect x="95.2" y="4" width="9.6" height="31" fill="url(#cdi-braid-cyl)" stroke="#626a72" stroke-width="0.9"/>
+    <rect x="95.2" y="4" width="9.6" height="31" fill="url(#cdi-braid-weave)"/>
+    <!-- HT1 clean cut end -->
+    <ellipse cx="100" cy="4" rx="4.8" ry="1.7" fill="#5b6269" stroke="#454b52" stroke-width="0.7"/>
+    <ellipse cx="100" cy="4" rx="3.0" ry="1.0" fill="#23262a"/>
+    <ellipse cx="100" cy="4" rx="1.1" ry="0.45" fill="#d9874e"/>
+    <!-- HT1 heat-shrink collar -->
+    <path d="M 94.0,32.5 L 106.0,32.5 L 106.5,45.5 L 93.5,45.5 Z" fill="url(#cdi-shrink)" stroke="#525860" stroke-width="0.8" stroke-linejoin="round"/>
+    <line x1="94.5" y1="35" x2="105.5" y2="35" stroke="#586068" stroke-width="0.5" stroke-opacity="0.55"/>
+
+    <!-- HT2 braided lead -->
+    <rect x="155.2" y="4" width="9.6" height="31" fill="url(#cdi-braid-cyl)" stroke="#626a72" stroke-width="0.9"/>
+    <rect x="155.2" y="4" width="9.6" height="31" fill="url(#cdi-braid-weave)"/>
+    <!-- HT2 clean cut end -->
+    <ellipse cx="160" cy="4" rx="4.8" ry="1.7" fill="#5b6269" stroke="#454b52" stroke-width="0.7"/>
+    <ellipse cx="160" cy="4" rx="3.0" ry="1.0" fill="#23262a"/>
+    <ellipse cx="160" cy="4" rx="1.1" ry="0.45" fill="#d9874e"/>
+    <!-- HT2 heat-shrink collar -->
+    <path d="M 154.0,32.5 L 166.0,32.5 L 166.5,45.5 L 153.5,45.5 Z" fill="url(#cdi-shrink)" stroke="#525860" stroke-width="0.8" stroke-linejoin="round"/>
+    <line x1="154.5" y1="35" x2="165.5" y2="35" stroke="#586068" stroke-width="0.5" stroke-opacity="0.55"/>
+  </g>
+
+  <!-- BOTTOM LEAD A: BLACK ROUND SENSOR CABLE + INLINE PLUG -->
+  <g>
+    <path d="M 96,136 C 96,164 13,152 13,195" fill="none" stroke="#575e66" stroke-width="7.4" stroke-linecap="round"/>
+    <path d="M 96,136 C 96,164 13,152 13,195" fill="none" stroke="#22252a" stroke-width="5.6" stroke-linecap="round"/>
+    <path d="M 95,136 C 95,162 12,150 12,195" fill="none" stroke="#5b626b" stroke-width="1.3" stroke-opacity="0.55" stroke-linecap="round"/>
+
+    <!-- Strain relief collar on plug -->
+    <rect x="8.8" y="190" width="8.4" height="5.5" rx="1.2" fill="url(#cdi-shrink)" stroke="#575e66" stroke-width="0.8"/>
+    <!-- Black rectangular inline plug -->
+    <rect x="3" y="195" width="20" height="32" rx="2.2" fill="url(#cdi-plug)" stroke="#5c636c" stroke-width="1.0"/>
+    <!-- Plug moulding ribs and latch detail -->
+    <line x1="5.2" y1="200.5" x2="20.8" y2="200.5" stroke="#4f565e" stroke-width="0.9"/>
+    <line x1="5.2" y1="203.5" x2="20.8" y2="203.5" stroke="#4f565e" stroke-width="0.9"/>
+    <line x1="5.2" y1="206.5" x2="20.8" y2="206.5" stroke="#4f565e" stroke-width="0.9"/>
+    <rect x="9.5" y="210.5" width="7" height="11" rx="1" fill="#181b1f" stroke="#4b525a" stroke-width="0.7"/>
+    <line x1="3.5" y1="224" x2="22.5" y2="224" stroke="#4e555e" stroke-width="0.8"/>
+  </g>
+
+  <!-- BOTTOM LEAD B: 3-WIRE RIBBON (YELLOW, RED, BROWN) + 3-HOLE FEMALE PLUG END-ON -->
+  <g>
+    <!-- Yellow wire (left) -->
+    <path d="M 125.5,136 L 125.5,174 C 125.5,184 120,187 120,197" fill="none" stroke="#9e740b" stroke-width="5.2" stroke-linecap="butt"/>
+    <path d="M 125.5,136 L 125.5,174 C 125.5,184 120,187 120,197" fill="none" stroke="#ebba28" stroke-width="3.6" stroke-linecap="butt"/>
+    <path d="M 124.8,136 L 124.8,174 C 124.8,184 119.3,187 119.3,197" fill="none" stroke="#fde27c" stroke-width="1.0" stroke-opacity="0.75"/>
+
+    <!-- Red wire (middle) -->
+    <path d="M 130.0,136 L 130.0,197" fill="none" stroke="#8a1a14" stroke-width="5.2"/>
+    <path d="M 130.0,136 L 130.0,197" fill="none" stroke="#d4352c" stroke-width="3.6"/>
+    <path d="M 129.3,136 L 129.3,197" fill="none" stroke="#f27a72" stroke-width="1.0" stroke-opacity="0.7"/>
+
+    <!-- Brown wire (right) -->
+    <path d="M 134.5,136 L 134.5,174 C 134.5,184 140,187 140,197" fill="none" stroke="#3f2311" stroke-width="5.2"/>
+    <path d="M 134.5,136 L 134.5,174 C 134.5,184 140,187 140,197" fill="none" stroke="#754728" stroke-width="3.6"/>
+    <path d="M 133.8,136 L 133.8,174 C 133.8,184 139.3,187 139.3,197" fill="none" stroke="#a6724c" stroke-width="1.0" stroke-opacity="0.65"/>
+
+    <!-- Black 3-hole female plug drawn end-on -->
+    <!-- Receding top body of plug -->
+    <path d="M 116.5,196 L 143.5,196 L 147,214 L 113,214 Z" fill="url(#cdi-plug)" stroke="#5c636c" stroke-width="0.9" stroke-linejoin="round"/>
+    <!-- Molded channel ribs on receding body -->
+    <line x1="125.5" y1="196.5" x2="124.8" y2="213.5" stroke="#4a5058" stroke-width="0.7"/>
+    <line x1="134.5" y1="196.5" x2="135.2" y2="213.5" stroke="#4a5058" stroke-width="0.7"/>
+    <!-- End-on front face with 3 square holes in a row -->
+    <rect x="113" y="214" width="34" height="14" rx="1.8" fill="#1e2227" stroke="#68707a" stroke-width="1.0"/>
+    <rect x="114.8" y="215.7" width="30.4" height="10.6" rx="1.0" fill="#2c3138"/>
+    <!-- Hole 1: RPM_YEL (120, 221) -->
+    <rect x="116.5" y="217.5" width="7" height="7" rx="0.6" fill="#0b0d10" stroke="#5d656e" stroke-width="0.7"/>
+    <rect x="118.2" y="218.6" width="3.6" height="1.2" fill="#bfa15c"/>
+    <!-- Hole 2: RPM_RED (130, 221) -->
+    <rect x="126.5" y="217.5" width="7" height="7" rx="0.6" fill="#0b0d10" stroke="#5d656e" stroke-width="0.7"/>
+    <rect x="128.2" y="218.6" width="3.6" height="1.2" fill="#bfa15c"/>
+    <!-- Hole 3: RPM_BRN (140, 221) -->
+    <rect x="136.5" y="217.5" width="7" height="7" rx="0.6" fill="#0b0d10" stroke="#5d656e" stroke-width="0.7"/>
+    <rect x="138.2" y="218.6" width="3.6" height="1.2" fill="#bfa15c"/>
+  </g>
+
+  <!-- BOTTOM LEAD C: RED & BLACK PAIR + BARE COPPER ENDS -->
+  <g>
+    <!-- Red wire -->
+    <path d="M 161.6,136 C 161.6,162 225,158 233,184 C 236,194 230,204 230,217" fill="none" stroke="#8a1a14" stroke-width="5.6" stroke-linecap="butt"/>
+    <path d="M 161.6,136 C 161.6,162 225,158 233,184 C 236,194 230,204 230,217" fill="none" stroke="#d6362d" stroke-width="4.0" stroke-linecap="butt"/>
+    <path d="M 160.8,136 C 160.8,161 224,157 232,184 C 235,194 229.2,204 229.2,217" fill="none" stroke="#f47f77" stroke-width="1.0" stroke-opacity="0.65"/>
+
+    <!-- Black wire -->
+    <path d="M 166.4,136 C 166.4,157 230,153 238,182 C 242,195 254,203 254,217" fill="none" stroke="#585f68" stroke-width="5.6" stroke-linecap="butt"/>
+    <path d="M 166.4,136 C 166.4,157 230,153 238,182 C 242,195 254,203 254,217" fill="none" stroke="#22252a" stroke-width="4.0" stroke-linecap="butt"/>
+    <path d="M 165.6,136 C 165.6,156 229,152 237,182 C 241,195 253.2,203 253.2,217" fill="none" stroke="#5a616a" stroke-width="1.0" stroke-opacity="0.55"/>
+
+    <!-- Stripped bare copper end: PWR_RED (230, 226.5) -->
+    <rect x="228.3" y="216.5" width="3.4" height="11" rx="0.9" fill="url(#cdi-copper)" stroke="#7a3b18" stroke-width="0.6"/>
+    <line x1="228.7" y1="219" x2="231.3" y2="220.5" stroke="#853e16" stroke-width="0.5"/>
+    <line x1="228.7" y1="222" x2="231.3" y2="223.5" stroke="#853e16" stroke-width="0.5"/>
+    <line x1="228.7" y1="225" x2="231.3" y2="226.5" stroke="#853e16" stroke-width="0.5"/>
+    <line x1="227.3" y1="216.8" x2="232.7" y2="216.8" stroke="#6e130e" stroke-width="0.9"/>
+
+    <!-- Stripped bare copper end: PWR_BLK (254, 226.5) -->
+    <rect x="252.3" y="216.5" width="3.4" height="11" rx="0.9" fill="url(#cdi-copper)" stroke="#7a3b18" stroke-width="0.6"/>
+    <line x1="252.7" y1="219" x2="255.3" y2="220.5" stroke="#853e16" stroke-width="0.5"/>
+    <line x1="252.7" y1="222" x2="255.3" y2="223.5" stroke="#853e16" stroke-width="0.5"/>
+    <line x1="252.7" y1="225" x2="255.3" y2="226.5" stroke="#853e16" stroke-width="0.5"/>
+    <line x1="251.3" y1="216.8" x2="256.7" y2="216.8" stroke="#4e545c" stroke-width="0.9"/>
+  </g>
+
+  <!-- THREE BOTTOM GROMMETS -->
+  <g>
+    <path d="M 90.0,129.5 L 102.0,129.5 L 100.8,137.5 L 91.2,137.5 Z" fill="url(#cdi-shrink)" stroke="#525860" stroke-width="0.8" stroke-linejoin="round"/>
+    <path d="M 122.0,129.5 L 138.0,129.5 L 136.8,137.5 L 123.2,137.5 Z" fill="url(#cdi-shrink)" stroke="#525860" stroke-width="0.8" stroke-linejoin="round"/>
+    <path d="M 157.5,129.5 L 170.5,129.5 L 169.3,137.5 L 158.7,137.5 Z" fill="url(#cdi-shrink)" stroke="#525860" stroke-width="0.8" stroke-linejoin="round"/>
+  </g>
+
+  <!-- SHINY SILVER METAL CDI BOX (130 wide x 85 tall: x=65..195, y=45..130) -->
+  <g>
+    <!-- Outer chamfered casing -->
+    <rect x="65" y="45" width="130" height="85" rx="5" fill="url(#cdi-metal-rim)" stroke="#5b646d" stroke-width="1.2"/>
+    <!-- Brushed aluminum top face -->
+    <rect x="68.5" y="48.5" width="123" height="78" rx="3.2" fill="url(#cdi-metal)" stroke="#f0f4f7" stroke-width="0.9"/>
+    <!-- Subtle brushed metal sheen streaks -->
+    <line x1="71" y1="53" x2="189" y2="53" stroke="#ffffff" stroke-width="1.1" stroke-opacity="0.55"/>
+    <line x1="71" y1="122" x2="189" y2="122" stroke="#859099" stroke-width="0.8" stroke-opacity="0.45"/>
+
+    <!-- Light blue label patch -->
+    <rect x="78" y="57" width="104" height="61" rx="3" fill="url(#cdi-label)" stroke="#5892b0" stroke-width="0.9"/>
+    <line x1="80" y1="58.5" x2="180" y2="58.5" stroke="#c4e6f7" stroke-width="0.8" stroke-opacity="0.7"/>
+
+    <!-- Required text ONLY: large black "CDI" and small black "6V-12V" -->
+    <text x="130" y="92" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="31" font-weight="bold" fill="#14181c" letter-spacing="1.5">CDI</text>
+    <text x="130" y="109" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#181d22" letter-spacing="0.6">6V-12V</text>
+  </g>
+</svg>

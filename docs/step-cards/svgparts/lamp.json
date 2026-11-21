@@ -1,0 +1,10 @@
+{
+  "id": "lamp",
+  "w": 50,
+  "h": 70,
+  "pins": {
+    "A": [9.5, 61.0],
+    "B": [40.5, 61.0]
+  },
+  "credit": "drawn for this project"
+}

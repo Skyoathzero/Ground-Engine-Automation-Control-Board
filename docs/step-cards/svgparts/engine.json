@@ -1,0 +1,12 @@
+{
+  "id": "engine",
+  "w": 300,
+  "h": 200,
+  "pins": {
+    "PLUG_L": [12.0, 82.0],
+    "PLUG_R": [288.0, 82.0],
+    "SENSOR": [292.0, 18.0],
+    "HUB": [150.0, 114.0]
+  },
+  "credit": "drawn for this project"
+}

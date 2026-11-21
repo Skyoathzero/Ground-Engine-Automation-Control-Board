@@ -1,0 +1,72 @@
+{
+  "id": "C7",
+  "width": 680,
+  "height": 478,
+  "describe": "ESP32-S3 GPIO7 to relay module IN1 and GPIO10 to IN2 in blue; relay 1 NO to starter and relay 2 NO to CDI PWR_RED in red.",
+  "parts": [
+    { "ref": "relay", "part": "relay2", "x": 150, "y": 86, "scale": 0.94 },
+    { "ref": "cdi", "part": "cdi", "x": 446, "y": 38, "scale": 0.68 },
+    { "ref": "esp", "part": "esp32s3", "x": 42, "y": 276, "scale": 1.34 }
+  ],
+  "wires": [
+    {
+      "from": "esp.GPIO7",
+      "to": "relay.IN1",
+      "color": "blue",
+      "via": [[176.4, 446], [20, 446], [20, 250], [272.2, 250]]
+    },
+    {
+      "from": "esp.GPIO10",
+      "to": "relay.IN2",
+      "color": "blue",
+      "via": [[309.67, 446], [468, 446], [468, 250], [283.48, 250]]
+    },
+    {
+      "from": "relay.K1_A",
+      "to": [76, 50],
+      "color": "red",
+      "via": [[183.84, 50]]
+    },
+    {
+      "from": "relay.K2_A",
+      "to": "cdi.PWR_RED",
+      "color": "red",
+      "via": [[255.28, 50], [372, 50], [372, 224], [602.4, 224]]
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    { "at": "esp.GPIO7", "text": "GPIO7", "dx": 38, "dy": 24 },
+    { "at": "esp.GPIO10", "text": "GPIO10", "dx": -42, "dy": 24 },
+    { "at": "relay.IN1", "text": "IN1", "dx": -32, "dy": 14 },
+    { "at": "relay.IN2", "text": "IN2", "dx": 32, "dy": 14 },
+    { "at": "relay.K1_A", "text": "NO", "dx": -24, "dy": -36 },
+    { "at": "relay.K2_A", "text": "NO", "dx": 24, "dy": -36 },
+    { "at": [76, 50], "text": "starter", "dx": 0, "dy": 28 },
+    { "at": "cdi.PWR_RED", "text": "PWR_RED", "dx": 34, "dy": 12 }
+  ],
+  "labels": [
+    {
+      "x": 20,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 20,
+      "y": 468,
+      "text": "Screw order: follow your tape marks from B1 and B2.",
+      "size": 11,
+      "muted": true
+    },
+    {
+      "x": 660,
+      "y": 468,
+      "text": "Plugs out · fuel off · hands clear of the ring gear.",
+      "size": 11,
+      "muted": true,
+      "anchor": "end"
+    }
+  ]
+}

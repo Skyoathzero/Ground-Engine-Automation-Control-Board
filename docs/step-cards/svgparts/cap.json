@@ -1,0 +1,16 @@
+{
+  "id": "cap",
+  "w": 34,
+  "h": 75,
+  "pins": {
+    "POS": [
+      22.1,
+      72.2
+    ],
+    "NEG": [
+      12.0,
+      72.2
+    ]
+  },
+  "credit": "Fritzing parts library, CC BY-SA 3.0"
+}

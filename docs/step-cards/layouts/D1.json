@@ -1,0 +1,169 @@
+{
+  "id": "D1",
+  "width": 680,
+  "height": 476,
+  "describe": "ESP32-S3 GPIO10 to relay module IN2 (ignition), GPIO7 to relay module IN1 (starter), GPIO18 to servo orange signal wire, and CDI RPM yellow wire through resistor R ? (from M1) to ESP32-S3 GPIO4.",
+  "parts": [
+    {
+      "ref": "esp",
+      "part": "esp32s3",
+      "x": 125,
+      "y": 34,
+      "scale": 1.5
+    },
+    {
+      "ref": "cdi",
+      "part": "cdi",
+      "x": 14,
+      "y": 262,
+      "scale": 0.7
+    },
+    {
+      "ref": "r1",
+      "part": "resistor",
+      "x": 215.1,
+      "y": 280,
+      "scale": 1.0,
+      "rot": 90
+    },
+    {
+      "ref": "servo",
+      "part": "servo",
+      "x": 298,
+      "y": 286,
+      "scale": 0.72
+    },
+    {
+      "ref": "relay",
+      "part": "relay2",
+      "x": 488,
+      "y": 276,
+      "scale": 0.82
+    }
+  ],
+  "wires": [
+    {
+      "from": "cdi.RPM_YEL",
+      "to": "r1.B",
+      "color": "yellow",
+      "via": [
+        [98.0, 444],
+        [225.7, 444]
+      ]
+    },
+    {
+      "from": "r1.A",
+      "to": "esp.GPIO4",
+      "color": "yellow"
+    },
+    {
+      "from": "esp.GPIO7",
+      "to": "relay.IN1",
+      "color": "blue",
+      "via": [
+        [275.45, 448],
+        [594.6, 448]
+      ]
+    },
+    {
+      "from": "esp.GPIO18",
+      "to": "servo.SIG",
+      "color": "orange",
+      "via": [
+        [341.75, 250],
+        [446, 250],
+        [446, 354.5]
+      ]
+    },
+    {
+      "from": "esp.GPIO10",
+      "to": "relay.IN2",
+      "color": "blue",
+      "via": [
+        [424.6, 230],
+        [660, 230],
+        [660, 424],
+        [604.4, 424]
+      ]
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    {
+      "at": "esp.GPIO4",
+      "text": "GPIO4",
+      "dx": -34,
+      "dy": 22
+    },
+    {
+      "at": "esp.GPIO7",
+      "text": "GPIO7",
+      "dx": 32,
+      "dy": 24
+    },
+    {
+      "at": "esp.GPIO18",
+      "text": "GPIO18",
+      "dx": 34,
+      "dy": 22
+    },
+    {
+      "at": "esp.GPIO10",
+      "text": "GPIO10",
+      "dx": 34,
+      "dy": 22
+    },
+    {
+      "at": "cdi.RPM_YEL",
+      "text": "RPM YEL",
+      "dx": -40,
+      "dy": 26
+    },
+    {
+      "at": "r1",
+      "text": "R ? (from M1)",
+      "dx": -68,
+      "dy": -80,
+      "tone": "warn"
+    },
+    {
+      "at": "servo.SIG",
+      "text": "ORG",
+      "dx": 26,
+      "dy": 22
+    },
+    {
+      "at": "relay.IN1",
+      "text": "IN1",
+      "dx": -26,
+      "dy": 24
+    },
+    {
+      "at": "relay.IN2",
+      "text": "IN2",
+      "dx": 24,
+      "dy": 22
+    },
+    {
+      "at": [430, 448],
+      "text": "starter",
+      "dx": 0,
+      "dy": -18
+    },
+    {
+      "at": [565, 230],
+      "text": "ignition",
+      "dx": 0,
+      "dy": -18
+    }
+  ],
+  "labels": [
+    {
+      "x": 20,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    }
+  ]
+}

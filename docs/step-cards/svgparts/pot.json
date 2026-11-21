@@ -1,0 +1,20 @@
+{
+  "id": "pot",
+  "w": 70,
+  "h": 141,
+  "pins": {
+    "END1": [
+      18.2,
+      138.9
+    ],
+    "WIPER": [
+      35.0,
+      138.9
+    ],
+    "END2": [
+      51.8,
+      138.9
+    ]
+  },
+  "credit": "Fritzing parts library, CC BY-SA 3.0"
+}

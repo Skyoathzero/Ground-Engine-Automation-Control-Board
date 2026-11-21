@@ -1,0 +1,75 @@
+{
+  "id": "C4",
+  "width": 680,
+  "height": 478,
+  "describe": "CDI supply battery POS to a 3 A fuse, fuse to relay 2 COM, relay 2 NO to CDI PWR_RED, existing black wire from CDI PWR_BLK to battery NEG, and ESP32-S3 GPIO10 to relay module IN2.",
+  "parts": [
+    { "ref": "esp", "part": "esp32s3", "x": 18, "y": 34, "scale": 1.32 },
+    { "ref": "cdi", "part": "cdi", "x": 428, "y": 34, "scale": 0.68 },
+    { "ref": "relay", "part": "relay2", "x": 92, "y": 278, "scale": 0.96 },
+    { "ref": "f1", "part": "fuse", "x": 346, "y": 256, "scale": 0.9 },
+    { "ref": "bat", "part": "battery12", "x": 518, "y": 322, "scale": 0.85 }
+  ],
+  "wires": [
+    {
+      "from": "bat.POS",
+      "to": "f1.B",
+      "color": "red",
+      "via": [[548.6, 273.55]]
+    },
+    {
+      "from": "f1.A",
+      "to": "relay.K2_B",
+      "color": "red",
+      "via": [[222.56, 273.55]]
+    },
+    {
+      "from": "relay.K2_A",
+      "to": "cdi.PWR_RED",
+      "color": "red",
+      "via": [[199.52, 238], [584.4, 238]]
+    },
+    {
+      "from": "cdi.PWR_BLK",
+      "to": "bat.NEG",
+      "color": "black",
+      "existing": true,
+      "via": [[600.72, 296], [623.4, 296]]
+    },
+    {
+      "from": "esp.GPIO10",
+      "to": "relay.IN2",
+      "color": "blue",
+      "via": [[281.67, 212], [58, 212], [58, 440], [228.32, 440]]
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    { "at": "esp.GPIO10", "text": "GPIO10", "dx": 42, "dy": 22 },
+    { "at": "relay.IN2", "text": "IN2", "dx": 34, "dy": 14 },
+    { "at": "relay.K2_A", "text": "NO", "dx": -26, "dy": -36 },
+    { "at": "relay.K2_B", "text": "COM", "dx": 34, "dy": -10 },
+    { "at": "f1", "text": "fuse 3 A", "dx": 0, "dy": 32 },
+    { "at": [586, 424], "text": "CDI supply", "dx": 0, "dy": 19 },
+    { "at": "bat.POS", "text": "POS", "dx": -30, "dy": -14 },
+    { "at": "bat.NEG", "text": "NEG", "dx": 28, "dy": -16 },
+    { "at": "cdi.PWR_RED", "text": "PWR_RED", "dx": -48, "dy": 16 },
+    { "at": "cdi.PWR_BLK", "text": "PWR_BLK", "dx": 35, "dy": 16 }
+  ],
+  "labels": [
+    {
+      "x": 20,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 20,
+      "y": 466,
+      "text": "Screw order: follow your tape marks from B1 and B2.",
+      "size": 12,
+      "muted": true
+    }
+  ]
+}

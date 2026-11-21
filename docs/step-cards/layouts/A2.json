@@ -1,0 +1,64 @@
+{
+ "id": "A2",
+ "width": 680,
+ "height": 306,
+ "describe": "ESP32-S3 GPIO6 connected to ESP32-S3 GPIO4 with a single blue jumper wire looping below the board.",
+ "parts": [
+  {
+   "ref": "esp",
+   "part": "esp32s3",
+   "x": 115,
+   "y": 38,
+   "scale": 1.5
+  }
+ ],
+ "wires": [
+  {
+   "from": "esp.GPIO6",
+   "to": "esp.GPIO4",
+   "color": "blue",
+   "via": [
+    [
+     248.875,
+     250
+    ],
+    [
+     215.725,
+     250
+    ]
+   ]
+  }
+ ],
+ "tags": [
+  {
+   "at": "esp.GPIO4",
+   "text": "GPIO4",
+   "dx": -44,
+   "dy": 28
+  },
+  {
+   "at": "esp.GPIO6",
+   "text": "GPIO6",
+   "dx": 44,
+   "dy": 28
+  },
+  {
+   "at": [
+    232.3,
+    250
+   ],
+   "text": "jumper",
+   "dx": 0,
+   "dy": 26
+  }
+ ],
+ "labels": [
+  {
+   "x": 20,
+   "y": 22,
+   "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+   "size": 12,
+   "muted": true
+  }
+ ]
+}

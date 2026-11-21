@@ -1,0 +1,104 @@
+{
+ "id": "A5",
+ "width": 680,
+ "height": 332,
+ "describe": "Potentiometer outer leg END1 to ESP32-S3 3V3, other outer leg END2 to ESP32-S3 GND, middle leg WIPER to ESP32-S3 GPIO1.",
+ "parts": [
+  {
+   "ref": "pot",
+   "part": "pot",
+   "x": 24,
+   "y": 138,
+   "scale": 1.0,
+   "rot": 270
+  },
+  {
+   "ref": "esp",
+   "part": "esp32s3",
+   "x": 212,
+   "y": 104,
+   "scale": 1.48,
+   "rot": 0
+  }
+ ],
+ "wires": [
+  {
+   "from": "pot.END2",
+   "to": "esp.GND_3",
+   "color": "black",
+   "via": [
+    [180, 156.2],
+    [180, 48],
+    [589.4, 48]
+   ]
+  },
+  {
+   "from": "pot.WIPER",
+   "to": "esp.GPIO1",
+   "color": "blue",
+   "via": [
+    [194, 173.0],
+    [194, 68],
+    [311.382, 68]
+   ]
+  },
+  {
+   "from": "pot.END1",
+   "to": "esp.3V3",
+   "color": "red",
+   "via": [
+    [184, 189.8],
+    [184, 304],
+    [262.32, 304]
+   ]
+  }
+ ],
+ "junctions": [],
+ "tags": [
+  {
+   "at": "esp.3V3",
+   "text": "3V3",
+   "dx": 32,
+   "dy": 22
+  },
+  {
+   "at": "esp.GPIO1",
+   "text": "GPIO1",
+   "dx": 42,
+   "dy": -24
+  },
+  {
+   "at": "esp.GND_3",
+   "text": "GND",
+   "dx": 32,
+   "dy": -24
+  },
+  {
+   "at": "pot.END2",
+   "text": "outer",
+   "dx": -34,
+   "dy": -36
+  },
+  {
+   "at": [244, 68],
+   "text": "middle",
+   "dx": 0,
+   "dy": 20
+  },
+  {
+   "at": "pot.END1",
+   "text": "outer",
+   "dx": -34,
+   "dy": 36
+  }
+ ],
+ "labels": [
+  {
+   "x": 20,
+   "y": 22,
+   "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+   "size": 12,
+   "muted": true
+  }
+ ]
+}

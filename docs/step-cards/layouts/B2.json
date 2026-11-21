@@ -1,0 +1,181 @@
+{
+  "id": "B2",
+  "width": 680,
+  "height": 445,
+  "describe": "ESP32-S3 5V to relay module VCC, GPIO7 to IN1, and GPIO10 to IN2. 12 V battery POS through a 5 A fuse to relay module JD-VCC, and battery NEG to relay module GND_J. All six relay screws stay empty.",
+  "parts": [
+    {
+      "ref": "relay",
+      "part": "relay2",
+      "x": 28,
+      "y": 60,
+      "scale": 0.95
+    },
+    {
+      "ref": "esp",
+      "part": "esp32s3",
+      "x": 240,
+      "y": 60,
+      "scale": 1.38
+    },
+    {
+      "ref": "fuse",
+      "part": "fuse",
+      "x": 106,
+      "y": 324,
+      "scale": 0.9
+    },
+    {
+      "ref": "bat",
+      "part": "battery12",
+      "x": 250,
+      "y": 322,
+      "scale": 0.9
+    }
+  ],
+  "wires": [
+    {
+      "from": "esp.5V",
+      "to": "relay.VCC",
+      "color": "red",
+      "via": [
+        [591.9, 228],
+        [664, 228],
+        [664, 42],
+        [224, 42],
+        [224, 226],
+        [174.3, 226]
+      ]
+    },
+    {
+      "from": "esp.GPIO7",
+      "to": "relay.IN1",
+      "color": "blue",
+      "via": [
+        [378.4, 264],
+        [151.5, 264]
+      ]
+    },
+    {
+      "from": "esp.GPIO10",
+      "to": "relay.IN2",
+      "color": "blue",
+      "via": [
+        [515.7, 286],
+        [162.9, 286]
+      ]
+    },
+    {
+      "from": "bat.POS",
+      "to": "fuse.B",
+      "color": "red",
+      "via": [
+        [282.4, 316],
+        [222, 316],
+        [222, 341.55]
+      ]
+    },
+    {
+      "from": "fuse.A",
+      "to": "relay.JD-VCC",
+      "color": "red",
+      "via": [
+        [58.4, 341.55]
+      ]
+    },
+    {
+      "from": "bat.NEG",
+      "to": "relay.GND_J",
+      "color": "black",
+      "via": [
+        [361.6, 304],
+        [81.2, 304]
+      ]
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    {
+      "at": "esp.5V",
+      "text": "5V",
+      "dx": -26,
+      "dy": 22
+    },
+    {
+      "at": "esp.GPIO7",
+      "text": "GPIO7",
+      "dx": -36,
+      "dy": 22
+    },
+    {
+      "at": "esp.GPIO10",
+      "text": "GPIO10",
+      "dx": -38,
+      "dy": 22
+    },
+    {
+      "at": "relay.JD-VCC",
+      "text": "JD-VCC",
+      "dx": -18,
+      "dy": 22
+    },
+    {
+      "at": "relay.GND_J",
+      "text": "GND_J",
+      "dx": 34,
+      "dy": 22
+    },
+    {
+      "at": "relay.IN1",
+      "text": "IN1",
+      "dx": -32,
+      "dy": 54
+    },
+    {
+      "at": "relay.IN2",
+      "text": "IN2",
+      "dx": 42,
+      "dy": 52
+    },
+    {
+      "at": "relay.VCC",
+      "text": "VCC",
+      "dx": 24,
+      "dy": 20
+    },
+    {
+      "at": "fuse",
+      "text": "fuse 5 A",
+      "dx": 0,
+      "dy": 34
+    },
+    {
+      "at": "bat.POS",
+      "text": "POS",
+      "dx": 24,
+      "dy": -2
+    },
+    {
+      "at": "bat.NEG",
+      "text": "NEG",
+      "dx": 28,
+      "dy": -2
+    }
+  ],
+  "labels": [
+    {
+      "x": 18,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 28,
+      "y": 50,
+      "text": "All six screws stay empty.",
+      "size": 12,
+      "muted": true
+    }
+  ]
+}

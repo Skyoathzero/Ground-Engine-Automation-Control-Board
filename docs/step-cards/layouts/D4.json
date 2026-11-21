@@ -1,0 +1,143 @@
+{
+  "id": "D4",
+  "width": 680,
+  "height": 478,
+  "describe": "Existing black sensor cable from engine SENSOR to CDI SENSOR with a splice junction on the signal wire only. From the junction, a 100 kilo-ohm resistor placed close to the splice leads to ESP32-S3 GPIO5, and a 150 kilo-ohm resistor connects GPIO5 to ESP32-S3 GND.",
+  "parts": [
+    {
+      "ref": "esp",
+      "part": "esp32s3",
+      "x": 190,
+      "y": 34,
+      "scale": 1.5
+    },
+    {
+      "ref": "engine",
+      "part": "engine",
+      "x": 14,
+      "y": 318,
+      "scale": 0.72
+    },
+    {
+      "ref": "cdi",
+      "part": "cdi",
+      "x": 472,
+      "y": 290,
+      "scale": 0.74
+    },
+    {
+      "ref": "r1",
+      "part": "resistor",
+      "x": 298.4,
+      "y": 246,
+      "scale": 0.85,
+      "rot": 90
+    },
+    {
+      "ref": "r2",
+      "part": "resistor",
+      "x": 405,
+      "y": 220,
+      "scale": 0.95
+    }
+  ],
+  "wires": [
+    {
+      "from": "engine.SENSOR",
+      "to": "cdi.SENSOR",
+      "color": "grey",
+      "existing": true,
+      "via": [
+        [395, 331.0],
+        [395, 458.0]
+      ]
+    },
+    {
+      "from": [307.3, 331.0],
+      "to": "r1.B",
+      "color": "blue"
+    },
+    {
+      "from": "r1.A",
+      "to": "esp.GPIO5",
+      "color": "blue"
+    },
+    {
+      "from": [307.3, 230.1],
+      "to": "r2.A",
+      "color": "blue"
+    },
+    {
+      "from": "r2.B",
+      "to": "esp.GND",
+      "color": "black",
+      "via": [
+        [589.1, 230.1]
+      ]
+    }
+  ],
+  "junctions": [
+    [307.3, 331.0],
+    [307.3, 230.1]
+  ],
+  "tags": [
+    {
+      "at": "esp.GPIO5",
+      "text": "GPIO5",
+      "dx": -36,
+      "dy": 22
+    },
+    {
+      "at": "esp.GND",
+      "text": "GND",
+      "dx": 28,
+      "dy": 22
+    },
+    {
+      "at": "engine.SENSOR",
+      "text": "SENSOR",
+      "dx": -14,
+      "dy": -22
+    },
+    {
+      "at": "cdi.SENSOR",
+      "text": "SENSOR",
+      "dx": -40,
+      "dy": -20
+    },
+    {
+      "at": "r1",
+      "text": "100 kΩ",
+      "dx": 48,
+      "dy": 4
+    },
+    {
+      "at": "r2",
+      "text": "150 kΩ",
+      "dx": 0,
+      "dy": 24
+    },
+    {
+      "at": [307.3, 331.0],
+      "text": "signal wire only",
+      "dx": 6,
+      "dy": 28
+    },
+    {
+      "at": [395, 405],
+      "text": "black sensor cable",
+      "dx": -82,
+      "dy": 0,
+      "tone": "muted"
+    }
+  ],
+  "labels": [
+    {
+      "x": 20,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    }
+  ]
+}

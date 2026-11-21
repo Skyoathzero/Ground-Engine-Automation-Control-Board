@@ -1,0 +1,10 @@
+{
+  "id": "battery12",
+  "w": 160,
+  "h": 120,
+  "pins": {
+    "POS": [36.0, 6.0],
+    "NEG": [124.0, 6.0]
+  },
+  "credit": "drawn for this project"
+}

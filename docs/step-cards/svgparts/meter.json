@@ -1,0 +1,16 @@
+{
+  "id": "meter",
+  "w": 110,
+  "h": 170,
+  "pins": {
+    "V": [
+      79.8,
+      154.6
+    ],
+    "COM": [
+      55.4,
+      154.6
+    ]
+  },
+  "credit": "Fritzing parts library, CC BY-SA 3.0"
+}

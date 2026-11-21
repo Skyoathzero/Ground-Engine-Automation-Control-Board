@@ -1,0 +1,16 @@
+{
+  "id": "resistor",
+  "w": 90,
+  "h": 21,
+  "pins": {
+    "A": [
+      4.0,
+      10.6
+    ],
+    "B": [
+      86.0,
+      10.6
+    ]
+  },
+  "credit": "Fritzing parts library, CC BY-SA 3.0"
+}

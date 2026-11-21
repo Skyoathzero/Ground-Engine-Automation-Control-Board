@@ -1,0 +1,503 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 112">
+  <defs>
+    <linearGradient id="esp32s3-pcb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22262c"/>
+      <stop offset="50%" stop-color="#171a1f"/>
+      <stop offset="100%" stop-color="#121418"/>
+    </linearGradient>
+    <linearGradient id="esp32s3-ant-pcb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6b724c"/>
+      <stop offset="45%" stop-color="#4e5c3e"/>
+      <stop offset="100%" stop-color="#3c4932"/>
+    </linearGradient>
+    <linearGradient id="esp32s3-shield" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e7ebef"/>
+      <stop offset="35%" stop-color="#cfd5dc"/>
+      <stop offset="70%" stop-color="#dce0e6"/>
+      <stop offset="100%" stop-color="#b1b8c2"/>
+    </linearGradient>
+    <linearGradient id="esp32s3-usbc" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e5e9ee"/>
+      <stop offset="28%" stop-color="#c3c9d1"/>
+      <stop offset="65%" stop-color="#dadfe5"/>
+      <stop offset="100%" stop-color="#9ca4ae"/>
+    </linearGradient>
+    <linearGradient id="esp32s3-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f2d57c"/>
+      <stop offset="50%" stop-color="#d4a93e"/>
+      <stop offset="100%" stop-color="#a88022"/>
+    </linearGradient>
+    <linearGradient id="esp32s3-ic" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#30353d"/>
+      <stop offset="100%" stop-color="#181b20"/>
+    </linearGradient>
+    <linearGradient id="esp32s3-silver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e2e6eb"/>
+      <stop offset="100%" stop-color="#9ea6b0"/>
+    </linearGradient>
+    <radialGradient id="esp32s3-rgb-lens" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="55%" stop-color="#dce4ee" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#b4c0ce" stop-opacity="0.95"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Main black PCB substrate -->
+  <rect x="3" y="2" width="288" height="108" rx="5" fill="url(#esp32s3-pcb)" stroke="#525965" stroke-width="1"/>
+  <rect x="4" y="3" width="286" height="106" rx="4.2" fill="none" stroke="#2d323b" stroke-width="0.6"/>
+
+  <!-- Subtle dark PCB copper traces under soldermask -->
+  <g fill="none" stroke="#232830" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M92,38 L104,38 L108,34"/>
+    <path d="M92,45 L100,45 L100,62 L114,76"/>
+    <path d="M92,68 L106,68 L114,76"/>
+    <path d="M134,36 L142,36 M150,34 L162,34 L168,26"/>
+    <path d="M202,34 L216,34 M202,42 L216,42"/>
+    <path d="M240,38 L248,38 M240,44 L268,44 L274,40"/>
+    <path d="M230,73 L236,73 M242,73 L248,73 M264,73 L274,73"/>
+    <path d="M171,79 L171,86 L188,86 M189,79 L189,84 L216,84"/>
+  </g>
+
+  <!-- LEFT END: ESP32-S3-WROOM-1 Module (y=30..82, centered at y=56) -->
+  <g>
+    <!-- Drop shadow under module -->
+    <rect x="3.5" y="31" width="89.5" height="52.5" rx="1.5" fill="#090a0d" opacity="0.55"/>
+    <!-- Tan/green antenna PCB strip -->
+    <rect x="2" y="30" width="25" height="52" rx="1.2" fill="url(#esp32s3-ant-pcb)" stroke="#8c8a66" stroke-width="0.7"/>
+    <!-- Keepout inner border on antenna strip -->
+    <rect x="3.5" y="31.5" width="22" height="49" rx="0.6" fill="none" stroke="#36422c" stroke-width="0.5"/>
+    <!-- Gold zig-zag meander PCB antenna trace -->
+    <path d="M26,64 L19.5,64 L19.5,76 L15,76 L15,61 L10.5,61 L10.5,76 L6,76 L6,36 L10.5,36 L10.5,52 L15,52 L15,36 L19.5,36 L19.5,52 L24,52 L24,42 L26,42"
+          fill="none" stroke="#d8ad42" stroke-width="2.1" stroke-linecap="square" stroke-linejoin="miter"/>
+    <path d="M26,64 L19.5,64 L19.5,76 L15,76 L15,61 L10.5,61 L10.5,76 L6,76 L6,36 L10.5,36 L10.5,52 L15,52 L15,36 L19.5,36 L19.5,52 L24,52 L24,42 L26,42"
+          fill="none" stroke="#f0d47e" stroke-width="0.6" stroke-linecap="square" stroke-linejoin="miter" opacity="0.75"/>
+
+    <!-- Module base PCB under shield can -->
+    <rect x="26" y="30" width="66" height="52" rx="1" fill="#232c25" stroke="#445047" stroke-width="0.7"/>
+
+    <!-- Castellated gold edge pads along module top, bottom, right -->
+    <g fill="#d7ae44">
+      <rect x="31" y="29.4" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="37" y="29.4" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="43" y="29.4" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="49" y="29.4" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="55" y="29.4" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="61" y="29.4" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="67" y="29.4" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="73" y="29.4" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="79" y="29.4" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="85" y="29.4" width="2.4" height="1.5" rx="0.4"/>
+
+      <rect x="31" y="81.1" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="37" y="81.1" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="43" y="81.1" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="49" y="81.1" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="55" y="81.1" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="61" y="81.1" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="67" y="81.1" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="73" y="81.1" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="79" y="81.1" width="2.4" height="1.5" rx="0.4"/>
+      <rect x="85" y="81.1" width="2.4" height="1.5" rx="0.4"/>
+
+      <rect x="91.1" y="34" width="1.5" height="2.4" rx="0.4"/>
+      <rect x="91.1" y="40" width="1.5" height="2.4" rx="0.4"/>
+      <rect x="91.1" y="46" width="1.5" height="2.4" rx="0.4"/>
+      <rect x="91.1" y="52" width="1.5" height="2.4" rx="0.4"/>
+      <rect x="91.1" y="58" width="1.5" height="2.4" rx="0.4"/>
+      <rect x="91.1" y="64" width="1.5" height="2.4" rx="0.4"/>
+      <rect x="91.1" y="70" width="1.5" height="2.4" rx="0.4"/>
+      <rect x="91.1" y="76" width="1.5" height="2.4" rx="0.4"/>
+    </g>
+
+    <!-- Silver RF metal shield can -->
+    <rect x="27.5" y="32" width="62" height="48" rx="2.2" fill="url(#esp32s3-shield)" stroke="#7c8490" stroke-width="0.9"/>
+    <!-- Top/left bevel highlight on shield -->
+    <path d="M29.5,79 L29.5,34.2 Q29.5,33.2 30.5,33.2 L87.5,33.2" fill="none" stroke="#f4f7fa" stroke-width="0.8" opacity="0.85"/>
+    <!-- Light engraved outline on shield can -->
+    <rect x="33" y="37" width="51" height="38" rx="1.6" fill="none" stroke="#969fa9" stroke-width="0.9"/>
+    <rect x="35.5" y="39.5" width="46" height="33" rx="1" fill="none" stroke="#adb5bf" stroke-width="0.45"/>
+    <!-- Subtle engraved geometric mark (no text) -->
+    <circle cx="58.5" cy="56" r="6.5" fill="none" stroke="#9aa3ad" stroke-width="0.8"/>
+    <path d="M55,59.5 A5,5 0 0 1 62,52.5 M57,59.5 A3,3 0 0 1 62,54.5" fill="none" stroke="#9aa3ad" stroke-width="0.7" stroke-linecap="round"/>
+    <circle cx="38.5" cy="42.5" r="1.2" fill="#9ea7b1"/>
+  </g>
+
+  <!-- MIDDLE DETAILS -->
+
+  <!-- Voltage regulator chip (SOT-223, upper-left middle) -->
+  <g>
+    <!-- Silver heatsink tab (right) and 3 leads (left) -->
+    <rect x="130" y="32.5" width="4.5" height="7" rx="0.5" fill="url(#esp32s3-silver)" stroke="#6f7782" stroke-width="0.4"/>
+    <rect x="108" y="31.2" width="4.5" height="2.2" rx="0.4" fill="url(#esp32s3-silver)" stroke="#6f7782" stroke-width="0.35"/>
+    <rect x="108" y="34.9" width="4.5" height="2.2" rx="0.4" fill="url(#esp32s3-silver)" stroke="#6f7782" stroke-width="0.35"/>
+    <rect x="108" y="38.6" width="4.5" height="2.2" rx="0.4" fill="url(#esp32s3-silver)" stroke="#6f7782" stroke-width="0.35"/>
+    <!-- Black IC body -->
+    <rect x="112" y="29.5" width="18.5" height="13" rx="1.2" fill="url(#esp32s3-ic)" stroke="#4c535f" stroke-width="0.65"/>
+    <line x1="113.5" y1="31" x2="129" y2="31" stroke="#454c57" stroke-width="0.5"/>
+    <circle cx="115" cy="32.5" r="0.9" fill="#5e6673"/>
+  </g>
+
+  <!-- USB-to-UART Bridge chip (QFN-28 square, upper-right middle) -->
+  <g>
+    <!-- QFN perimeter silver solder pads -->
+    <g fill="#bfc6cf">
+      <!-- Top & bottom 6 pads -->
+      <rect x="218.5" y="28.6" width="1.6" height="1.6"/>
+      <rect x="221.7" y="28.6" width="1.6" height="1.6"/>
+      <rect x="224.9" y="28.6" width="1.6" height="1.6"/>
+      <rect x="228.1" y="28.6" width="1.6" height="1.6"/>
+      <rect x="231.3" y="28.6" width="1.6" height="1.6"/>
+      <rect x="234.5" y="28.6" width="1.6" height="1.6"/>
+
+      <rect x="218.5" y="51.8" width="1.6" height="1.6"/>
+      <rect x="221.7" y="51.8" width="1.6" height="1.6"/>
+      <rect x="224.9" y="51.8" width="1.6" height="1.6"/>
+      <rect x="228.1" y="51.8" width="1.6" height="1.6"/>
+      <rect x="231.3" y="51.8" width="1.6" height="1.6"/>
+      <rect x="234.5" y="51.8" width="1.6" height="1.6"/>
+
+      <!-- Left & right 6 pads -->
+      <rect x="214.6" y="32.5" width="1.6" height="1.6"/>
+      <rect x="214.6" y="35.7" width="1.6" height="1.6"/>
+      <rect x="214.6" y="38.9" width="1.6" height="1.6"/>
+      <rect x="214.6" y="42.1" width="1.6" height="1.6"/>
+      <rect x="214.6" y="45.3" width="1.6" height="1.6"/>
+      <rect x="214.6" y="48.5" width="1.6" height="1.6"/>
+
+      <rect x="237.8" y="32.5" width="1.6" height="1.6"/>
+      <rect x="237.8" y="35.7" width="1.6" height="1.6"/>
+      <rect x="237.8" y="38.9" width="1.6" height="1.6"/>
+      <rect x="237.8" y="42.1" width="1.6" height="1.6"/>
+      <rect x="237.8" y="45.3" width="1.6" height="1.6"/>
+      <rect x="237.8" y="48.5" width="1.6" height="1.6"/>
+    </g>
+    <!-- Black QFN package -->
+    <rect x="216" y="30" width="22" height="22" rx="1.2" fill="url(#esp32s3-ic)" stroke="#4c535f" stroke-width="0.7"/>
+    <rect x="218" y="32" width="18" height="18" rx="0.6" fill="none" stroke="#2d323b" stroke-width="0.5"/>
+    <circle cx="219.5" cy="33.5" r="1.1" fill="#8b94a1"/>
+  </g>
+
+  <!-- Small RGB LED (5050 SMD package, lower-left middle) -->
+  <g>
+    <!-- Silver corner solder pads -->
+    <rect x="112.5" y="70" width="2.2" height="3.2" rx="0.3" fill="#c7cdd6"/>
+    <rect x="112.5" y="77.8" width="2.2" height="3.2" rx="0.3" fill="#c7cdd6"/>
+    <rect x="128.3" y="70" width="2.2" height="3.2" rx="0.3" fill="#c7cdd6"/>
+    <rect x="128.3" y="77.8" width="2.2" height="3.2" rx="0.3" fill="#c7cdd6"/>
+    <!-- White ceramic package -->
+    <rect x="114" y="68.5" width="15" height="14" rx="1.3" fill="#eef0f3" stroke="#98a0ac" stroke-width="0.7"/>
+    <!-- Chamfer pin-1 corner mark -->
+    <polygon points="126.2,68.8 128.7,68.8 128.7,71.3" fill="#b4bcc7"/>
+    <!-- Recessed clear lens with RGB tri-die elements -->
+    <circle cx="121.5" cy="75.5" r="5" fill="url(#esp32s3-rgb-lens)" stroke="#aab3bf" stroke-width="0.6"/>
+    <circle cx="119.5" cy="74.5" r="1.2" fill="#e64a4a" opacity="0.88"/>
+    <circle cx="123.5" cy="74.5" r="1.2" fill="#3bb55c" opacity="0.88"/>
+    <circle cx="121.5" cy="77.6" r="1.2" fill="#3d82f0" opacity="0.88"/>
+    <ellipse cx="120.2" cy="72.8" rx="2" ry="0.9" fill="#ffffff" opacity="0.75"/>
+  </g>
+
+  <!-- Two tiny tactile pushbuttons (upper and lower right-middle) -->
+  <g>
+    <!-- Upper tactile button -->
+    <g transform="translate(248, 33)">
+      <rect x="-1.5" y="1.2" width="17" height="2.4" rx="0.5" fill="#bcc3cc"/>
+      <rect x="-1.5" y="9.4" width="17" height="2.4" rx="0.5" fill="#bcc3cc"/>
+      <rect x="0" y="0" width="14" height="13" rx="1.4" fill="url(#esp32s3-silver)" stroke="#727a85" stroke-width="0.65"/>
+      <rect x="2" y="1.8" width="10" height="9.4" rx="1" fill="#2c3138"/>
+      <circle cx="7" cy="6.5" r="3.4" fill="#d9dfe6" stroke="#6c7480" stroke-width="0.55"/>
+      <circle cx="6.3" cy="5.8" r="1.5" fill="#f5f7fa" opacity="0.85"/>
+    </g>
+    <!-- Lower tactile button -->
+    <g transform="translate(248, 67)">
+      <rect x="-1.5" y="1.2" width="17" height="2.4" rx="0.5" fill="#bcc3cc"/>
+      <rect x="-1.5" y="9.4" width="17" height="2.4" rx="0.5" fill="#bcc3cc"/>
+      <rect x="0" y="0" width="14" height="13" rx="1.4" fill="url(#esp32s3-silver)" stroke="#727a85" stroke-width="0.65"/>
+      <rect x="2" y="1.8" width="10" height="9.4" rx="1" fill="#2c3138"/>
+      <circle cx="7" cy="6.5" r="3.4" fill="#d9dfe6" stroke="#6c7480" stroke-width="0.55"/>
+      <circle cx="6.3" cy="5.8" r="1.5" fill="#f5f7fa" opacity="0.85"/>
+    </g>
+  </g>
+
+  <!-- Tiny SMD passives (ceramic caps, resistors, SOT-23 transistors, diode) -->
+  <g>
+    <!-- Ceramic capacitors (tan body, silver ends) -->
+    <g>
+      <!-- Vertical cap near module -->
+      <rect x="97.5" y="34" width="4.2" height="8" rx="0.6" fill="#c9a06e" stroke="#8a6b44" stroke-width="0.35"/>
+      <rect x="97.5" y="34" width="4.2" height="1.8" rx="0.4" fill="#cfd5dd"/>
+      <rect x="97.5" y="40.2" width="4.2" height="1.8" rx="0.4" fill="#cfd5dd"/>
+      <!-- Horizontal caps near regulator -->
+      <rect x="142" y="31" width="8.5" height="4.2" rx="0.6" fill="#c9a06e" stroke="#8a6b44" stroke-width="0.35"/>
+      <rect x="142" y="31" width="1.9" height="4.2" rx="0.4" fill="#cfd5dd"/>
+      <rect x="148.6" y="31" width="1.9" height="4.2" rx="0.4" fill="#cfd5dd"/>
+
+      <rect x="142" y="38.5" width="8.5" height="4.2" rx="0.6" fill="#c9a06e" stroke="#8a6b44" stroke-width="0.35"/>
+      <rect x="142" y="38.5" width="1.9" height="4.2" rx="0.4" fill="#cfd5dd"/>
+      <rect x="148.6" y="38.5" width="1.9" height="4.2" rx="0.4" fill="#cfd5dd"/>
+
+      <rect x="158" y="31" width="7.5" height="3.8" rx="0.5" fill="#c9a06e" stroke="#8a6b44" stroke-width="0.35"/>
+      <rect x="158" y="31" width="1.6" height="3.8" rx="0.4" fill="#cfd5dd"/>
+      <rect x="163.9" y="31" width="1.6" height="3.8" rx="0.4" fill="#cfd5dd"/>
+    </g>
+
+    <!-- Tiny SMD resistors (dark charcoal body, silver ends) -->
+    <g>
+      <rect x="195" y="32" width="7" height="3.4" rx="0.4" fill="#262b33" stroke="#4c535f" stroke-width="0.35"/>
+      <rect x="195" y="32" width="1.5" height="3.4" rx="0.3" fill="#cfd5dd"/>
+      <rect x="200.5" y="32" width="1.5" height="3.4" rx="0.3" fill="#cfd5dd"/>
+
+      <rect x="195" y="39" width="7" height="3.4" rx="0.4" fill="#262b33" stroke="#4c535f" stroke-width="0.35"/>
+      <rect x="195" y="39" width="1.5" height="3.4" rx="0.3" fill="#cfd5dd"/>
+      <rect x="200.5" y="39" width="1.5" height="3.4" rx="0.3" fill="#cfd5dd"/>
+
+      <rect x="139" y="70.5" width="7" height="3.4" rx="0.4" fill="#262b33" stroke="#4c535f" stroke-width="0.35"/>
+      <rect x="139" y="70.5" width="1.5" height="3.4" rx="0.3" fill="#cfd5dd"/>
+      <rect x="144.5" y="70.5" width="1.5" height="3.4" rx="0.3" fill="#cfd5dd"/>
+
+      <rect x="139" y="77" width="7" height="3.4" rx="0.4" fill="#262b33" stroke="#4c535f" stroke-width="0.35"/>
+      <rect x="139" y="77" width="1.5" height="3.4" rx="0.3" fill="#cfd5dd"/>
+      <rect x="144.5" y="77" width="1.5" height="3.4" rx="0.3" fill="#cfd5dd"/>
+
+      <rect x="176" y="34" width="7" height="3.4" rx="0.4" fill="#262b33" stroke="#4c535f" stroke-width="0.35"/>
+      <rect x="176" y="34" width="1.5" height="3.4" rx="0.3" fill="#cfd5dd"/>
+      <rect x="181.5" y="34" width="1.5" height="3.4" rx="0.3" fill="#cfd5dd"/>
+    </g>
+
+    <!-- Two tiny SOT-23 transistors (lower middle) -->
+    <g>
+      <rect x="163" y="70" width="1.8" height="2" fill="#c7cdd6"/>
+      <rect x="168.2" y="70" width="1.8" height="2" fill="#c7cdd6"/>
+      <rect x="165.6" y="77.2" width="1.8" height="2" fill="#c7cdd6"/>
+      <rect x="162" y="71.6" width="9" height="5.8" rx="0.7" fill="url(#esp32s3-ic)" stroke="#4a515d" stroke-width="0.45"/>
+
+      <rect x="180" y="70" width="1.8" height="2" fill="#c7cdd6"/>
+      <rect x="185.2" y="70" width="1.8" height="2" fill="#c7cdd6"/>
+      <rect x="182.6" y="77.2" width="1.8" height="2" fill="#c7cdd6"/>
+      <rect x="179" y="71.6" width="9" height="5.8" rx="0.7" fill="url(#esp32s3-ic)" stroke="#4a515d" stroke-width="0.45"/>
+    </g>
+
+    <!-- Small SMD diode near lower USB-C -->
+    <g>
+      <rect x="214" y="71.2" width="2.4" height="4.6" rx="0.3" fill="#c8cfd8"/>
+      <rect x="228.6" y="71.2" width="2.4" height="4.6" rx="0.3" fill="#c8cfd8"/>
+      <rect x="216" y="70" width="13" height="7" rx="0.8" fill="url(#esp32s3-ic)" stroke="#4c535f" stroke-width="0.5"/>
+      <rect x="217.6" y="70.4" width="1.8" height="6.2" fill="#7a828f"/>
+    </g>
+  </g>
+
+  <!-- White silkscreen board title in free middle area -->
+  <text x="154" y="59" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.5" font-weight="600" letter-spacing="0.3" fill="#f1f3f5">ESP32-S3-DevKitC-1</text>
+
+  <!-- RIGHT END: Two silver USB-C sockets stacked vertically, overhanging board edge -->
+  <g>
+    <!-- Upper USB-C socket (y=27..52, center y=39.5) -->
+    <g>
+      <!-- Subtle SMD pins behind socket -->
+      <g fill="#aeb6c0">
+        <rect x="272" y="30.5" width="2.5" height="1.1"/>
+        <rect x="272" y="33.5" width="2.5" height="1.1"/>
+        <rect x="272" y="36.5" width="2.5" height="1.1"/>
+        <rect x="272" y="39.5" width="2.5" height="1.1"/>
+        <rect x="272" y="42.5" width="2.5" height="1.1"/>
+        <rect x="272" y="45.5" width="2.5" height="1.1"/>
+        <rect x="272" y="48.5" width="2.5" height="1.1"/>
+      </g>
+      <!-- Mounting legs -->
+      <rect x="277.5" y="25.8" width="4.2" height="1.8" rx="0.4" fill="#9ea6b0" stroke="#5e6670" stroke-width="0.35"/>
+      <rect x="287.5" y="25.8" width="4.2" height="1.8" rx="0.4" fill="#9ea6b0" stroke="#5e6670" stroke-width="0.35"/>
+      <rect x="277.5" y="51.4" width="4.2" height="1.8" rx="0.4" fill="#9ea6b0" stroke="#5e6670" stroke-width="0.35"/>
+      <rect x="287.5" y="51.4" width="4.2" height="1.8" rx="0.4" fill="#9ea6b0" stroke="#5e6670" stroke-width="0.35"/>
+      <!-- Main silver shell -->
+      <rect x="274" y="27" width="24" height="25" rx="1.8" fill="url(#esp32s3-usbc)" stroke="#6d7580" stroke-width="0.85"/>
+      <!-- Overhang mouth rim -->
+      <rect x="295" y="27.4" width="3" height="24.2" rx="0.8" fill="#eef1f5" stroke="#7c8490" stroke-width="0.5"/>
+      <!-- Stamped top spring slots & seam -->
+      <line x1="283" y1="27.4" x2="283" y2="51.6" stroke="#8b939e" stroke-width="0.5"/>
+      <rect x="286" y="31.2" width="5.5" height="3.2" rx="0.9" fill="#464d57"/>
+      <rect x="286" y="44.6" width="5.5" height="3.2" rx="0.9" fill="#464d57"/>
+      <rect x="277" y="36.2" width="3.8" height="6.6" rx="0.8" fill="#636b76" opacity="0.65"/>
+      <line x1="275.2" y1="28.6" x2="294.2" y2="28.6" stroke="#ffffff" stroke-width="0.7" opacity="0.7"/>
+    </g>
+
+    <!-- Lower USB-C socket (y=60..85, center y=72.5, outer face x=298) -->
+    <g>
+      <!-- Subtle SMD pins behind socket -->
+      <g fill="#aeb6c0">
+        <rect x="272" y="63.5" width="2.5" height="1.1"/>
+        <rect x="272" y="66.5" width="2.5" height="1.1"/>
+        <rect x="272" y="69.5" width="2.5" height="1.1"/>
+        <rect x="272" y="72.5" width="2.5" height="1.1"/>
+        <rect x="272" y="75.5" width="2.5" height="1.1"/>
+        <rect x="272" y="78.5" width="2.5" height="1.1"/>
+        <rect x="272" y="81.5" width="2.5" height="1.1"/>
+      </g>
+      <!-- Mounting legs -->
+      <rect x="277.5" y="58.8" width="4.2" height="1.8" rx="0.4" fill="#9ea6b0" stroke="#5e6670" stroke-width="0.35"/>
+      <rect x="287.5" y="58.8" width="4.2" height="1.8" rx="0.4" fill="#9ea6b0" stroke="#5e6670" stroke-width="0.35"/>
+      <rect x="277.5" y="84.4" width="4.2" height="1.8" rx="0.4" fill="#9ea6b0" stroke="#5e6670" stroke-width="0.35"/>
+      <rect x="287.5" y="84.4" width="4.2" height="1.8" rx="0.4" fill="#9ea6b0" stroke="#5e6670" stroke-width="0.35"/>
+      <!-- Main silver shell -->
+      <rect x="274" y="60" width="24" height="25" rx="1.8" fill="url(#esp32s3-usbc)" stroke="#6d7580" stroke-width="0.85"/>
+      <!-- Overhang mouth rim -->
+      <rect x="295" y="60.4" width="3" height="24.2" rx="0.8" fill="#eef1f5" stroke="#7c8490" stroke-width="0.5"/>
+      <!-- Stamped top spring slots & seam -->
+      <line x1="283" y1="60.4" x2="283" y2="84.6" stroke="#8b939e" stroke-width="0.5"/>
+      <rect x="286" y="64.2" width="5.5" height="3.2" rx="0.9" fill="#464d57"/>
+      <rect x="286" y="77.6" width="5.5" height="3.2" rx="0.9" fill="#464d57"/>
+      <rect x="277" y="69.2" width="3.8" height="6.6" rx="0.8" fill="#636b76" opacity="0.65"/>
+      <line x1="275.2" y1="61.6" x2="294.2" y2="61.6" stroke="#ffffff" stroke-width="0.7" opacity="0.7"/>
+    </g>
+  </g>
+
+  <!-- TOP ROW: 22 Gold Header Pads (y=8, x = 34 + 11.05 * i) -->
+  <g stroke="#8e6c1c" stroke-width="0.45">
+    <circle cx="34" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="45.05" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="56.1" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="67.15" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="78.2" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="89.25" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="100.3" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="111.35" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="122.4" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="133.45" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="144.5" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="155.55" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="166.6" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="177.65" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="188.7" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="199.75" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="210.8" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="221.85" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="232.9" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="243.95" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="255" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="266.05" cy="8" r="3.5" fill="url(#esp32s3-gold)"/>
+  </g>
+  <g fill="#121418" stroke="#664d14" stroke-width="0.35">
+    <circle cx="34" cy="8" r="1.75"/>
+    <circle cx="45.05" cy="8" r="1.75"/>
+    <circle cx="56.1" cy="8" r="1.75"/>
+    <circle cx="67.15" cy="8" r="1.75"/>
+    <circle cx="78.2" cy="8" r="1.75"/>
+    <circle cx="89.25" cy="8" r="1.75"/>
+    <circle cx="100.3" cy="8" r="1.75"/>
+    <circle cx="111.35" cy="8" r="1.75"/>
+    <circle cx="122.4" cy="8" r="1.75"/>
+    <circle cx="133.45" cy="8" r="1.75"/>
+    <circle cx="144.5" cy="8" r="1.75"/>
+    <circle cx="155.55" cy="8" r="1.75"/>
+    <circle cx="166.6" cy="8" r="1.75"/>
+    <circle cx="177.65" cy="8" r="1.75"/>
+    <circle cx="188.7" cy="8" r="1.75"/>
+    <circle cx="199.75" cy="8" r="1.75"/>
+    <circle cx="210.8" cy="8" r="1.75"/>
+    <circle cx="221.85" cy="8" r="1.75"/>
+    <circle cx="232.9" cy="8" r="1.75"/>
+    <circle cx="243.95" cy="8" r="1.75"/>
+    <circle cx="255" cy="8" r="1.75"/>
+    <circle cx="266.05" cy="8" r="1.75"/>
+  </g>
+
+  <!-- BOTTOM ROW: 22 Gold Header Pads (y=104, x = 34 + 11.05 * i) -->
+  <g stroke="#8e6c1c" stroke-width="0.45">
+    <circle cx="34" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="45.05" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="56.1" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="67.15" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="78.2" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="89.25" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="100.3" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="111.35" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="122.4" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="133.45" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="144.5" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="155.55" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="166.6" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="177.65" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="188.7" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="199.75" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="210.8" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="221.85" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="232.9" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="243.95" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="255" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+    <circle cx="266.05" cy="104" r="3.5" fill="url(#esp32s3-gold)"/>
+  </g>
+  <g fill="#121418" stroke="#664d14" stroke-width="0.35">
+    <circle cx="34" cy="104" r="1.75"/>
+    <circle cx="45.05" cy="104" r="1.75"/>
+    <circle cx="56.1" cy="104" r="1.75"/>
+    <circle cx="67.15" cy="104" r="1.75"/>
+    <circle cx="78.2" cy="104" r="1.75"/>
+    <circle cx="89.25" cy="104" r="1.75"/>
+    <circle cx="100.3" cy="104" r="1.75"/>
+    <circle cx="111.35" cy="104" r="1.75"/>
+    <circle cx="122.4" cy="104" r="1.75"/>
+    <circle cx="133.45" cy="104" r="1.75"/>
+    <circle cx="144.5" cy="104" r="1.75"/>
+    <circle cx="155.55" cy="104" r="1.75"/>
+    <circle cx="166.6" cy="104" r="1.75"/>
+    <circle cx="177.65" cy="104" r="1.75"/>
+    <circle cx="188.7" cy="104" r="1.75"/>
+    <circle cx="199.75" cy="104" r="1.75"/>
+    <circle cx="210.8" cy="104" r="1.75"/>
+    <circle cx="221.85" cy="104" r="1.75"/>
+    <circle cx="232.9" cy="104" r="1.75"/>
+    <circle cx="243.95" cy="104" r="1.75"/>
+    <circle cx="255" cy="104" r="1.75"/>
+    <circle cx="266.05" cy="104" r="1.75"/>
+  </g>
+
+  <!-- TOP ROW PAD LABELS (white, rotated -90 deg, font-size 7, inside board starting at y=14) -->
+  <g font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="500" fill="#f1f3f5" text-anchor="end">
+    <text x="34" y="14" dy="2.4" transform="rotate(-90 34 14)">G</text>
+    <text x="45.05" y="14" dy="2.4" transform="rotate(-90 45.05 14)">TX</text>
+    <text x="56.1" y="14" dy="2.4" transform="rotate(-90 56.1 14)">RX</text>
+    <text x="67.15" y="14" dy="2.4" transform="rotate(-90 67.15 14)">1</text>
+    <text x="78.2" y="14" dy="2.4" transform="rotate(-90 78.2 14)">2</text>
+    <text x="89.25" y="14" dy="2.4" transform="rotate(-90 89.25 14)">42</text>
+    <text x="100.3" y="14" dy="2.4" transform="rotate(-90 100.3 14)">41</text>
+    <text x="111.35" y="14" dy="2.4" transform="rotate(-90 111.35 14)">40</text>
+    <text x="122.4" y="14" dy="2.4" transform="rotate(-90 122.4 14)">39</text>
+    <text x="133.45" y="14" dy="2.4" transform="rotate(-90 133.45 14)">38</text>
+    <text x="144.5" y="14" dy="2.4" transform="rotate(-90 144.5 14)">37</text>
+    <text x="155.55" y="14" dy="2.4" transform="rotate(-90 155.55 14)">36</text>
+    <text x="166.6" y="14" dy="2.4" transform="rotate(-90 166.6 14)">35</text>
+    <text x="177.65" y="14" dy="2.4" transform="rotate(-90 177.65 14)">0</text>
+    <text x="188.7" y="14" dy="2.4" transform="rotate(-90 188.7 14)">45</text>
+    <text x="199.75" y="14" dy="2.4" transform="rotate(-90 199.75 14)">48</text>
+    <text x="210.8" y="14" dy="2.4" transform="rotate(-90 210.8 14)">47</text>
+    <text x="221.85" y="14" dy="2.4" transform="rotate(-90 221.85 14)">21</text>
+    <text x="232.9" y="14" dy="2.4" transform="rotate(-90 232.9 14)">20</text>
+    <text x="243.95" y="14" dy="2.4" transform="rotate(-90 243.95 14)">19</text>
+    <text x="255" y="14" dy="2.4" transform="rotate(-90 255 14)">G</text>
+    <text x="266.05" y="14" dy="2.4" transform="rotate(-90 266.05 14)">G</text>
+  </g>
+
+  <!-- BOTTOM ROW PAD LABELS (white, rotated -90 deg, font-size 7, inside board starting at y=98) -->
+  <g font-family="Helvetica, Arial, sans-serif" font-size="7" font-weight="500" fill="#f1f3f5" text-anchor="start">
+    <text x="34" y="98" dy="2.4" transform="rotate(-90 34 98)">3V3</text>
+    <text x="45.05" y="98" dy="2.4" transform="rotate(-90 45.05 98)">3V3</text>
+    <text x="56.1" y="98" dy="2.4" transform="rotate(-90 56.1 98)">RST</text>
+    <text x="67.15" y="98" dy="2.4" transform="rotate(-90 67.15 98)">4</text>
+    <text x="78.2" y="98" dy="2.4" transform="rotate(-90 78.2 98)">5</text>
+    <text x="89.25" y="98" dy="2.4" transform="rotate(-90 89.25 98)">6</text>
+    <text x="100.3" y="98" dy="2.4" transform="rotate(-90 100.3 98)">7</text>
+    <text x="111.35" y="98" dy="2.4" transform="rotate(-90 111.35 98)">15</text>
+    <text x="122.4" y="98" dy="2.4" transform="rotate(-90 122.4 98)">16</text>
+    <text x="133.45" y="98" dy="2.4" transform="rotate(-90 133.45 98)">17</text>
+    <text x="144.5" y="98" dy="2.4" transform="rotate(-90 144.5 98)">18</text>
+    <text x="155.55" y="98" dy="2.4" transform="rotate(-90 155.55 98)">8</text>
+    <text x="166.6" y="98" dy="2.4" transform="rotate(-90 166.6 98)">3</text>
+    <text x="177.65" y="98" dy="2.4" transform="rotate(-90 177.65 98)">46</text>
+    <text x="188.7" y="98" dy="2.4" transform="rotate(-90 188.7 98)">9</text>
+    <text x="199.75" y="98" dy="2.4" transform="rotate(-90 199.75 98)">10</text>
+    <text x="210.8" y="98" dy="2.4" transform="rotate(-90 210.8 98)">11</text>
+    <text x="221.85" y="98" dy="2.4" transform="rotate(-90 221.85 98)">12</text>
+    <text x="232.9" y="98" dy="2.4" transform="rotate(-90 232.9 98)">13</text>
+    <text x="243.95" y="98" dy="2.4" transform="rotate(-90 243.95 98)">14</text>
+    <text x="255" y="98" dy="2.4" transform="rotate(-90 255 98)">5V</text>
+    <text x="266.05" y="98" dy="2.4" transform="rotate(-90 266.05 98)">G</text>
+  </g>
+</svg>

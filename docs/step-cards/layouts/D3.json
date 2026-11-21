@@ -1,0 +1,65 @@
+{
+  "id": "D3",
+  "width": 680,
+  "height": 290,
+  "describe": "ESP32-S3 GPIO10 connected to relay module IN2 with a blue signal wire. The ignition relay drops out when the link is lost.",
+  "parts": [
+    {
+      "ref": "esp",
+      "part": "esp32s3",
+      "x": 16,
+      "y": 38,
+      "scale": 1.5
+    },
+    {
+      "ref": "relay",
+      "part": "relay2",
+      "x": 492,
+      "y": 48,
+      "scale": 0.9
+    }
+  ],
+  "wires": [
+    {
+      "from": "esp.GPIO10",
+      "to": "relay.IN2",
+      "color": "blue",
+      "via": [
+        [315.6, 236],
+        [619.8, 236]
+      ]
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    {
+      "at": "esp.GPIO10",
+      "text": "GPIO10",
+      "dx": -38,
+      "dy": 24
+    },
+    {
+      "at": "relay.IN2",
+      "text": "IN2",
+      "dx": 24,
+      "dy": 26
+    }
+  ],
+  "labels": [
+    {
+      "x": 16,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 340,
+      "y": 272,
+      "text": "The ignition relay drops out when the link is lost.",
+      "size": 13,
+      "muted": true,
+      "anchor": "middle"
+    }
+  ]
+}

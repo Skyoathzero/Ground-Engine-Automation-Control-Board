@@ -1,0 +1,20 @@
+{
+  "id": "servo",
+  "w": 170,
+  "h": 136,
+  "pins": {
+    "SIG": [
+      166.8,
+      95.2
+    ],
+    "VCC": [
+      166.8,
+      109.8
+    ],
+    "GND": [
+      166.8,
+      124.4
+    ]
+  },
+  "credit": "Fritzing parts library, CC BY-SA 3.0"
+}

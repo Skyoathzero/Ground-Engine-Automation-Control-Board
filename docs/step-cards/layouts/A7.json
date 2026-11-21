@@ -1,0 +1,74 @@
+{
+ "id": "A7",
+ "width": 680,
+ "height": 338,
+ "describe": "ESP32-S3 GPIO9 to one side of the push button, and the other side of the push button to ESP32-S3 GND.",
+ "parts": [
+  {
+   "ref": "esp",
+   "part": "esp32s3",
+   "x": 115,
+   "y": 38,
+   "scale": 1.5,
+   "rot": 0
+  },
+  {
+   "ref": "btn",
+   "part": "button",
+   "x": 427,
+   "y": 246,
+   "scale": 1.25,
+   "rot": 0
+  }
+ ],
+ "wires": [
+  {
+   "from": "esp.GPIO9",
+   "to": "btn.A",
+   "color": "blue",
+   "via": [
+    [398.05, 322],
+    [451.5, 322]
+   ]
+  },
+  {
+   "from": "btn.B",
+   "to": "esp.GND",
+   "color": "black",
+   "via": [
+    [459.375, 322],
+    [514.075, 322]
+   ]
+  }
+ ],
+ "junctions": [],
+ "tags": [
+  {
+   "at": "esp.GPIO9",
+   "text": "GPIO9",
+   "dx": -38,
+   "dy": 24
+  },
+  {
+   "at": "esp.GND",
+   "text": "GND",
+   "dx": 32,
+   "dy": 24
+  },
+  {
+   "at": "btn",
+   "text": "push button",
+   "dx": 0,
+   "dy": -48
+  }
+ ],
+ "labels": [
+  {
+   "x": 20,
+   "y": 22,
+   "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+   "size": 12,
+   "muted": true
+  }
+ ]
+}

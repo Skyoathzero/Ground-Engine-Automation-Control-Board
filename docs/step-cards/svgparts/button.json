@@ -1,0 +1,16 @@
+{
+  "id": "button",
+  "w": 46,
+  "h": 51,
+  "pins": {
+    "A": [
+      19.6,
+      49.4
+    ],
+    "B": [
+      25.9,
+      49.4
+    ]
+  },
+  "credit": "Fritzing parts library, CC BY-SA 3.0"
+}

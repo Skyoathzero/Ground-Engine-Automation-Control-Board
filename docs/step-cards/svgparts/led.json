@@ -1,0 +1,16 @@
+{
+  "id": "led",
+  "w": 28,
+  "h": 94,
+  "pins": {
+    "ANODE": [
+      20.7,
+      91.4
+    ],
+    "CATHODE": [
+      8.6,
+      91.4
+    ]
+  },
+  "credit": "Fritzing parts library, CC BY-SA 3.0"
+}
