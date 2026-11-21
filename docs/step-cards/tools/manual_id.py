@@ -23,6 +23,7 @@ PICTURE_WORDS = {
     "Find the button A and B pins with the beeper first.": "Cari dulu pin tombol A dan B dengan buzzer.",
     "Knob: Man light on. Never press Select.": "Knob: lampu Man menyala. Jangan tekan Select.",
     "Knob OUT has 9 pins in 3 equal levels. Use any S pin.": "OUT knob: 9 pin, 3 tingkat yang sama. Pakai pin S mana saja.",
+    "push button": "tombol tekan",
     "fuse 3 A": "sekring 3 A",
     "fuse 5 A": "sekring 5 A",
     "fuse 10 A": "sekring 10 A",
@@ -56,7 +57,7 @@ EXTRA_CSS = """
 """
 
 RULES = [
-    "Kerjakan satu kartu sampai selesai. Centang tiap langkah. Urutan: R1, K1, S1, N1, R2, R3. N2 boleh nanti.",
+    "Kerjakan satu kartu sampai selesai. Centang tiap langkah. Urutan: R1, K1, X1, S1, N1, R2, R3. N2 boleh nanti.",
     "Pasang kabel menurut tulisan di papan, bukan menurut posisi di gambar.",
     "Jumper di header 3-pin relay dilepas sebelum aki disambung.",
     "Sekring di setiap kabel dari aki +, sedekat mungkin ke aki.",
@@ -70,6 +71,7 @@ RULES = [
 EDGE_PINS = [
     ("`5V`", "Relay `VCC`", "R1"),
     ("`7`", "Relay `IN1`, relay starter", "R1, R3"),
+    ("`9`", "Tombol stop di mesin", "X1"),
     ("`10`", "Relay `IN2`, relay pengapian", "R1, R2"),
     ("`18`", "Servo, kabel oranye", "S1"),
     ("`4`", "Colokan 3-pin CDI, kabel kuning, lewat resistor", "N1"),
@@ -125,6 +127,18 @@ CARDS = [
             "Knob `IN +` ke `IN −`: [blank] V. Harus sekitar 3,3 V.",
         ],
         "stop": "lampu `Neutral` atau `Auto` menyala. Cabut daya ESP32 kontrol, pasang lagi, pastikan `Man`.",
+    },
+    {
+        "id": "X1", "layout": "A7", "title": "Tombol stop di mesin", "tag": "di mesin · gas ke idle saat ditekan",
+        "build": [
+            "Pasang tombol tekan di tempat yang mudah dijangkau dari samping mesin, jauh dari baling-baling.",
+            "Satu kaki tombol → ESP32 `9`.",
+            "Kaki yang lain → ESP32 `G`.",
+        ],
+        "check": [
+            "Buzzer dari ESP32 `9` ke `G`: bunyi hanya saat tombol ditekan.",
+        ],
+        "stop": "buzzer bunyi terus tanpa tombol ditekan.",
     },
     {
         "id": "S1", "layout": "A6", "title": "Servo gas dan catu 5 V", "tag": "di mesin · kabel gas dilepas dulu",

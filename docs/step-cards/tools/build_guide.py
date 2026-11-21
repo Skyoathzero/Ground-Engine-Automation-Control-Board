@@ -120,6 +120,18 @@ SECTIONS = [
          "both buttons and the knob show in the live view, and the knob arms only at its lowest position.",
          "the `Neutral` or `Auto` light comes on, or a button shows `DOWN` while nobody presses it."),
     ]),
+    ("Stop", [
+        ("X1", "Stop button at the engine", "on the engine · sends the throttle to idle", "A7",
+         ["Mount a push button where it is easy to reach from beside the engine, away from the propeller.",
+          "One leg of the button to ESP32 `GPIO9`.",
+          "The other leg to ESP32 `GND`."],
+         ["With the beeper from `GPIO9` to `GND`: it beeps only while the button is pressed.",
+          "Edge board on the computer. Type `enable button`, then `status`: the button line shows it released.",
+          "Hold the button and type `status`: it shows pressed, and the throttle is at idle and latched.",
+          "Type `save`, so the button is read after every power-up."],
+         "the edge sees every press, and holds the throttle at idle while the button is down.",
+         "the edge shows the button pressed while nobody touches it."),
+    ]),
     ("Servo", [
         ("S1", "Throttle servo and its 5 V supply", "edge on the computer · cable unhooked first", "A6",
          ["Unhook the red cable clevis from the servo arm.",
@@ -167,7 +179,7 @@ def main():
     head = head[:head.index("<body>")]
     head = re.sub(r"<title>.*?</title>", "<title>Build guide</title>", head)
     head = head.replace("</style>", EXTRA_CSS + "</style>")
-    lede = "The mechanic wires one card, you test it while the next one is being wired. Order across the components: R1, K1, S1, N1, R2, R3. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer."
+    lede = "The mechanic wires one card, you test it while the next one is being wired. Order across the components: R1, K1, X1, S1, N1, R2, R3. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer."
     credit = '  <p class="credit">Part drawings: servo, step-down, meter, resistor, button, potentiometer, LED, transistor, capacitor, switch and fuse from the Fritzing parts library, CC BY-SA 3.0. The rest drawn for this project.</p>\n'
     for section, cards in SECTIONS:
         parts = [head, "<body>\n", '<div class="tp">\n',
