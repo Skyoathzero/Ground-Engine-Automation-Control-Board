@@ -1,83 +1,101 @@
 {
  "id": "K1",
  "width": 680,
- "height": 476,
- "describe": "Control ESP32-S3: 3V3 to the throttle knob module IN plus, a ground pin to IN minus, GPIO4 to OUT S. Button module GND to ESP32-S3 GND, button A pin to GPIO13, button B pin to GPIO14. The knob module's OUT header has nine pins in three identical levels; any pin of the S column carries the signal.",
+ "height": 480,
+ "describe": "Control ESP32-S3: 3V3 through a 3.3 kOhm resistor to potentiometer board screw 1 (end), potentiometer board screw 2 (wiper) to GPIO4, and potentiometer board screw 3 (end) to an ESP32-S3 ground pin (GND_2 on the top edge). Two-button module GND to ESP32-S3 GND, button A pin to GPIO13 (CDI), and button B pin to GPIO14 (starter).",
  "parts": [
   {
    "ref": "esp",
    "part": "esp32s3",
-   "x": 140,
-   "y": 40,
+   "x": 144,
+   "y": 44,
    "scale": 1.33
   },
   {
-   "ref": "knob",
-   "part": "servotester",
-   "x": 76,
-   "y": 250,
-   "scale": 1.2,
-   "rot": 270
+   "ref": "r1",
+   "part": "resistor",
+   "x": 100,
+   "y": 238,
+   "scale": 0.85,
+   "rot": 180
+  },
+  {
+   "ref": "pot",
+   "part": "pot10k",
+   "x": 136,
+   "y": 290,
+   "scale": 1.0
   },
   {
    "ref": "btn",
    "part": "buttons2",
-   "x": 290,
+   "x": 310,
    "y": 250,
-   "scale": 1.2
+   "scale": 1.15
   }
  ],
  "wires": [
   {
    "from": "esp.3V3",
-   "to": "knob.IN_POS",
+   "to": "r1.A",
    "color": "red",
    "via": [
     [
-     185.22,
-     214
-    ],
-    [
-     174.4,
-     214
+     189.22,
+     246.84
     ]
    ]
   },
   {
-   "from": "esp.GND_2",
-   "to": "knob.IN_NEG",
-   "color": "black",
+   "from": "r1.B",
+   "to": "pot.S1",
+   "color": "red",
    "via": [
     [
-     185.22,
-     30
+     76,
+     246.84
     ],
     [
-     120,
-     30
-    ],
-    [
-     120,
-     228
-    ],
-    [
-     160,
-     228
+     76,
+     312
     ]
    ]
   },
   {
-   "from": "esp.GPIO4",
-   "to": "knob.OUT_S",
+   "from": "pot.S2",
+   "to": "esp.GPIO4",
    "color": "blue",
    "via": [
     [
-     229.376,
-     432
+     54,
+     330
     ],
     [
-     116.8,
-     432
+     54,
+     216
+    ],
+    [
+     233.31,
+     216
+    ]
+   ]
+  },
+  {
+   "from": "pot.S3",
+   "to": "esp.GND_2",
+   "color": "black",
+   "via": [
+    [
+     32,
+     348
+    ],
+    [
+     32,
+     26
+    ],
+    [
+     189.22,
+     26
     ]
    ]
   },
@@ -87,8 +105,8 @@
    "color": "green",
    "via": [
     [
-     449.757,
-     326.8
+     453.76,
+     323.6
     ]
    ]
   },
@@ -98,8 +116,8 @@
    "color": "yellow",
    "via": [
     [
-     464.387,
-     341.2
+     468.45,
+     337.4
     ]
    ]
   },
@@ -109,8 +127,8 @@
    "color": "black",
    "via": [
     [
-     493.913,
-     355.6
+     497.85,
+     351.2
     ]
    ]
   }
@@ -121,19 +139,19 @@
    "at": "esp.GND_2",
    "text": "GND",
    "dx": 34,
-   "dy": -22
+   "dy": -28
   },
   {
    "at": "esp.3V3",
    "text": "3V3",
-   "dx": -34,
+   "dx": -38,
    "dy": 14
   },
   {
    "at": "esp.GPIO4",
    "text": "GPIO4",
-   "dx": 40,
-   "dy": 22
+   "dx": 44,
+   "dy": 20
   },
   {
    "at": "esp.GPIO13",
@@ -144,65 +162,83 @@
   {
    "at": "esp.GPIO14",
    "text": "GPIO14",
-   "dx": 84,
-   "dy": 52
+   "dx": 86,
+   "dy": 46
   },
   {
    "at": "esp.GND",
    "text": "GND",
-   "dx": 34,
-   "dy": 22
-  },
-  {
-   "at": "knob.IN_NEG",
-   "text": "IN −",
-   "dx": -46,
-   "dy": -6
-  },
-  {
-   "at": "knob.IN_POS",
-   "text": "IN +",
-   "dx": 40,
-   "dy": -6
-  },
-  {
-   "at": "knob.OUT_S",
-   "text": "OUT S",
-   "dx": -44,
+   "dx": 44,
    "dy": 20
   },
   {
+   "at": "r1",
+   "text": "3.3 kΩ",
+   "dx": 0,
+   "dy": 25
+  },
+  {
    "at": [
-    229.376,
-    232
+    218,
+    216
    ],
    "text": "throttle",
-   "dx": 44,
-   "dy": 0
+   "dx": 48,
+   "dy": 24
+  },
+  {
+   "at": "pot.S1",
+   "text": "end",
+   "dx": 42,
+   "dy": -38
+  },
+  {
+   "at": "pot.S2",
+   "text": "wiper",
+   "dx": -46,
+   "dy": 0,
+   "size": 11
+  },
+  {
+   "at": "pot.S3",
+   "text": "end",
+   "dx": -50,
+   "dy": 28
+  },
+  {
+   "at": [
+    155,
+    355
+   ],
+   "text": "which screw is the wiper ? check with the meter",
+   "dx": 45,
+   "dy": 50,
+   "size": 11,
+   "tone": "warn"
   },
   {
    "at": "btn.D3",
    "text": "button A pin ?",
-   "dx": 150,
-   "dy": -22,
+   "dx": 152,
+   "dy": -20,
    "tone": "warn"
   },
   {
    "at": "btn.D4",
    "text": "button B pin ?",
-   "dx": 160,
-   "dy": 8,
+   "dx": 156,
+   "dy": 10,
    "tone": "warn"
   },
   {
    "at": "btn.GND",
    "text": "GND",
-   "dx": 110,
-   "dy": 40
+   "dx": 112,
+   "dy": 38
   },
   {
    "at": [
-    449.757,
+    453.76,
     238
    ],
    "text": "CDI",
@@ -211,8 +247,8 @@
   },
   {
    "at": [
-    464.387,
-    272
+    468.45,
+    270
    ],
    "text": "starter",
    "dx": 72,
@@ -221,30 +257,30 @@
  ],
  "labels": [
   {
-   "x": 250,
+   "x": 252,
    "y": 20,
    "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
    "size": 12,
    "muted": true
   },
   {
-   "x": 290,
-   "y": 418,
+   "x": 24,
+   "y": 434,
    "text": "Find the button A and B pins with the beeper first.",
    "size": 12,
    "muted": true
   },
   {
-   "x": 290,
-   "y": 436,
-   "text": "Knob OUT has 9 pins in 3 equal levels. Use any S pin.",
+   "x": 24,
+   "y": 450,
+   "text": "Wiper: the screw that changes against both others when the knob turns.",
    "size": 12,
    "muted": true
   },
   {
-   "x": 290,
-   "y": 454,
-   "text": "Knob: Man light on. Never press Select.",
+   "x": 24,
+   "y": 466,
+   "text": "Throttle runs backwards: swap the two end wires.",
    "size": 12,
    "muted": true
   }
