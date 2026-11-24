@@ -98,7 +98,7 @@ EDGE_PINS = [
 
 CONTROL_PINS = [
     ("`13`", "Tombol CDI (hijau)", "K1"),
-    ("`14`", "Tombol starter (merah)", "K1"),
+    ("`12`", "Tombol starter (merah)", "K1"),
     ("`4`", "Knob gas, sekrup wiper", "K1"),
     ("`3V3`", "Knob gas, sekrup ujung, lewat resistor 3,3 kΩ", "K1"),
     ("`G`", "Modul tombol `GND`, knob gas sekrup ujung lainnya", "K1"),
@@ -132,7 +132,7 @@ CARDS = [
             "Buzzer dari `GND` modul tombol ke tiap pin `D`. Tekan A: pin [blank]. Tekan B: pin [blank]. Perkiraan: `D3` dan `D4`.",
             "Modul tombol `GND` → ESP32 `G`.",
             "Pin tombol A → ESP32 `13`. Ini tombol CDI (hijau).",
-            "Pin tombol B → ESP32 `14`. Ini tombol starter (merah).",
+            "Pin tombol B → ESP32 `12`. Ini tombol starter (merah).",
             "Ohmmeter di sekrup papan knob, dua-dua, sambil knob diputar. Pasangan yang tetap sekitar 10 kΩ = dua ujung. Sekrup ketiga = wiper: sekrup [blank].",
             "Sekrup ujung pertama → resistor 3,3 kΩ → ESP32 `3V3`. Jangan ke 5 V.",
             "Sekrup wiper → ESP32 `4`.",

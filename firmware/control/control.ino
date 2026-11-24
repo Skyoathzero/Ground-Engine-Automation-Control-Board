@@ -16,7 +16,7 @@ namespace pins {
 constexpr uint8_t kCommandButton = 0;
 constexpr uint8_t kKnobSignal = 4;
 constexpr uint8_t kIgnitionButton = 13;
-constexpr uint8_t kStarterButton = 14;
+constexpr uint8_t kStarterButton = 12;
 }
 
 namespace timing {

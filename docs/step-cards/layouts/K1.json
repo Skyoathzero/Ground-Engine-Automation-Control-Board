@@ -2,7 +2,7 @@
  "id": "K1",
  "width": 680,
  "height": 480,
- "describe": "Control ESP32-S3: 3V3 through a 3.3 kOhm resistor to potentiometer board screw 1 (end), potentiometer board screw 2 (wiper) to GPIO4, and potentiometer board screw 3 (end) to an ESP32-S3 ground pin (GND_2 on the top edge). Two-button module GND to ESP32-S3 GND, button A pin to GPIO13 (CDI), and button B pin to GPIO14 (starter).",
+ "describe": "Control ESP32-S3: 3V3 through a 3.3 kOhm resistor to potentiometer board screw 1 (end), potentiometer board screw 2 (wiper) to GPIO4, and potentiometer board screw 3 (end) to an ESP32-S3 ground pin (GND_2 on the top edge). Two-button module GND to ESP32-S3 GND, button A pin to GPIO13 (CDI), and button B pin to GPIO12 (starter).",
  "parts": [
   {
    "ref": "esp",
@@ -111,10 +111,18 @@
    ]
   },
   {
-   "from": "esp.GPIO14",
+   "from": "esp.GPIO12",
    "to": "btn.D4",
    "color": "yellow",
    "via": [
+    [
+     439.07,
+     222
+    ],
+    [
+     468.45,
+     222
+    ],
     [
      468.45,
      337.4
@@ -156,14 +164,14 @@
   {
    "at": "esp.GPIO13",
    "text": "GPIO13",
-   "dx": -44,
-   "dy": 24
+   "dx": 104,
+   "dy": 44
   },
   {
-   "at": "esp.GPIO14",
-   "text": "GPIO14",
-   "dx": 86,
-   "dy": 46
+   "at": "esp.GPIO12",
+   "text": "GPIO12",
+   "dx": -78,
+   "dy": 44
   },
   {
    "at": "esp.GND",
@@ -239,10 +247,10 @@
   {
    "at": [
     453.76,
-    238
+    242
    ],
    "text": "CDI",
-   "dx": -36,
+   "dx": -40,
    "dy": 0
   },
   {

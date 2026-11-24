@@ -107,7 +107,7 @@ SECTIONS = [
          ["With the beeper, from the button module's `GND` to each `D` pin: press A, pin [blank]; press B, pin [blank]. Expected: `D3` and `D4`.",
           "Button module `GND` to ESP32 `G`.",
           "Button A pin to ESP32 `GPIO13`. This is the CDI button.",
-          "Button B pin to ESP32 `GPIO14`. This is the starter button.",
+          "Button B pin to ESP32 `GPIO12`. This is the starter button.",
           "Meter on ohms across the knob board's screws, two at a time, while turning the knob. The pair that stays near 10 kΩ are the two ends. The third screw is the wiper: screw [blank].",
           "One end screw through a 3.3 kΩ resistor to ESP32 `3V3`, never to 5 V.",
           "Wiper screw to ESP32 `GPIO4`.",
