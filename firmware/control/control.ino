@@ -15,8 +15,8 @@
 namespace pins {
 constexpr uint8_t kCommandButton = 0;
 constexpr uint8_t kKnobSignal = 4;
-constexpr uint8_t kIgnitionButton = 13;
-constexpr uint8_t kStarterButton = 12;
+constexpr uint8_t kIgnitionSwitch = 12;
+constexpr uint8_t kStarterButton = 13;
 }
 
 namespace timing {
@@ -97,8 +97,10 @@ bool inputs_enabled = false;
 operator_input::Settings operator_settings;
 operator_input::State operator_state;
 operator_input::Input operator_seen;
-DebouncedButton ignition_button = {pins::kIgnitionButton, false, false, 0};
+DebouncedButton ignition_switch = {pins::kIgnitionSwitch, false, false, 0};
 DebouncedButton starter_button = {pins::kStarterButton, false, false, 0};
+bool switch_stop_tracked = false;
+uint32_t switch_stop_id = 0;
 bool knob_command_tracked = false;
 uint32_t knob_command_id = 0;
 bool knob_command_unconfirmed = false;
@@ -310,6 +312,9 @@ bool sample_button(DebouncedButton& button, uint32_t now_ms) {
 
 operator_input::PendingOwner pending_owner() {
   if (!control_link.pending) return operator_input::PendingOwner::None;
+  if (switch_stop_tracked && control_link.pending_id == switch_stop_id) {
+    return operator_input::PendingOwner::SwitchStop;
+  }
   if (knob_command_tracked && control_link.pending_id == knob_command_id) {
     return operator_input::PendingOwner::Knob;
   }
@@ -331,9 +336,9 @@ void set_inputs_enabled(bool enabled) {
   if (enabled == inputs_enabled) return;
   inputs_enabled = enabled;
   if (enabled) {
-    pinMode(pins::kIgnitionButton, INPUT_PULLUP);
+    pinMode(pins::kIgnitionSwitch, INPUT_PULLUP);
     pinMode(pins::kStarterButton, INPUT_PULLUP);
-    seed_button(ignition_button);
+    seed_button(ignition_switch);
     seed_button(starter_button);
     analogSetPinAttenuation(pins::kKnobSignal, ADC_11db);
     analogReadMilliVolts(pins::kKnobSignal);
@@ -401,7 +406,7 @@ void service_inputs() {
   input.enabled = inputs_enabled;
   input.alive = peer_known && peerlink::alive(control_link, now_ms, link_timing);
   if (inputs_enabled) {
-    input.ignition_button = sample_button(ignition_button, now_ms);
+    input.ignition_switch = sample_button(ignition_switch, now_ms);
     input.starter_button = sample_button(starter_button, now_ms);
     const operator_input::KnobReading knob = read_knob(now_ms);
     input.knob_width_us = knob.width_us;
@@ -426,12 +431,13 @@ void service_inputs() {
     case operator_input::Kind::None:
       return;
     case operator_input::Kind::IgnitionOn:
-      Serial.println("[inputs] CDI button: sending ign on");
+      Serial.println("[inputs] CDI switch to I: sending ign on");
       issue_command(engine::CommandKind::IgnitionOn);
       return;
     case operator_input::Kind::Stop:
-      Serial.println("[inputs] CDI button: sending stop");
-      issue_command(engine::CommandKind::Stop);
+      switch_stop_tracked = issue_command(engine::CommandKind::Stop);
+      switch_stop_id = control_link.pending_id;
+      if (switch_stop_tracked) Serial.println("[inputs] CDI switch at O: sending stop");
       return;
     case operator_input::Kind::Start:
       Serial.println("[inputs] starter button: sending start");
@@ -490,15 +496,16 @@ void print_status() {
   } else {
     Serial.println("[edge] nothing heard yet");
   }
-  Serial.printf("[inputs] enabled=%d cdi_button=%d starter_button=%d knob=%s knob_us=%u knob_mv=%u "
-                "armed=%d told=%s idle_below_us=%u idle_below_mv=%u full_at_mv=%u fault_from_mv=%u "
+  Serial.printf("[inputs] enabled=%d cdi_switch=%d switch_armed=%d starter_button=%d knob=%s "
+                "knob_us=%u knob_mv=%u armed=%d told=%s idle_below_us=%u idle_below_mv=%u full_at_mv=%u fault_from_mv=%u "
                 "pins=%u,%u,%u\n",
-                inputs_enabled, operator_seen.ignition_button, operator_seen.starter_button,
+                inputs_enabled, operator_seen.ignition_switch, operator_state.switch_armed,
+                operator_seen.starter_button,
                 operator_input::knob_text(operator_seen.knob), operator_seen.knob_width_us,
                 inputs_enabled ? knob_smoothed_mv() : 0, operator_state.armed,
                 operator_input::told_text(operator_state.told),
                 operator_settings.knob_idle_below_us, knob_voltage.idle_below_mv,
-                knob_voltage.full_at_mv, knob_voltage.fault_from_mv, pins::kIgnitionButton,
+                knob_voltage.full_at_mv, knob_voltage.fault_from_mv, pins::kIgnitionSwitch,
                 pins::kStarterButton, pins::kKnobSignal);
 }
 
@@ -511,7 +518,7 @@ void print_help() {
   Serial.println("link peer <aa:bb:cc:dd:ee:ff> | link peer none | link mac");
   Serial.println("log frames on|off");
   Serial.println("BOOT button: sends ign on, or ign off when the edge reports ignition on");
-  Serial.println("enable inputs | disable inputs | save   (CDI button, starter button and throttle knob)");
+  Serial.println("enable inputs | disable inputs | save   (CDI switch, starter button and throttle knob)");
   Serial.println("knob idle <width_us>   (a knob width below this is idle, 1010 to 1500; the knob opens the throttle only after it was at idle)");
   Serial.println("knob full <millivolts>   (the knob reading that means full throttle, 1000 to 2600 in steps of 100; status shows the reading as knob_mv)");
 }

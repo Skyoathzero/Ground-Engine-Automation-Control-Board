@@ -65,18 +65,28 @@ The model lets every input change to any value between two steps of the control 
 
 | Law | Guarantee | Model name |
 |---|---|---|
-| O1 | A button sends a command only for a press that began while the inputs were on. Holding it sends nothing more, and a button already held when the inputs are switched on sends nothing. | `OnePressOneCommand` |
-| O2 | A press made while the edge is answering sends its command in that step. Neither the knob nor a waiting command delays it. If both buttons are pressed at once, the CDI button wins. | `PressIsNeverLost` |
-| O3 | The CDI button sends `stop` when the edge reports ignition on, and `ign on` otherwise. | `GreenButtonMeaning` |
-| O4 | Nothing is sent while the inputs are off or the edge is not answering. A press made then is not kept for later. | `SilentWhenOff` |
-| O5 | The knob never replaces a button command that is still waiting for its answer. | `KnobNeverPreempts` |
+| O1 | The CDI switch sends `ign on` only for a flip to `I` made while the inputs were on, and only if the switch has been seen at `O` since the inputs were switched on and since the edge last stopped answering. A switch resting at `I` sends nothing more. The starter button sends `start` only for a press that began while the inputs were on; holding it sends nothing more, and a button already held when the inputs are switched on sends nothing. | `OnePressOneCommand` |
+| O2 | A flip to `I` that meets O1, made while the edge is answering, sends `ign on` in that step. A starter press made while the edge is answering and the switch is at `I` sends `start` in that step, unless that step sends `ign on`. Neither the knob nor a waiting command delays them. | `PressIsNeverLost` |
+| O3 | While the inputs are on, the edge is answering, the CDI switch is at `O` and the edge reports ignition on, a `stop` from the switch is waiting for its answer after every step: it was sent in that step or was already waiting. | `OffSwitchStops` |
+| O4 | Nothing is sent while the inputs are off or the edge is not answering. A press or flip made then is not kept for later. | `SilentWhenOff` |
+| O5 | The knob never replaces a button command or a `stop` from the switch that is still waiting for its answer. | `KnobNeverPreempts` |
 | O6 | The knob sends an opening only when no command is waiting. | `OpenWaitsItsTurn` |
 | O7 | An opening is sent only while the knob signal is present, in range and above idle. | `OpenNeedsRealOpenSignal` |
-| O8 | An opening is sent only if the knob has been seen at idle since the inputs were switched on, the edge last stopped answering, the knob signal was last missing, and the last `stop` from the CDI button. | `OpenOnlyAfterIdle` |
-| O9 | When the knob leaves the open range or its signal disappears while the edge was last told to open, idle is sent in that step unless a button command is waiting or a button is pressed. | `LostKnobClosesThrottle` |
+| O8 | An opening is sent only if the knob has been seen at idle since the inputs were switched on, the edge last stopped answering, the knob signal was last missing, and the CDI switch was last at `O`. | `OpenOnlyAfterIdle` |
+| O9 | When the knob leaves the open range or its signal disappears while the edge was last told to open, idle is sent in that step unless a button command is waiting or a switch or button command is sent in that step. | `LostKnobClosesThrottle` |
 | O10 | The control board never rests with the edge's throttle open while the knob is not open: either a command is on its way, or the edge is at idle. This holds when a knob command is lost, refused, or replaced by a button command. | `EdgeNeverLeftOpen` |
+| O11 | A `stop` is sent only while the CDI switch is at `O` and the edge reports ignition on. | `StopOnlyFromOffSwitch` |
+| O12 | A `stop` from the switch is not sent again while the previous one is still waiting for its answer. | `StopWaitsItsAnswer` |
+| O13 | With the CDI switch at `O`, nothing is sent except `stop` and throttle idle: no `ign on`, no `start`, no opening. | `QuietWhileOff` |
+| O14 | With the CDI switch at `O`, the control board never rests with the edge's throttle open: a command is on its way, or the edge is at idle, whatever the knob reads. | `OffNeverLeftOpen` |
 
-TLC result: 2 of 2 scenarios pass (77,400 states), 7 of 7 reachability checks pass, 16 of 16 planted bugs detected. All ten laws are `model-only`.
+TLC result: 2 of 2 scenarios pass (91,950 states), 10 of 10 reachability checks pass, 25 of 25 planted bugs detected. All fourteen laws are `model-only`.
+
+On 2026-11-24 the owner replaced the CDI push button with a rocker switch that stays in position, and made the stand's button module the starter button. That changed the requirement, so three laws changed with it, before the firmware did:
+
+- O3 used to say "the CDI button sends `stop` when the edge reports ignition on, and `ign on` otherwise". A press that toggles cannot describe a switch: after the edge cut ignition by itself, flipping such a switch to `O` would have sent `ign on`. O3 now ties `stop` to the position `O`, and O11 to O14 are new.
+- O1 and O2 used to treat both inputs as buttons. For the switch they now also require it to have been at `O` first, which the button version did not, and a starter press with the switch at `O` now sends nothing, where O2 used to promise it would be sent.
+- O8 used to end "and the last `stop` from the CDI button". The model's separate rule for that became redundant once `stop` could only happen at `O`, and was removed after a planted bug showed nothing depended on it.
 
 Law O10 was added after the first nine, when writing the firmware showed a gap none of them covered: a knob command that got no answer, or that a button command replaced, would have been taken as delivered, and with the knob back at idle the edge could have stayed open. The first version of the model had no lost commands in it, so it could not have shown this. The model was extended with lost, refused and replaced commands, law O10 was added with two planted bugs it rejects, and the firmware was written to that model: the control board forgets what it told the edge whenever a knob command is not confirmed, and sends it again.
 
@@ -130,6 +140,11 @@ TLC result: 3 of 3 runs pass (397,731 states), 5 of 5 reachability checks pass, 
 - Without the resistor in the `3V3` wire, the top of the knob's travel reads above the broken-wire level, so turning the knob fully up sends idle. A lost ground wire is still caught.
 - A contact that is failing slowly can pass through readings that look like a higher throttle before it reaches the broken-wire level. The first such reading can be sent; the next step sends idle.
 - Disabling the inputs with the throttle open leaves the edge where it is. Laws O9 and O10 apply only while the inputs are on.
+- An `ign on` from the CDI switch that gets no answer is not sent again. The switch is then at `I` with ignition off, and it takes a flip to `O` and back to try again.
+- The switch laws read the position the board sees, not the position of the rocker. A wire to pin 12 that falls off reads as `O` and stops the engine. A wire that shorts to ground reads as `I`: if that happens after the switch was seen at `O`, it counts as a flip and sends `ign on`.
+- Law O3 covers `stop` only while the inputs are on and the edge is answering. With the inputs off the switch does nothing, and with the edge not answering it is the edge's own link timeout that cuts ignition.
+- `ign on` typed on the control console or sent from the test panel while the switch is at `O` reaches the edge and is undone by the `stop` of law O3 a moment later. No law says it is never carried out.
+- The starter button sends one `start` per press and cannot end the crank: the crank ends when the engine catches, at the 4 s cap of law S1, or on `stop`. Hold-to-crank exists only in the test panel.
 - Nothing checks `thermocouple.cpp` against `Thermo.tla` mechanically; the C++ is checked against the model by reading only.
 - The MAX6675 bit-bang pin switching, microsecond delays and GPIO mode changes are in `firmware/edge/edge.ino` and are not covered by any law.
 - `Thermo` explores every 16-bit word across a single read and a 48-word bit-combination sample across multiple timed reads up to 6 ticks; longer spans and `millis()` wrap-around are not explored by TLC.

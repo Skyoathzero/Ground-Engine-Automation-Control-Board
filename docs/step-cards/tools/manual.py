@@ -213,7 +213,7 @@ def body():
     <tr><td><code>x</code></td><td>STOP: ignition off, starter off, throttle idle</td></tr>
     <tr><td><code>e</code></td><td>Enables the edge's outputs (relay check); no relay should click</td></tr>
     <tr><td><code>s</code></td><td>Switches the edge's RPM and temperature reading on by radio and saves them</td></tr>
-    <tr><td><code>b</code></td><td>Knob and the two buttons on, or off if they are on</td></tr>
+    <tr><td><code>b</code></td><td>Knob, CDI switch and starter button on, or off if they are on</td></tr>
     <tr><td><code>:</code></td><td>Type any command from chapter 5, Enter sends it, Esc cancels</td></tr>
     <tr><td><code>?</code></td><td>The key list and the relay wiring checks</td></tr>
     <tr><td><code>q</code></td><td>STOP, then quit</td></tr>
@@ -246,12 +246,12 @@ def body():
     <tr><td><code>throttle 1500</code>, <code>throttle idle</code></td><td>Servo pulse width in microseconds, or back to idle</td></tr>
     <tr><td><code>watch on</code></td><td>Prints the edge board's report every second</td></tr>
     <tr><td>BOOT button on the board</td><td>Sends <code>ign on</code>, or <code>ign off</code> if ignition is already on</td></tr>
-    <tr><td><code>enable inputs</code>, <code>disable inputs</code></td><td>Switches the CDI button, starter button and throttle knob of card K1 on or off</td></tr>
+    <tr><td><code>enable inputs</code>, <code>disable inputs</code></td><td>Switches the CDI switch, starter button and throttle knob of card K1 on or off</td></tr>
     <tr><td><code>knob full 2200</code></td><td>The knob reading in millivolts that means full throttle, 1000 to 2600 in steps of 100</td></tr>
     <tr><td><code>knob idle 1100</code></td><td>A knob width below this counts as idle, 1010 to 1500</td></tr>
     <tr><td><code>save</code></td><td>Keeps the inputs on at every power-up</td></tr>
-    <tr><td>CDI button</td><td>Sends <code>ign on</code>, or <code>stop</code> if ignition is already on</td></tr>
-    <tr><td>Starter button</td><td>Sends <code>start</code></td></tr>
+    <tr><td>CDI switch (pin 12)</td><td>Flipped to <code>I</code>: sends <code>ign on</code>, but only after it has been at <code>O</code> since the inputs came on and the edge started answering. At <code>O</code>: sends <code>stop</code> whenever the edge reports ignition on, and the starter button, the knob and the <code>i</code> key do nothing.</td></tr>
+    <tr><td>Starter button (pin 13)</td><td>One press sends <code>start</code>: it cranks until the engine catches or 4 seconds pass. Works only with the CDI switch at <code>I</code>. On the stand's button module both buttons are this one button.</td></tr>
     <tr><td>Throttle knob</td><td>Opens the throttle only after it has been at idle; sends idle when its reading is in the broken-wire range</td></tr>
   </table>
   <h3>On the edge board's own console</h3>

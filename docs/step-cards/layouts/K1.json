@@ -2,7 +2,7 @@
  "id": "K1",
  "width": 680,
  "height": 480,
- "describe": "Control ESP32-S3: 3V3 through a 3.3 kOhm resistor to potentiometer board screw 1 (end), potentiometer board screw 2 (wiper) to GPIO4, and potentiometer board screw 3 (end) to an ESP32-S3 ground pin (GND_2 on the top edge). Two-button module GND to ESP32-S3 GND, button A pin to GPIO13 (CDI), and button B pin to GPIO12 (starter).",
+ "describe": "Control ESP32-S3: 3V3 through a 3.3 kOhm resistor to potentiometer board screw 1 (end), potentiometer board screw 2 (wiper) to GPIO4, and potentiometer board screw 3 (end) to a ground pin. Button module D3 to GPIO13, which is the starter button, and button module GND to ESP32-S3 GND. CDI rocker switch: one switched terminal to GPIO12, the other to the same ground.",
  "parts": [
   {
    "ref": "esp",
@@ -32,6 +32,14 @@
    "x": 310,
    "y": 250,
    "scale": 1.15
+  },
+  {
+   "ref": "sw",
+   "part": "toggle",
+   "x": 470.85,
+   "y": 409,
+   "scale": 0.9,
+   "rot": 180
   }
  ],
  "wires": [
@@ -111,25 +119,6 @@
    ]
   },
   {
-   "from": "esp.GPIO12",
-   "to": "btn.D4",
-   "color": "yellow",
-   "via": [
-    [
-     439.07,
-     222
-    ],
-    [
-     468.45,
-     222
-    ],
-    [
-     468.45,
-     337.4
-    ]
-   ]
-  },
-  {
    "from": "esp.GND",
    "to": "btn.GND",
    "color": "black",
@@ -139,9 +128,45 @@
      351.2
     ]
    ]
+  },
+  {
+   "from": "esp.GPIO12",
+   "to": "sw.ON",
+   "color": "yellow",
+   "via": [
+    [
+     439.07,
+     215
+    ],
+    [
+     312,
+     215
+    ],
+    [
+     312,
+     402
+    ],
+    [
+     483.72,
+     402
+    ]
+   ]
+  },
+  {
+   "from": "sw.COM",
+   "to": [
+    497.85,
+    351.2
+   ],
+   "color": "black"
   }
  ],
- "junctions": [],
+ "junctions": [
+  [
+   497.85,
+   351.2
+  ]
+ ],
  "tags": [
   {
    "at": "esp.GND_2",
@@ -165,12 +190,6 @@
    "at": "esp.GPIO13",
    "text": "GPIO13",
    "dx": 104,
-   "dy": 44
-  },
-  {
-   "at": "esp.GPIO12",
-   "text": "GPIO12",
-   "dx": -78,
    "dy": 44
   },
   {
@@ -218,49 +237,35 @@
     155,
     355
    ],
-   "text": "which screw is the wiper ? check with the meter",
-   "dx": 45,
+   "text": "wiper screw ? check with the meter",
+   "dx": 20,
    "dy": 50,
    "size": 11,
    "tone": "warn"
   },
   {
    "at": "btn.D3",
-   "text": "button A pin ?",
+   "text": "starter button",
    "dx": 152,
-   "dy": -20,
-   "tone": "warn"
-  },
-  {
-   "at": "btn.D4",
-   "text": "button B pin ?",
-   "dx": 156,
-   "dy": 10,
-   "tone": "warn"
+   "dy": -20
   },
   {
    "at": "btn.GND",
    "text": "GND",
-   "dx": 112,
-   "dy": 38
+   "dx": 118,
+   "dy": 14
   },
   {
-   "at": [
-    453.76,
-    242
-   ],
-   "text": "CDI",
-   "dx": -40,
-   "dy": 0
+   "at": "esp.GPIO12",
+   "text": "GPIO12",
+   "dx": -70,
+   "dy": 52
   },
   {
-   "at": [
-    468.45,
-    270
-   ],
-   "text": "starter",
-   "dx": 72,
-   "dy": 0
+   "at": "sw",
+   "text": "CDI switch",
+   "dx": 96,
+   "dy": 4
   }
  ],
  "labels": [
@@ -274,7 +279,7 @@
   {
    "x": 24,
    "y": 434,
-   "text": "Find the button A and B pins with the beeper first.",
+   "text": "Both buttons come out on D3: one starter button.",
    "size": 12,
    "muted": true
   },

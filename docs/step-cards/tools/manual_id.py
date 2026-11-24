@@ -20,11 +20,13 @@ PICTURE_WORDS = {
     "All six screws stay empty.": "Keenam sekrup tetap kosong.",
     "The thick motor cable is not touched.": "Kabel motor yang tebal tidak disentuh.",
     "No power bank: the battery feeds everything.": "Tanpa power bank: semua dari aki.",
-    "Find the button A and B pins with the beeper first.": "Cari dulu pin tombol A dan B dengan buzzer.",
+    "Both buttons come out on D3: one starter button.": "Kedua tombol keluar di D3: satu tombol starter.",
     "Wiper: the screw that changes against both others when the knob turns.":
         "Wiper: sekrup yang nilainya berubah terhadap dua sekrup lain saat knob diputar.",
     "Throttle runs backwards: swap the two end wires.": "Gas terbalik: tukar dua kabel ujung.",
-    "which screw is the wiper ? check with the meter": "sekrup mana wiper ? cek dengan meter",
+    "wiper screw ? check with the meter": "sekrup wiper ? cek dengan meter",
+    "CDI switch": "saklar CDI",
+    "starter button": "tombol starter",
     "end": "ujung",
     "throttle": "gas",
     "push button": "tombol tekan",
@@ -53,8 +55,6 @@ PICTURE_WORDS = {
     "jumper cap removed": "jumper dilepas",
     "ignition": "pengapian",
     "throttle": "gas",
-    "button A pin ?": "pin tombol A ?",
-    "button B pin ?": "pin tombol B ?",
 }
 
 EXTRA_CSS = """
@@ -97,11 +97,11 @@ EDGE_PINS = [
 ]
 
 CONTROL_PINS = [
-    ("`13`", "Tombol CDI (hijau)", "K1"),
-    ("`12`", "Tombol starter (merah)", "K1"),
+    ("`13`", "Tombol starter (modul tombol `D3`)", "K1"),
+    ("`12`", "Saklar CDI, terminal pertama", "K1"),
     ("`4`", "Knob gas, sekrup wiper", "K1"),
     ("`3V3`", "Knob gas, sekrup ujung, lewat resistor 3,3 kΩ", "K1"),
-    ("`G`", "Modul tombol `GND`, knob gas sekrup ujung lainnya", "K1"),
+    ("`G`", "Modul tombol `GND`, saklar CDI terminal kedua, knob gas sekrup ujung lainnya", "K1"),
 ]
 
 CARDS = [
@@ -127,12 +127,13 @@ CARDS = [
         "stop": "relay klik sendiri, atau LED relay menyala saat ESP32 tanpa daya.",
     },
     {
-        "id": "K1", "layout": "K1", "title": "Tombol dan knob gas ke ESP32 kontrol", "tag": "di meja komputer",
+        "id": "K1", "layout": "K1", "title": "Saklar CDI, tombol starter dan knob gas ke ESP32 kontrol", "tag": "di meja komputer",
         "build": [
-            "Buzzer dari `GND` modul tombol ke tiap pin `D`. Tekan A: pin [blank]. Tekan B: pin [blank]. Perkiraan: `D3` dan `D4`.",
+            "Di modul ini kedua tombol keluar di `D3`: modul = satu tombol starter.",
             "Modul tombol `GND` → ESP32 `G`.",
-            "Pin tombol A → ESP32 `13`. Ini tombol CDI (hijau).",
-            "Pin tombol B → ESP32 `12`. Ini tombol starter (merah).",
+            "Modul tombol `D3` → ESP32 `13`. Ini tombol starter.",
+            "Saklar CDI: buzzer, cari dua terminal yang bunyi hanya di posisi `I`. Terminal ketiga (lampu) dibiarkan kosong.",
+            "Terminal pertama → ESP32 `12`. Terminal kedua → ESP32 `G`.",
             "Ohmmeter di sekrup papan knob, dua-dua, sambil knob diputar. Pasangan yang tetap sekitar 10 kΩ = dua ujung. Sekrup ketiga = wiper: sekrup [blank].",
             "Sekrup ujung pertama → resistor 3,3 kΩ → ESP32 `3V3`. Jangan ke 5 V.",
             "Sekrup wiper → ESP32 `4`.",
@@ -142,6 +143,7 @@ CARDS = [
             "ESP32 diberi daya. Voltmeter dari `G` ke sekrup wiper, knob habis ke bawah: [blank] V. Harus di bawah 0,15 V.",
             "Knob habis ke atas: [blank] V. Harus antara 2,0 dan 2,7 V.",
             "Tegangan turun saat knob diputar naik: tukar dua kabel ujung.",
+            "Buzzer dari ESP32 `12` ke `G`: bunyi di posisi `I`, diam di posisi `O`.",
         ],
         "stop": "tegangan wiper di atas 2,8 V. Resistor 3,3 kΩ belum terpasang, atau kabel `G` lepas.",
     },

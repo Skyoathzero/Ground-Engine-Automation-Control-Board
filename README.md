@@ -47,7 +47,7 @@ The panel shows what the edge reports (ignition, starter, throttle, RPM, pulse c
 | `x` | STOP: ignition off, starter off, throttle idle |
 | `e` | enable the edge's outputs (`relay check`) |
 | `s` | switch the edge's RPM and temperature reading on by radio, and save them |
-| `b` | knob and buttons on or off |
+| `b` | knob, CDI switch and starter button on or off |
 | `:` | type any board command |
 | `?` | the key list and the relay wiring checks |
 | `q` | STOP, then quit |
@@ -56,7 +56,9 @@ Nothing in the panel waits. With the edge silent it says so on the top line and 
 
 ## Buttons and knob on the control board
 
-Card K1 wires a two-button module and a throttle knob to the control board: pin `13` CDI button, pin `12` starter button, pin `4` knob. They are off at power-up.
+Card K1 wires a CDI rocker switch, a starter button and a throttle knob to the control board: pin `12` CDI switch, pin `13` starter button, pin `4` knob. They are off at power-up unless saved as on. On the stand's two-button module both buttons come out on its `D3` pin, so the module is the one starter button.
+
+The CDI switch is the master while these inputs are on. Flipped to `I` it sends `ign on`, but only after it has been seen at `O` since the inputs came on and the edge started answering, so a switch left at `I` never switches ignition on by itself. At `O`, or with its wire off, it sends `stop` for as long as the edge reports ignition on, and the starter button, the knob and typed `ign on` commands do nothing useful. The starter button sends `start` on a press; it is not hold-to-crank.
 
 The knob is a 10 kΩ potentiometer (`B10K`) on a small board with three screws. One end goes to `3V3` through a resistor of 3.3 kΩ to 10 kΩ (the stand uses three 1 kΩ in series, and `knob full 2600`), the wiper goes to pin `4`, the other end goes to `G`. The resistor keeps the knob's highest reading well under 3.3 V, so a reading near 3.3 V can only mean a broken wire, and the firmware then sends idle.
 
@@ -70,7 +72,7 @@ save               # keep the inputs on at every power-up
 
 Set `knob full` a little below what `knob_mv` shows with the knob turned all the way up. With a 3.3 kΩ resistor that is about 2400 mV, so the default of 2200 fits. A resistor from 3.3 kΩ to 10 kΩ works: read `knob_mv` and set it. Below 3.3 kΩ the top of the knob can reach the broken-wire level.
 
-The CDI button sends `ign on`, or `stop` when ignition is on. The starter button sends `start`. The knob opens the throttle only after it has been at idle, and sends idle when its reading is in the broken-wire range. The rules are laws O1 to O10 and V1 to V5 in `docs/laws.md`.
+The knob opens the throttle only after it has been at idle with the CDI switch at `I`, and sends idle when its reading is in the broken-wire range. The rules are laws O1 to O14 and V1 to V5 in `docs/laws.md`.
 
 ## Temperature sensor on the edge board
 

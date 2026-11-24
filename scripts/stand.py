@@ -36,7 +36,7 @@ CLEAR_LINE_KEY = "\x15"
 
 KEY_LINES = (
     "i ignition   hold SPACE crank   + - throttle   0 idle   x STOP",
-    "e enable outputs   s sensors on   b knob+buttons   : type a command   ? help   q STOP+quit",
+    "e enable outputs   s sensors on   b knob+switch+button   : type a command   ? help   q STOP+quit",
 )
 TYPING_LINE = "Enter sends   Esc cancels   Ctrl-C is STOP and quit"
 
@@ -50,12 +50,14 @@ a key that cannot work says why in one line and the panel carries on.
   x            STOP: ignition off, starter off, throttle idle
   e            enable the edge's outputs (relay check). No relay should click.
   s            switch the edge's RPM and temperature reading on by radio, and keep them on
-  b            knob and the two buttons on, or off if they are on
+  b            knob, CDI switch and starter button on, or off if they are on
   :            type any board command, for example  relay ok  or  knob full 2200  or  save
   ?            this text and the relay wiring checks
   q            STOP, then quit
 
 Relay click test: press e once, then i for relay 2, then hold SPACE for relay 1.
+With the knob, switch and button on (b): the CDI switch at O sends STOP and blocks the starter
+button, the knob and the i key. Flip it to I to switch ignition on.
 The EDGE lines show what the edge reports, not what was sent."""
 
 WIRING_HELP = """When the panel shows a relay ON and the relay does not move,
@@ -348,12 +350,22 @@ class Panel:
         if not self.control_fresh() or inputs is None:
             return "KNOB  ?"
         if not self.inputs_on():
-            return "KNOB and buttons are off: press b"
-        return "KNOB  %s (%s)   armed %s   CDI button %s   starter button %s" % (
+            return "KNOB, CDI switch and starter button are off: press b"
+        return "KNOB  %s (%s)   armed %s   CDI switch %s   starter button %s" % (
             inputs.get("knob", "?"), knob_position(inputs),
             "yes" if inputs.get("armed") == "1" else "no",
-            "DOWN" if inputs.get("cdi_button") == "1" else "up",
+            self.switch_text(inputs),
             "DOWN" if inputs.get("starter_button") == "1" else "up")
+
+    def switch_text(self, inputs):
+        if inputs.get("cdi_switch") != "1":
+            return "O"
+        if inputs.get("switch_armed") == "1" or self.sections.get("edge", {}).get("ign") == "1":
+            return "I"
+        return "I (flip it to O and back to I to switch ignition on)"
+
+    def switch_holds_off(self):
+        return self.inputs_on() and self.sections.get("inputs", {}).get("cdi_switch") == "0"
 
     def dashboard(self):
         bottom = ["> " + self.typing + "_", TYPING_LINE] if self.typing is not None else list(KEY_LINES)
@@ -489,6 +501,9 @@ class Panel:
             self.say("  ! No fresh report from the edge, so i sends nothing. x sends STOP.")
             return
         on = self.sections.get("edge", {}).get("ign") == "1"
+        if not on and self.switch_holds_off():
+            self.say("  ! The CDI switch is at O and it wins. Flip it to I, or press b to switch the inputs off.")
+            return
         self.send("ign off" if on else "ign on")
 
     def toggle_inputs(self):
