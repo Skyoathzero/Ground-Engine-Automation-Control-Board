@@ -89,7 +89,7 @@ There is no separate model. The compiler runs the shipped function for every rea
 | Law | Guarantee | Name in the code |
 |---|---|---|
 | V1 | A reading at or above the broken-wire level is never a knob signal: it is reported as `none`, which laws O7 to O9 turn into idle. | `BrokenWireIsNoSignal` |
-| V2 | A reading below the idle level gives exactly the idle width, and that width counts as `idle` at every allowed `knob idle` setting. | `LowReadingIsIdle` |
+| V2 | A reading below the idle level gives exactly the idle width, and that width counts as `idle` at the lowest, shipped and highest allowed `knob idle` settings. | `LowReadingIsIdle` |
 | V3 | A reading that is a signal gives a width from 1000 to 2000 us, never outside, and is never reported as `none`. | `WidthStaysInServoRange` |
 | V4 | A higher reading never gives a narrower width, and one more millivolt never changes the width by more than 2 us. | `MoreVoltageNeverLessThrottle` |
 | V5 | The idle level itself still gives the idle width, every reading from the full level up to the broken-wire level gives exactly 2000 us, and the full level is always below the broken-wire level. | `FullLevelGivesFullWidth` |
@@ -148,7 +148,7 @@ TLC result: 3 of 3 runs pass (397,731 states), 5 of 5 reachability checks pass, 
 - The operator model assumes the control board's loop runs at least once between any two changes of its inputs, so no press or link drop is shorter than one loop.
 - Throttle commands typed on the control console while the inputs are on are outside the operator laws.
 - The width computed from the knob is sent to the edge unchanged, as a servo pulse width. The edge clamps it to its own idle and maximum limits.
-- The knob laws assume the control board's ADC reads at least 2800 mV when pin 4 is at 3.3 V, and that the internal pull-up on pin 4 stays on while the pin is read as an analog input. Both are measured on the board, not proven: see the K1 test.
+- The knob laws assume the control board's ADC reads at least 2800 mV when pin 4 is at 3.3 V, and that the internal pull-up on pin 4 stays on while the pin is read as an analog input. Both are measured on the board, not proven. On 2026-11-24 the control board read a steady 3140 mV on pin 4 with nothing connected to it, which shows both at once; the K1 test repeats it with the knob wired.
 - The ADC's reading is assumed to rise with the voltage on the pin. Its error of a few tens of millivolts moves the knob positions for idle and full slightly and nothing else.
 - Once the relay check has been confirmed with `relay ok`, the edge enables ignition, starter and servo at every power-up. There is no local arming input, by the owner's decision on 2026-11-21, so nothing at the engine stops it short of cutting its power, the starter line's arm switch, or the CDI supply.
 - The temperature reading is for monitoring only and is never passed to `engine::Input` or used in any engine safety decision.

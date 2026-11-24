@@ -50,7 +50,7 @@ Every test checks that the edge is answering before and after each command and s
 
 Card K1 wires a two-button module and a throttle knob to the control board: pin `13` CDI button, pin `14` starter button, pin `4` knob. They are off at power-up.
 
-The knob is a 10 kΩ potentiometer (`B10K`) on a small board with three screws. One end goes to `3V3` through a 3.3 kΩ resistor, the wiper goes to pin `4`, the other end goes to `G`. The resistor keeps the knob's highest reading well under 3.3 V, so a reading near 3.3 V can only mean a broken wire, and the firmware then sends idle.
+The knob is a 10 kΩ potentiometer (`B10K`) on a small board with three screws. One end goes to `3V3` through a resistor of 3.3 kΩ to 10 kΩ (the stand uses two 2 kΩ in series), the wiper goes to pin `4`, the other end goes to `G`. The resistor keeps the knob's highest reading well under 3.3 V, so a reading near 3.3 V can only mean a broken wire, and the firmware then sends idle.
 
 ```
 enable inputs      # start reading them
@@ -60,7 +60,7 @@ knob idle 1100     # a knob width below this counts as idle, 1010 to 1500
 save               # keep the inputs on at every power-up
 ```
 
-Set `knob full` a little below what `knob_mv` shows with the knob turned all the way up. With a 3.3 kΩ resistor that is about 2400 mV, so the default of 2200 fits. With another resistor value, read `knob_mv` and set it.
+Set `knob full` a little below what `knob_mv` shows with the knob turned all the way up. With a 3.3 kΩ resistor that is about 2400 mV, so the default of 2200 fits. A resistor from 3.3 kΩ to 10 kΩ works: read `knob_mv` and set it. Below 3.3 kΩ the top of the knob can reach the broken-wire level.
 
 The CDI button sends `ign on`, or `stop` when ignition is on. The starter button sends `start`. The knob opens the throttle only after it has been at idle, and sends idle when its reading is in the broken-wire range. The rules are laws O1 to O10 and V1 to V5 in `docs/laws.md`.
 

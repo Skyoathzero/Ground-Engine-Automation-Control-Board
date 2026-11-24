@@ -279,7 +279,7 @@ def knob_position(inputs):
     if not millivolts.isdigit():
         return "%s us" % inputs.get("knob_us", "?")
     rounded = (int(millivolts) // KNOB_VIEW_STEP_MV) * KNOB_VIEW_STEP_MV
-    if inputs.get("knob") == "none":
+    if inputs.get("enabled") == "1" and inputs.get("knob") == "none":
         return "%d mV, BROKEN WIRE range: check the three knob wires" % rounded
     return "%d mV" % rounded
 
