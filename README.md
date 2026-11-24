@@ -29,22 +29,30 @@ Use `firmware/control` in place of `firmware/edge` for the remote board. A board
 ## Testing by hand
 
 ```shell
-python3 scripts/stand.py                 # interactive console on the control board
-python3 scripts/stand.py relay-test      # Enter switches relay 2 on and off, 1 switches relay 1
-python3 scripts/stand.py check           # is the edge answering, and what it reports for each relay
-python3 scripts/stand.py inputs          # live view of the control board's buttons and knob
-python3 scripts/stand.py drive           # one panel: i ignition, hold SPACE to crank, + - throttle, x stop
-python3 scripts/stand.py sensors         # switch the edge's RPM and temperature reading on by radio, and watch them
-python3 scripts/stand.py throttle        # set the throttle from the keyboard, in percent
-python3 scripts/stand.py throttle-test   # switch the knob on and watch the edge's throttle follow it
-python3 scripts/stand.py send ign on     # one command
-python3 scripts/stand.py list            # which boards are plugged in
-python3 scripts/stand.py --board edge    # console on the edge board instead
+python3 scripts/stand.py                         # the panel: the whole stand on one screen
+python3 scripts/stand.py send ign on             # one command
+python3 scripts/stand.py list                    # which boards are plugged in
+python3 scripts/stand.py console --board edge    # plain console on the edge board, when it is on USB
 ```
 
 It finds the board by itself and needs nothing installed beyond Python 3.
 
-Every test checks that the edge is answering before and after each command and stops with a clear message when it is silent. The relay test decides on or off from the state the edge reports, sends one command, and waits until the edge confirms the new state, so it cannot get out of step with the relay. A relay that does not move while the tool says `ON (confirmed by the edge)` is a wiring fault, not a radio or program fault; `?` in the test prints what to measure.
+The panel shows what the edge reports (ignition, starter, throttle, RPM, pulse count, temperature) and the control board's knob and buttons, and takes single keys:
+
+| Key | What it does |
+|---|---|
+| `i` | ignition on, or off if the edge reports it on |
+| hold SPACE | crank while held; letting go stops the starter and leaves ignition on |
+| `+` `-` `0` | throttle 5 percent up, 5 percent down, idle |
+| `x` | STOP: ignition off, starter off, throttle idle |
+| `e` | enable the edge's outputs (`relay check`) |
+| `s` | switch the edge's RPM and temperature reading on by radio, and save them |
+| `b` | knob and buttons on or off |
+| `:` | type any board command |
+| `?` | the key list and the relay wiring checks |
+| `q` | STOP, then quit |
+
+Nothing in the panel waits. With the edge silent it says so on the top line and keeps running; with the control board unplugged it looks for it every two seconds and carries on when it is back. A key that cannot work says why in one line. `i` acts only on a fresh report from the edge, so it cannot get out of step with the relay. The keyboard throttle is refused while the knob is on, so the two never both drive the servo. A relay that does not move while the panel shows it on is a wiring fault, not a radio or program fault; `?` prints what to measure.
 
 ## Buttons and knob on the control board
 

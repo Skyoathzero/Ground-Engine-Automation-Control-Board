@@ -200,10 +200,23 @@ def body():
   <p>Everything is run from the computer the control board is plugged into, in the project folder:</p>
   <table>
     <tr><th>Type</th><th>What it does</th></tr>
-    <tr><td><code>python3 scripts/stand.py check</code></td><td>Says whether the edge board is answering and what it reports for each relay</td></tr>
-    <tr><td><code>python3 scripts/stand.py relay-test</code></td><td>Enter switches relay 2 on and off, <code>1</code> switches relay 1, <code>q</code> switches both off and leaves</td></tr>
-    <tr><td><code>python3 scripts/stand.py</code></td><td>A console for typing the commands in chapter 5; <code>status</code> shows the state, <code>help</code> lists the commands</td></tr>
-    <tr><td><code>python3 scripts/stand.py --board edge</code></td><td>The same console on the edge board, when it is the one plugged into the computer</td></tr>
+    <tr><td><code>python3 scripts/stand.py</code></td><td>The panel: one screen for the whole stand. It shows what the edge reports and takes single keys. It never waits: with the edge silent or the control board unplugged it says so and carries on.</td></tr>
+    <tr><td><code>python3 scripts/stand.py console --board edge</code></td><td>A plain console on the edge board, when it is the one plugged into the computer</td></tr>
+    <tr><td><code>python3 scripts/stand.py list</code></td><td>Which boards are plugged in</td></tr>
+  </table>
+  <h3>Keys in the panel</h3>
+  <table>
+    <tr><th>Key</th><th>What it does</th></tr>
+    <tr><td><code>i</code></td><td>Ignition on, or off if the edge reports it on (relay 2)</td></tr>
+    <tr><td>hold SPACE</td><td>Cranks while held; let go and the starter stops, ignition stays on (relay 1)</td></tr>
+    <tr><td><code>+</code> <code>-</code> <code>0</code></td><td>Throttle 5 percent up, 5 percent down, idle</td></tr>
+    <tr><td><code>x</code></td><td>STOP: ignition off, starter off, throttle idle</td></tr>
+    <tr><td><code>e</code></td><td>Enables the edge's outputs (relay check); no relay should click</td></tr>
+    <tr><td><code>s</code></td><td>Switches the edge's RPM and temperature reading on by radio and saves them</td></tr>
+    <tr><td><code>b</code></td><td>Knob and the two buttons on, or off if they are on</td></tr>
+    <tr><td><code>:</code></td><td>Type any command from chapter 5, Enter sends it, Esc cancels</td></tr>
+    <tr><td><code>?</code></td><td>The key list and the relay wiring checks</td></tr>
+    <tr><td><code>q</code></td><td>STOP, then quit</td></tr>
   </table>
   <h3>If a relay does not move</h3>
   <table>

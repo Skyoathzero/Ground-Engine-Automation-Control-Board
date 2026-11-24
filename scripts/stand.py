@@ -3,6 +3,7 @@ import argparse
 import glob
 import os
 import select
+import shutil
 import sys
 import termios
 import time
@@ -14,41 +15,50 @@ IDENTIFY_SECONDS = 1.2
 REPLY_SECONDS = 1.5
 STATUS_SECONDS = 0.6
 STATUS_QUIET_SECONDS = 0.1
-KNOB_VIEW_STEP_US = 10
-KNOB_VIEW_STEP_MV = 50
-THROTTLE_STEP_PERCENT = 5
-THROTTLE_ANSWER_SECONDS = 2.5
-THROTTLE_ANSWER_WORDS = ("accepted", "refused", "no answer")
+ALERT_WORDS = ("not answering", "no answer", "stopped answering", "refused", "not been heard",
+               "broken-wire", "FAILED")
+ANSWER_WORDS = ("accepted", "refused", "no answer")
 
+PANEL_TICK_SECONDS = 0.05
+POLL_SECONDS = 0.3
+FRESH_SECONDS = 1.5
+SCAN_SECONDS = 2.0
+QUEUE_STEP_SECONDS = 2.5
 CRANK_RELEASE_SECONDS = 0.7
+THROTTLE_STEP_PERCENT = 5
+THROTTLE_RESYNC_SECONDS = 1.5
+KNOB_VIEW_STEP_MV = 50
+PANEL_WIDTH = 100
 SENSOR_SETUP = ("edge rpm sensor", "edge enable rpm", "edge enable temp", "edge save")
-DRIVE_TICK_SECONDS = 0.05
+ESCAPE = "\x1b"
+BACKSPACE_KEYS = ("\x7f", "\b")
+CLEAR_LINE_KEY = "\x15"
 
-DRIVE_HELP = """Engine panel. Keys act at once, without Enter:
-  i            ignition on
-  hold SPACE   crank while held; let go and the starter stops, ignition stays on
+KEY_LINES = (
+    "i ignition   hold SPACE crank   + - throttle   0 idle   x STOP",
+    "e enable outputs   s sensors on   b knob+buttons   : type a command   ? help   q STOP+quit",
+)
+TYPING_LINE = "Enter sends   Esc cancels   Ctrl-C is STOP and quit"
+
+PANEL_HELP = """One panel for the whole stand. Keys act at once, without Enter. Nothing here waits:
+a key that cannot work says why in one line and the panel carries on.
+
+  i            ignition on, or off if the edge reports it on (relay 2)
+  hold SPACE   crank while held; let go and the starter stops, ignition stays on (relay 1)
   + or -       throttle %d percent up or down
   0            throttle to idle
   x            STOP: ignition off, starter off, throttle idle
-  q            STOP, then quit"""
+  e            enable the edge's outputs (relay check). No relay should click.
+  s            switch the edge's RPM and temperature reading on by radio, and keep them on
+  b            knob and the two buttons on, or off if they are on
+  :            type any board command, for example  relay ok  or  knob full 2200  or  save
+  ?            this text and the relay wiring checks
+  q            STOP, then quit
 
-THROTTLE_HELP = """Throttle from the keyboard. Type one of these and press Enter:
-  0 to 100   throttle in percent (0 is idle)
-  +  or  -   %d percent more or less
-  Enter      idle
-  q          idle, and quit"""
-CONFIRM_SECONDS = 2.5
-EDGE_WAIT_SECONDS = 20
-ALERT_WORDS = ("not answering", "no answer", "stopped answering", "refused", "not been heard")
-RELAY_1 = "Relay 1 (starter)"
-RELAY_2 = "Relay 2 (ignition)"
+Relay click test: press e once, then i for relay 2, then hold SPACE for relay 1.
+The EDGE lines show what the edge reports, not what was sent."""
 
-EDGE_SILENT_HELP = """The edge board is NOT answering. Nothing was sent to the relays.
-  1. Is the edge board powered? Its red power light must be on.
-  2. Is it within a few metres of the control board?
-  3. Unplug its USB power, plug it back in, and try again."""
-
-WIRING_HELP = """When this tool says a relay is ON (confirmed by the edge) and the relay does not move,
+WIRING_HELP = """When the panel shows a relay ON and the relay does not move,
 the radio and the program are working and the fault is in the wiring.
 
 The relay's LED lights but it does not click: the coil has no 12 V.
@@ -65,26 +75,8 @@ No LED and no click: check the three wires between the ESP32 and the relay modul
   3. Without the computer: pull the wire off ESP32 pin 10 and touch it to an ESP32 G pin.
      Relay 2 must click. If it does, that wire was on the wrong ESP32 pin.
 
-The relay moves the opposite way to what this tool says: the relay polarity setting is wrong.
-  Quit with q and report it. It is corrected with 'relay level high' on the edge console."""
-
-TOGGLE_HELP = """Relay toggle. All six screws on the relay module should be empty.
-  Enter   switch relay 2 (ignition) on, or off if it is on
-  1       switch relay 1 (starter) on%s
-  ?       what to check when a relay does not move
-  q       both relays off, and quit"""
-
-STARTER_NOTE = {
-    "control": "; it lets go by itself after 4 s and needs relay 2 on",
-    "edge": ", or off if it is on; it lets go by itself after 4 s",
-}
-
-HELP_TEXT = """Commands typed here go to the board. Extra commands handled by this tool:
-  test relay   switch the relays on and off with the Enter key
-  check        is the edge answering, and what does it report for each relay
-  help         this text, followed by the board's own command list
-  quit         leave
-"""
+The relay moves the opposite way to what the panel shows: the relay polarity setting is wrong.
+  It is corrected with 'relay level high' on the edge console."""
 
 
 def open_port(path):
@@ -100,18 +92,44 @@ def open_port(path):
     return descriptor
 
 
+def status_fields(text):
+    if not text.startswith("[") or "]" not in text:
+        return None
+    tag, rest = text[1:].split("]", 1)
+    fields = dict(word.split("=", 1) for word in rest.split() if "=" in word)
+    return (tag, fields) if fields else None
+
+
 class Board:
     def __init__(self, path):
         self.path = path
         self.descriptor = open_port(path)
         self.pending = b""
-        self.notes = []
 
     def close(self):
         os.close(self.descriptor)
 
     def send(self, line):
         os.write(self.descriptor, (line.strip() + "\n").encode())
+
+    def split_pending(self):
+        collected = []
+        while b"\n" in self.pending:
+            raw, self.pending = self.pending.split(b"\n", 1)
+            text = raw.decode("utf-8", "replace").strip()
+            if text:
+                collected.append(text)
+        return collected
+
+    def read_ready(self):
+        try:
+            received = os.read(self.descriptor, 4096)
+        except BlockingIOError:
+            return []
+        if received == b"":
+            raise OSError("the board is gone")
+        self.pending += received
+        return self.split_pending()
 
     def lines(self, seconds):
         collected = []
@@ -121,17 +139,8 @@ class Board:
             if remaining <= 0:
                 break
             ready, _, _ = select.select([self.descriptor], [], [], min(0.05, remaining))
-            if not ready:
-                continue
-            try:
-                self.pending += os.read(self.descriptor, 4096)
-            except OSError:
-                break
-            while b"\n" in self.pending:
-                raw, self.pending = self.pending.split(b"\n", 1)
-                text = raw.decode("utf-8", "replace").strip()
-                if text:
-                    collected.append(text)
+            if ready:
+                collected.extend(self.read_ready())
         return collected
 
     def role(self):
@@ -144,7 +153,6 @@ class Board:
         return "unknown"
 
     def status(self):
-        self.notes.extend(self.lines(0.02))
         self.send("status")
         sections = {}
         deadline = time.time() + STATUS_SECONDS
@@ -153,20 +161,10 @@ class Board:
             if sections and not received:
                 break
             for text in received:
-                if not text.startswith("[") or "=" not in text:
-                    self.notes.append(text)
-                    continue
-                tag, rest = text[1:].split("]", 1)
-                fields = sections.setdefault(tag, {})
-                for word in rest.split():
-                    if "=" in word:
-                        key, value = word.split("=", 1)
-                        fields[key] = value
+                parsed = status_fields(text)
+                if parsed is not None:
+                    sections.setdefault(parsed[0], {}).update(parsed[1])
         return sections
-
-    def take_notes(self):
-        notes, self.notes = self.notes, []
-        return notes
 
 
 def edge_report(role, sections):
@@ -188,7 +186,6 @@ def edge_report(role, sections):
         "answering": answering,
         "ign": ignition_on,
         "starter": starter_state,
-        "starter_on": starter_state not in ("off", "?"),
         "outputs_enabled": outputs_enabled,
     }
 
@@ -202,30 +199,16 @@ def describe(report):
         "" if report["outputs_enabled"] else ", outputs not enabled yet (needs 'relay check')")
 
 
-def wait_for_edge(board, role, seconds):
-    deadline = time.time() + seconds
-    announced = False
-    while True:
-        report = edge_report(role, board.status())
-        if report["answering"]:
-            return report
-        if time.time() >= deadline:
-            return report
-        if not announced:
-            print("Waiting up to %d s for the edge board to answer..." % seconds)
-            announced = True
-        time.sleep(0.5)
-
-
 def find_boards():
     found = []
     for path in sorted(glob.glob(PORT_PATTERN)):
         try:
             board = Board(path)
+            role = board.role()
+            board.close()
         except OSError:
             continue
-        found.append((path, board.role()))
-        board.close()
+        found.append((path, role))
     return found
 
 
@@ -240,38 +223,14 @@ def choose_port(wanted_port, wanted_role):
     sys.exit("No %s board found on USB. Boards seen: %s" % (wanted_role, listed))
 
 
+def marked(text):
+    alert = any(word in text for word in ALERT_WORDS)
+    return ("  ! " if alert else "  < ") + text
+
+
 def show(lines):
     for text in lines:
-        alert = any(word in text for word in ALERT_WORDS)
-        print(("  ! " if alert else "  < ") + text)
-
-
-def check(board, role):
-    report = wait_for_edge(board, role, 0)
-    print(describe(report))
-    if not report["answering"]:
-        print(EDGE_SILENT_HELP)
-    return report["answering"]
-
-
-def watch_inputs(board):
-    print("Press the buttons and turn the knob. A new line appears when something changes. Ctrl-C to stop.")
-    shown = None
-    while True:
-        fields = board.status().get("inputs")
-        if fields is None:
-            print("This board does not report its buttons and knob. Is it the control board with the latest firmware?")
-            return
-        line = "CDI button %s   starter button %s   knob %s (%s)   armed %s   inputs %s" % (
-            "DOWN" if fields.get("cdi_button") == "1" else "up",
-            "DOWN" if fields.get("starter_button") == "1" else "up",
-            fields.get("knob", "?"), knob_position(fields),
-            "yes" if fields.get("armed") == "1" else "no",
-            "on" if fields.get("enabled") == "1" else "OFF (type: enable inputs)")
-        if line != shown:
-            print(line)
-            shown = line
-        time.sleep(0.2)
+        print(marked(text))
 
 
 def knob_position(inputs):
@@ -279,355 +238,384 @@ def knob_position(inputs):
     if not millivolts.isdigit():
         return "%s us" % inputs.get("knob_us", "?")
     rounded = (int(millivolts) // KNOB_VIEW_STEP_MV) * KNOB_VIEW_STEP_MV
-    if inputs.get("enabled") == "1" and inputs.get("knob") == "none":
+    if inputs.get("knob") == "none":
         return "%d mV, BROKEN WIRE range: check the three knob wires" % rounded
-    return "%d mV" % rounded
+    return "%d mV, %s us" % (rounded, inputs.get("knob_us", "?"))
 
 
-def throttle_line(sections):
-    inputs = sections.get("inputs", {})
-    edge = sections.get("edge", {})
-    alive = sections.get("link", {}).get("alive") == "1"
-    knob_us = inputs.get("knob_us", "0")
-    rounded = (int(knob_us) // KNOB_VIEW_STEP_US) * KNOB_VIEW_STEP_US if knob_us.isdigit() else 0
-    return "knob %-4s %4d us (%s)   armed %-3s   edge throttle %s us%s%s" % (
-        inputs.get("knob", "?"), rounded, knob_position(inputs),
-        "yes" if inputs.get("armed") == "1" else "no",
-        edge.get("throttle_us", "?") if alive else "?",
-        "   LATCHED (turn the knob to its lowest end)" if alive and edge.get("latch") == "1" else "",
-        "" if alive else "   EDGE NOT ANSWERING")
+class Panel:
+    def __init__(self, wanted_port, idle_us, max_us):
+        self.wanted_port = wanted_port
+        self.idle_us = idle_us
+        self.max_us = max_us
+        self.board = None
+        self.scanned_at = 0.0
+        self.polled_at = 0.0
+        self.sections = {}
+        self.control_heard_at = 0.0
+        self.edge_silent_since = time.time()
+        self.percent = 0
+        self.throttle_key_at = 0.0
+        self.cranking = False
+        self.space_seen_at = 0.0
+        self.queue = []
+        self.queue_sent_at = 0.0
+        self.typing = None
+        self.last_note = None
+        self.drawn = []
+        self.leaving = False
 
+    def width(self):
+        return max(40, min(PANEL_WIDTH, shutil.get_terminal_size((PANEL_WIDTH, 24)).columns - 1))
 
-def throttle_test(board):
-    print("Throttle test with the knob. The throttle cable should be unhooked from the servo arm.")
-    report = wait_for_edge(board, "control", EDGE_WAIT_SECONDS)
-    print(describe(report))
-    if not report["answering"]:
-        print(EDGE_SILENT_HELP)
-        return
-    if "inputs" not in board.status():
-        print("This board does not report its buttons and knob. Is it the control board with the latest firmware?")
-        return
-    if not report["outputs_enabled"]:
-        if not enable_outputs(board, "control")["outputs_enabled"]:
+    def erase(self):
+        if self.drawn:
+            sys.stdout.write("\x1b[%dA\r\x1b[J" % len(self.drawn))
+        self.drawn = []
+
+    def draw(self, force=False):
+        lines = [text[:self.width()] for text in self.dashboard()]
+        if lines == self.drawn and not force:
             return
-    board.send("enable inputs")
-    show(board.lines(REPLY_SECONDS))
-    print("Turn the knob to its lowest end first, then up slowly. A new line appears when something changes.")
-    print("Ctrl-C to stop: the throttle goes to idle and the knob and buttons are switched off again.")
-    shown = None
-    try:
-        while True:
-            line = throttle_line(board.status())
-            show(board.take_notes())
-            if line != shown:
-                print(line)
-                shown = line
-            time.sleep(0.2)
-    except KeyboardInterrupt:
-        print()
-    finally:
-        board.send("disable inputs")
-        board.send("throttle idle")
-        show(board.lines(REPLY_SECONDS))
-        print("Stopped: knob and buttons off, throttle sent to idle.")
-        print("To keep the knob and buttons on at every power-up: enable inputs, then save.")
+        self.erase()
+        sys.stdout.write("".join(text + "\n" for text in lines))
+        sys.stdout.flush()
+        self.drawn = lines
 
+    def say(self, text):
+        self.erase()
+        sys.stdout.write(text + "\n")
+        self.draw(force=True)
 
-def throttle_answer(board):
-    deadline = time.time() + THROTTLE_ANSWER_SECONDS
-    while time.time() < deadline:
-        for text in board.lines(0.1):
-            if text.startswith("throttle") or text.startswith("refused"):
-                if any(word in text for word in THROTTLE_ANSWER_WORDS):
-                    return text
-    return ""
-
-
-def set_throttle(board, percent, idle_us, max_us):
-    width_us = idle_us + (max_us - idle_us) * percent // 100
-    board.lines(0.05)
-    board.send("throttle idle" if percent == 0 else "throttle %d" % width_us)
-    answer = throttle_answer(board)
-    sections = board.status()
-    edge = sections.get("edge", {})
-    if sections.get("link", {}).get("alive") != "1":
-        print("  ! The edge is NOT answering. It puts the throttle at idle by itself.")
-        return 0
-    if "accepted" in answer:
-        print("  throttle %d%%: the edge reports %s us" % (percent, edge.get("throttle_us", "?")))
-        return percent
-    print("  ! not done: %s" % (answer or "no reply from the control board"))
-    if edge.get("latch") == "1" or "latched" in answer:
-        print("  ! The edge wants idle first. Press Enter, then try again.")
-    return 0
-
-
-def throttle_console(board, idle_us, max_us):
-    print(THROTTLE_HELP % THROTTLE_STEP_PERCENT)
-    print("0%% sends idle, 100%% sends %d us. The edge keeps every value inside its own limits." % max_us)
-    report = wait_for_edge(board, "control", EDGE_WAIT_SECONDS)
-    print(describe(report))
-    if not report["answering"]:
-        print(EDGE_SILENT_HELP)
-        return
-    if not report["outputs_enabled"]:
-        if not enable_outputs(board, "control")["outputs_enabled"]:
+    def note(self, text):
+        if text == self.last_note:
             return
-    board.send("disable inputs")
-    board.lines(0.3)
-    percent = set_throttle(board, 0, idle_us, max_us)
-    try:
-        while True:
-            entry = input("throttle %d%% > " % percent).strip().lower()
-            if entry in ("q", "quit", "exit"):
-                break
-            if entry in ("", "i", "idle"):
-                wanted = 0
-            elif entry == "+":
-                wanted = min(100, percent + THROTTLE_STEP_PERCENT)
-            elif entry == "-":
-                wanted = max(0, percent - THROTTLE_STEP_PERCENT)
-            elif entry.isdigit() and int(entry) <= 100:
-                wanted = int(entry)
+        self.last_note = text
+        self.say(marked(text))
+
+    def control_fresh(self):
+        return self.board is not None and (time.time() - self.control_heard_at) < FRESH_SECONDS
+
+    def edge_alive(self):
+        return self.control_fresh() and self.sections.get("link", {}).get("alive") == "1"
+
+    def inputs_on(self):
+        return self.sections.get("inputs", {}).get("enabled") == "1"
+
+    def reported_percent(self):
+        width = self.sections.get("edge", {}).get("throttle_us", "")
+        span = self.max_us - self.idle_us
+        if not width.isdigit() or span <= 0:
+            return 0
+        return max(0, min(100, (int(width) - self.idle_us) * 100 // span))
+
+    def edge_lines(self):
+        edge = self.sections.get("edge", {})
+        if not edge:
+            return ["  no report from the edge yet", ""]
+        features = edge.get("features", "").split(",")
+        outputs = "outputs enabled" if "ign" in features and "starter" in features \
+            else "OUTPUTS NOT ENABLED: press e"
+        flags = ""
+        if edge.get("latch") == "1":
+            flags += "   THROTTLE LATCHED: press 0"
+        if edge.get("locked") == "1":
+            flags += "   STARTER LOCKED: cut the edge's power to reset"
+        if edge.get("rest_s", "0.0") not in ("0.0", "0"):
+            flags += "   starter resting %s s" % edge.get("rest_s")
+        prefix = "  " if self.edge_alive() else "  last report: "
+        return [
+            "%signition %s   starter %s   throttle %d%% (%s us)   %s%s" % (
+                prefix, "ON" if edge.get("ign") == "1" else "off", edge.get("starter", "?"),
+                self.reported_percent(), edge.get("throttle_us", "?"), outputs, flags),
+            "%srpm %s (%s)   pulses %s   temp %s   starter tries %s" % (
+                prefix, edge.get("rpm", "?"), edge.get("engine", "?"), edge.get("pulses", "?"),
+                edge.get("temp", "?"), edge.get("tries", "?")),
+        ]
+
+    def headline(self):
+        if self.board is None:
+            return "CONTROL BOARD is not on USB. Plug it in; looking again every %d s." % SCAN_SECONDS
+        if not self.control_fresh():
+            return "CONTROL BOARD on %s is not replying." % self.board.path
+        if not self.edge_alive():
+            return "EDGE NOT ANSWERING for %d s. Is it powered, and within a few metres?" % (
+                time.time() - self.edge_silent_since)
+        return "EDGE answering"
+
+    def knob_line(self):
+        inputs = self.sections.get("inputs")
+        if not self.control_fresh() or inputs is None:
+            return "KNOB  ?"
+        if not self.inputs_on():
+            return "KNOB and buttons are off: press b"
+        return "KNOB  %s (%s)   armed %s   CDI button %s   starter button %s" % (
+            inputs.get("knob", "?"), knob_position(inputs),
+            "yes" if inputs.get("armed") == "1" else "no",
+            "DOWN" if inputs.get("cdi_button") == "1" else "up",
+            "DOWN" if inputs.get("starter_button") == "1" else "up")
+
+    def dashboard(self):
+        bottom = ["> " + self.typing + "_", TYPING_LINE] if self.typing is not None else list(KEY_LINES)
+        return ["-" * self.width(), self.headline()] + self.edge_lines() + [self.knob_line()] + bottom
+
+    def drop_board(self, reason):
+        if self.board is not None:
+            try:
+                self.board.close()
+            except OSError:
+                pass
+        self.board = None
+        self.queue = []
+        self.cranking = False
+        self.say("  ! " + reason)
+
+    def send(self, command):
+        if self.board is None:
+            self.say("  ! Not sent, the control board is not on USB: %s" % command)
+            return False
+        try:
+            self.board.send(command)
+        except OSError:
+            self.drop_board("The control board was unplugged. Not sent: %s" % command)
+            return False
+        self.last_note = None
+        return True
+
+    def connect(self):
+        now = time.time()
+        if self.board is not None or (now - self.scanned_at) < SCAN_SECONDS:
+            return
+        self.scanned_at = now
+        path = self.wanted_port
+        others = []
+        if path is None:
+            boards = find_boards()
+            matching = [found for found, role in boards if role == "control"]
+            others = ["%s (%s)" % entry for entry in boards if entry[1] != "control"]
+            path = matching[0] if matching else None
+        self.scanned_at = time.time()
+        if path is None:
+            if others:
+                self.note("Only this is on USB: %s. The panel works through the control board." %
+                          ", ".join(others))
+            return
+        try:
+            self.board = Board(path)
+        except OSError:
+            self.board = None
+            return
+        self.sections = {}
+        self.last_note = None
+        self.say("  Control board on %s." % path)
+
+    def take_line(self, text):
+        parsed = status_fields(text)
+        if parsed is None:
+            if text == "[edge] nothing heard yet":
+                self.sections.pop("edge", None)
+                return
+            if self.queue and self.queue_sent_at and any(word in text for word in ANSWER_WORDS):
+                self.queue.pop(0)
+                self.queue_sent_at = 0.0
+            self.note(text)
+            return
+        tag, fields = parsed
+        self.sections[tag] = fields
+        if tag != "link":
+            return
+        now = time.time()
+        self.control_heard_at = now
+        if fields.get("alive") == "1":
+            self.edge_silent_since = now
+
+    def read_board(self):
+        try:
+            for text in self.board.read_ready():
+                self.take_line(text)
+        except OSError:
+            self.drop_board("The control board was unplugged.")
+
+    def run_queue(self):
+        if not self.queue or self.board is None:
+            return
+        now = time.time()
+        if self.queue_sent_at and (now - self.queue_sent_at) < QUEUE_STEP_SECONDS:
+            return
+        if self.queue_sent_at:
+            self.say("  ! no answer to: %s" % self.queue.pop(0))
+            self.queue_sent_at = 0.0
+            if not self.queue:
+                return
+        if self.send(self.queue[0]):
+            self.queue_sent_at = now
+
+    def poll(self):
+        now = time.time()
+        if self.board is None or (now - self.polled_at) < POLL_SECONDS:
+            return
+        self.polled_at = now
+        try:
+            self.board.send("status")
+        except OSError:
+            self.drop_board("The control board was unplugged.")
+
+    def release_crank(self, reason):
+        if not self.cranking:
+            return
+        self.cranking = False
+        if self.send("start off"):
+            self.say("  %s: starter off" % reason)
+
+    def stop(self):
+        self.queue = []
+        self.cranking = False
+        self.percent = 0
+        if self.send("stop"):
+            self.say("  STOP sent")
+
+    def set_throttle(self, percent):
+        if self.inputs_on() and percent != 0:
+            self.say("  ! The knob is on and owns the throttle. Press b to switch it off, then use + and -.")
+            return
+        width_us = self.idle_us + (self.max_us - self.idle_us) * percent // 100
+        if self.send("throttle idle" if percent == 0 else "throttle %d" % width_us):
+            self.percent = percent
+            self.throttle_key_at = time.time()
+            self.say("  throttle %d%% sent" % percent)
+
+    def toggle_ignition(self):
+        if not self.edge_alive():
+            self.say("  ! No fresh report from the edge, so i sends nothing. x sends STOP.")
+            return
+        on = self.sections.get("edge", {}).get("ign") == "1"
+        self.send("ign off" if on else "ign on")
+
+    def toggle_inputs(self):
+        if not self.control_fresh() or "inputs" not in self.sections:
+            self.say("  ! The control board is not replying, so b sends nothing.")
+            return
+        self.send("disable inputs" if self.inputs_on() else "enable inputs")
+
+    def crank(self):
+        if not self.cranking:
+            if not self.send("start"):
+                return
+            self.cranking = True
+            self.say("  cranking while SPACE is held")
+        self.space_seen_at = time.time()
+
+    def press(self, key):
+        if key == " ":
+            self.crank()
+        elif key in ("i", "I"):
+            self.toggle_ignition()
+        elif key in ("x", "X"):
+            self.stop()
+        elif key in ("+", "="):
+            self.set_throttle(min(100, self.percent + THROTTLE_STEP_PERCENT))
+        elif key in ("-", "_"):
+            self.set_throttle(max(0, self.percent - THROTTLE_STEP_PERCENT))
+        elif key == "0":
+            self.set_throttle(0)
+        elif key in ("e", "E"):
+            if self.send("relay check"):
+                self.say("  relay check sent. No relay should click.")
+        elif key in ("s", "S"):
+            self.queue = list(SENSOR_SETUP)
+            self.queue_sent_at = 0.0
+            self.say("  switching the edge's RPM and temperature reading on")
+        elif key in ("b", "B"):
+            self.toggle_inputs()
+        elif key in (":", "\n", "\r"):
+            self.release_crank("typing a command")
+            self.typing = ""
+        elif key == "?":
+            self.say(PANEL_HELP % THROTTLE_STEP_PERCENT + "\n\n" + WIRING_HELP)
+        elif key in ("q", "Q"):
+            self.leaving = True
+
+    def type_key(self, key):
+        if key in ("\n", "\r"):
+            command = self.typing.strip()
+            self.typing = None
+            if command in ("quit", "exit"):
+                self.leaving = True
+            elif command:
+                if self.send(command):
+                    self.say("  > " + command)
+        elif key in BACKSPACE_KEYS:
+            self.typing = self.typing[:-1]
+        elif key == CLEAR_LINE_KEY:
+            self.typing = ""
+        elif key.isprintable():
+            self.typing += key
+
+    def take_keys(self, keys):
+        if keys.startswith(ESCAPE):
+            self.typing = None
+            return
+        for key in keys:
+            if self.typing is not None:
+                self.type_key(key)
             else:
-                print(THROTTLE_HELP % THROTTLE_STEP_PERCENT)
-                continue
-            percent = set_throttle(board, wanted, idle_us, max_us)
-    except (EOFError, KeyboardInterrupt):
-        print()
-    finally:
-        set_throttle(board, 0, idle_us, max_us)
-    print("Left the throttle at idle.")
+                self.press(key)
 
+    def tick(self):
+        now = time.time()
+        if self.cranking and (now - self.space_seen_at) > CRANK_RELEASE_SECONDS:
+            self.release_crank("SPACE let go")
+        if (now - self.throttle_key_at) > THROTTLE_RESYNC_SECONDS and self.edge_alive():
+            self.percent = self.reported_percent()
+        self.connect()
+        self.run_queue()
+        self.poll()
+        self.draw()
 
-def edge_summary(text):
-    fields = dict(word.split("=", 1) for word in text.split() if "=" in word)
-    return "  edge: ignition %s   starter %s   throttle %s us   rpm %s   pulses %s   temp %s%s%s" % (
-        "ON" if fields.get("ign") == "1" else "off", fields.get("starter", "?"),
-        fields.get("throttle_us", "?"), fields.get("rpm", "?"), fields.get("pulses", "?"),
-        fields.get("temp", "?"),
-        "   THROTTLE LATCHED (press 0)" if fields.get("latch") == "1" else "",
-        "   STARTER LOCKED (cut the edge's power to reset)" if fields.get("locked") == "1" else "")
-
-
-def show_drive_lines(lines):
-    for text in lines:
-        if text.startswith("[edge]"):
-            print(edge_summary(text))
-        else:
-            show([text])
-
-
-def command_answer(board):
-    deadline = time.time() + THROTTLE_ANSWER_SECONDS
-    while time.time() < deadline:
-        for text in board.lines(0.1):
-            if not text.startswith("[") and any(word in text for word in THROTTLE_ANSWER_WORDS):
-                return text
-    return "no reply from the control board"
-
-
-def sensors(board):
-    print("Sensors on the edge, switched on from here. The edge only needs power, not a USB cable to this computer.")
-    report = wait_for_edge(board, "control", EDGE_WAIT_SECONDS)
-    print(describe(report))
-    if not report["answering"]:
-        print(EDGE_SILENT_HELP)
-        return
-    for command in SENSOR_SETUP:
-        board.lines(0.05)
-        board.send(command)
-        answer = command_answer(board)
-        print("  %s %s" % ("!" if "accepted" not in answer else " ", answer))
-    print("Turn the hub by hand: 'pulses' goes up by one per turn.")
-    print("Hold the temperature probe tip: 'temp' rises. Ctrl-C to stop.")
-    board.send("status")
-    try:
-        while True:
-            show_drive_lines([text for text in board.lines(0.3) if text.startswith("[edge]")])
-    except KeyboardInterrupt:
-        print()
-
-
-def drive_throttle(board, percent, idle_us, max_us):
-    width_us = idle_us + (max_us - idle_us) * percent // 100
-    board.send("throttle idle" if percent == 0 else "throttle %d" % width_us)
-    print("  throttle %d%%" % percent)
-    return percent
-
-
-def drive(board, idle_us, max_us):
-    print(DRIVE_HELP % THROTTLE_STEP_PERCENT)
-    report = wait_for_edge(board, "control", EDGE_WAIT_SECONDS)
-    print(describe(report))
-    if not report["answering"]:
-        print(EDGE_SILENT_HELP)
-        return
-    if not report["outputs_enabled"]:
-        if not enable_outputs(board, "control")["outputs_enabled"]:
+    def leave(self):
+        self.erase()
+        if self.board is None:
+            print("No control board on USB, so nothing was sent on the way out.")
             return
-    board.send("disable inputs")
-    board.send("throttle idle")
-    show_drive_lines(board.lines(0.4))
-    keyboard = sys.stdin.fileno()
-    keyboard_settings = termios.tcgetattr(keyboard)
-    percent = 0
-    cranking = False
-    space_seen = 0.0
-    try:
-        tty.setcbreak(keyboard)
-        while True:
-            ready, _, _ = select.select([keyboard, board.descriptor], [], [], DRIVE_TICK_SECONDS)
-            if board.descriptor in ready:
-                show_drive_lines(board.lines(0.02))
-            keys = os.read(keyboard, 64).decode("utf-8", "replace") if keyboard in ready else ""
-            if keyboard in ready and keys == "":
-                break
-            leave = False
-            for key in keys:
-                if key == " ":
-                    if not cranking:
-                        board.send("start")
-                        print("  cranking while SPACE is held")
-                        cranking = True
-                    space_seen = time.time()
-                elif key in ("i", "I"):
-                    board.send("ign on")
-                elif key in ("x", "X"):
-                    board.send("stop")
-                    print("  STOP sent")
-                    percent = 0
-                    cranking = False
-                elif key in ("+", "="):
-                    percent = drive_throttle(board, min(100, percent + THROTTLE_STEP_PERCENT), idle_us, max_us)
-                elif key in ("-", "_"):
-                    percent = drive_throttle(board, max(0, percent - THROTTLE_STEP_PERCENT), idle_us, max_us)
-                elif key == "0":
-                    percent = drive_throttle(board, 0, idle_us, max_us)
-                elif key in ("q", "Q"):
-                    leave = True
-            if leave:
-                break
-            if cranking and (time.time() - space_seen) > CRANK_RELEASE_SECONDS:
-                board.send("start off")
-                print("  SPACE let go: starter off")
-                cranking = False
-    except KeyboardInterrupt:
-        print()
-    finally:
-        termios.tcsetattr(keyboard, termios.TCSADRAIN, keyboard_settings)
-        board.send("stop")
-        show_drive_lines(board.lines(REPLY_SECONDS))
-    print("Stopped: ignition off, starter off, throttle idle.")
+        try:
+            self.board.send("stop")
+            show(text for text in self.board.lines(REPLY_SECONDS) if status_fields(text) is None)
+            self.board.close()
+            print("STOP sent: ignition off, starter off, throttle idle.")
+        except OSError:
+            print("The control board was unplugged. The edge stops by itself when it loses the control board.")
+
+    def run(self):
+        keyboard = sys.stdin.fileno()
+        keyboard_settings = termios.tcgetattr(keyboard)
+        print(PANEL_HELP % THROTTLE_STEP_PERCENT)
+        try:
+            tty.setcbreak(keyboard)
+            while not self.leaving:
+                watched = [keyboard] + ([self.board.descriptor] if self.board is not None else [])
+                ready, _, _ = select.select(watched, [], [], PANEL_TICK_SECONDS)
+                if self.board is not None and self.board.descriptor in ready:
+                    self.read_board()
+                if keyboard in ready:
+                    keys = os.read(keyboard, 64).decode("utf-8", "replace")
+                    if keys == "":
+                        break
+                    self.take_keys(keys)
+                self.tick()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            termios.tcsetattr(keyboard, termios.TCSADRAIN, keyboard_settings)
+            self.leave()
 
 
-def confirm(board, role, field, wanted):
-    deadline = time.time() + CONFIRM_SECONDS
-    while True:
-        report = edge_report(role, board.status())
-        if not report["answering"] or report[field] == wanted or time.time() >= deadline:
-            return report
-
-
-def switch(board, role, command, field, wanted, relay_name):
-    board.send(command)
-    report = confirm(board, role, field, wanted)
-    show(board.take_notes())
-    if not report["answering"]:
-        print(EDGE_SILENT_HELP)
-    elif report[field] == wanted:
-        print("%s is %s (confirmed by the edge)." % (relay_name, "ON" if wanted else "OFF"))
-    else:
-        print("The edge did NOT switch %s. It stays %s." % (relay_name, "OFF" if wanted else "ON"))
-    return report
-
-
-def enable_outputs(board, role):
-    board.send("relay check")
-    report = confirm(board, role, "outputs_enabled", True)
-    show(board.take_notes())
-    if report["outputs_enabled"]:
-        print("Outputs enabled on the edge. No relay should have clicked.")
-    else:
-        print("The edge did NOT enable its outputs.")
-    return report
-
-
-def toggle_starter(board, role, report):
-    if role == "edge":
-        wanted = not report["starter_on"]
-        switch(board, role, "starter on" if wanted else "starter off", "starter_on", wanted, RELAY_1)
-        return
-    if report["starter_on"]:
-        print("%s is ON and lets go by itself." % RELAY_1)
-        return
-    if not report["ign"]:
-        print("Switch relay 2 on first with Enter. The edge refuses the starter while ignition is off.")
-        return
-    switch(board, role, "start", "starter_on", True, RELAY_1)
-    print("It lets go by itself after 4 s. Wait 15 s before the next one; three tries per power-up.")
-
-
-def all_off(board, role):
-    board.send("stop")
-    report = confirm(board, role, "ign", False)
-    show(board.take_notes())
-    if not report["answering"]:
-        print("The edge is not answering. It switches ignition off by itself within a second of losing the control board.")
-    elif report["ign"] or report["starter_on"]:
-        print("WARNING: " + describe(report))
-    else:
-        print("Both relays OFF (confirmed by the edge).")
-
-
-def relay_toggle(board, role):
-    print(TOGGLE_HELP % STARTER_NOTE[role])
-    report = wait_for_edge(board, role, EDGE_WAIT_SECONDS)
-    print(describe(report))
-    if not report["answering"]:
-        print(EDGE_SILENT_HELP)
-        return
-    try:
-        while True:
-            key = input("> ").strip().lower()
-            if key == "q":
-                break
-            if key == "?":
-                print(WIRING_HELP)
-                continue
-            if key not in ("", "1"):
-                print(TOGGLE_HELP % STARTER_NOTE[role])
-                continue
-            report = edge_report(role, board.status())
-            show(board.take_notes())
-            if not report["answering"]:
-                print(EDGE_SILENT_HELP)
-                continue
-            if not report["outputs_enabled"]:
-                report = enable_outputs(board, role)
-                if not report["outputs_enabled"]:
-                    continue
-            if key == "1":
-                toggle_starter(board, role, report)
-                continue
-            wanted = not report["ign"]
-            switch(board, role, "ign on" if wanted else "ign off", "ign", wanted, RELAY_2)
-    except (EOFError, KeyboardInterrupt):
-        print()
-    finally:
-        all_off(board, role)
-    print("If both relays switched correctly, keep the outputs enabled at every power-up with:")
-    print("  python3 scripts/stand.py send relay ok")
-
-
-def interactive(board, role):
+def console(board, role):
     print("Connected to the %s board on %s. Type help, or quit to leave." % (role, board.path))
     show(board.lines(0.3))
     while True:
         ready, _, _ = select.select([sys.stdin, board.descriptor], [], [])
         if board.descriptor in ready:
-            show(board.lines(0.1))
+            show(board.read_ready())
         if sys.stdin not in ready:
             continue
         line = sys.stdin.readline()
@@ -636,41 +624,26 @@ def interactive(board, role):
         command = line.strip()
         if command in ("quit", "exit"):
             return
-        if command == "test relay":
-            relay_toggle(board, role)
-            continue
-        if command == "check":
-            check(board, role)
-            continue
-        if command == "help":
-            print(HELP_TEXT)
         if command:
             board.send(command)
-            show(board.lines(REPLY_SECONDS))
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Talk to the engine stand's control or edge board over USB.")
-    parser.add_argument("action", nargs="?", default="console",
-                        choices=["console", "send", "list", "relay-test", "check", "inputs", "throttle-test",
-                                 "throttle", "drive", "sensors"],
-                        help="console: interactive (default). send: one command. "
-                             "list: show connected boards. relay-test: switch the relays with Enter. "
-                             "check: is the edge answering and what it reports. "
-                             "inputs: live view of the control board's buttons and knob. "
-                             "throttle-test: switch the knob on and watch the throttle follow it. "
-                             "throttle: set the throttle from the keyboard, in percent. "
-                             "drive: ignition, hold-to-crank starter, throttle and stop on single keys. "
-                             "sensors: switch the edge's RPM and temperature reading on by radio and watch them.")
+        description="Run the engine stand from one panel, or talk to one of its boards over USB.")
+    parser.add_argument("action", nargs="?", default="panel",
+                        choices=["panel", "console", "send", "list"],
+                        help="panel: the whole stand on single keys, through the control board (default). "
+                             "console: type commands to one board and read its replies. "
+                             "send: one command. list: show connected boards.")
     parser.add_argument("command", nargs="*", help="words of the command for 'send'")
     parser.add_argument("--board", default="control", choices=["control", "edge"],
-                        help="which board to talk to (default: control)")
+                        help="which board 'console' and 'send' talk to (default: control)")
     parser.add_argument("--port", help="serial port, if you do not want auto-detection")
     parser.add_argument("--idle-us", type=int, default=1000,
-                        help="servo pulse width that 'throttle' treats as 0 percent (default 1000)")
+                        help="servo pulse width the panel treats as 0 percent throttle (default 1000)")
     parser.add_argument("--max-us", type=int, default=2000,
-                        help="servo pulse width that 'throttle' sends for 100 percent (default 2000)")
+                        help="servo pulse width the panel sends for 100 percent throttle (default 2000)")
     arguments = parser.parse_args()
 
     if arguments.action == "list":
@@ -679,6 +652,12 @@ def main():
             print("No boards on USB.")
         for path, role in boards:
             print("%s  %s" % (path, role))
+        return
+
+    if arguments.action == "panel" and arguments.board == "control":
+        if not sys.stdin.isatty():
+            sys.exit("The panel needs a terminal. For one command use: stand.py send <command>")
+        Panel(arguments.port, arguments.idle_us, arguments.max_us).run()
         return
 
     board = Board(choose_port(arguments.port, arguments.board))
@@ -690,30 +669,8 @@ def main():
             board.send(" ".join(arguments.command))
             show(board.lines(REPLY_SECONDS))
             print("  " + describe(edge_report(arguments.board, board.status())))
-        elif arguments.action == "relay-test":
-            board.lines(0.2)
-            relay_toggle(board, arguments.board)
-        elif arguments.action == "sensors":
-            board.lines(0.2)
-            sensors(board)
-        elif arguments.action == "drive":
-            board.lines(0.2)
-            drive(board, arguments.idle_us, arguments.max_us)
-        elif arguments.action == "throttle":
-            board.lines(0.2)
-            throttle_console(board, arguments.idle_us, arguments.max_us)
-        elif arguments.action == "throttle-test":
-            board.lines(0.2)
-            throttle_test(board)
-        elif arguments.action == "inputs":
-            board.lines(0.2)
-            watch_inputs(board)
-        elif arguments.action == "check":
-            board.lines(0.2)
-            if not check(board, arguments.board):
-                sys.exit(1)
         else:
-            interactive(board, arguments.board)
+            console(board, arguments.board)
     except KeyboardInterrupt:
         print()
     except OSError:

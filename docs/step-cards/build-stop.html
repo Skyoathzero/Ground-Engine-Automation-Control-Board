@@ -765,9 +765,9 @@
         <span class="who build">Mechanic builds</span>
         <ol><li><label><input type="checkbox"><span>Mount a push button where it is easy to reach from beside the engine, away from the propeller.</span></label></li><li><label><input type="checkbox"><span>One leg of the button to ESP32 <code>GPIO9</code>.</span></label></li><li><label><input type="checkbox"><span>The other leg to ESP32 <code>GND</code>.</span></label></li></ol>
         <span class="who test">You test</span>
-        <ol><li><label><input type="checkbox"><span>With the beeper from <code>GPIO9</code> to <code>GND</code>: it beeps only while the button is pressed.</span></label></li><li><label><input type="checkbox"><span>Edge board on the computer. Type <code>enable button</code>, then <code>status</code>: the button line shows it released.</span></label></li><li><label><input type="checkbox"><span>Hold the button and type <code>status</code>: it shows pressed, and the throttle is at idle and latched.</span></label></li><li><label><input type="checkbox"><span>Type <code>save</code>, so the button is read after every power-up.</span></label></li></ol>
-        <p class="pass"><b>Pass</b> the edge sees every press, and holds the throttle at idle while the button is down.</p>
-        <p class="stop"><b>Stop if</b> the edge shows the button pressed while nobody touches it.</p>
+        <ol><li><label><input type="checkbox"><span>With the beeper from <code>GPIO9</code> to <code>GND</code>: it beeps only while the button is pressed.</span></label></li><li><label><input type="checkbox"><span>Edge on its own power, control board on the computer, panel running. Press <code>:</code> and type <code>edge enable button</code>.</span></label></li><li><label><input type="checkbox"><span>Press <code>+</code> twice: the panel shows throttle 10%.</span></label></li><li><label><input type="checkbox"><span>Press the stop button: the panel shows throttle 0% and <code>THROTTLE LATCHED</code>. Let go, then press <code>0</code>: the latch clears.</span></label></li><li><label><input type="checkbox"><span>Press <code>:</code> and type <code>edge save</code>, so the button is read after every power-up.</span></label></li></ol>
+        <p class="pass"><b>Pass</b> every press sends the throttle to idle and holds it there until <code>0</code> is pressed.</p>
+        <p class="stop"><b>Stop if</b> the panel shows <code>THROTTLE LATCHED</code> while nobody touches the button.</p>
       </div>
     </div>
   </article>
