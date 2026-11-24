@@ -234,11 +234,12 @@ def body():
     <tr><td><code>watch on</code></td><td>Prints the edge board's report every second</td></tr>
     <tr><td>BOOT button on the board</td><td>Sends <code>ign on</code>, or <code>ign off</code> if ignition is already on</td></tr>
     <tr><td><code>enable inputs</code>, <code>disable inputs</code></td><td>Switches the CDI button, starter button and throttle knob of card K1 on or off</td></tr>
-    <tr><td><code>knob idle 1100</code></td><td>A knob reading below this counts as idle</td></tr>
+    <tr><td><code>knob full 2200</code></td><td>The knob reading in millivolts that means full throttle, 1000 to 2600 in steps of 100</td></tr>
+    <tr><td><code>knob idle 1100</code></td><td>A knob width below this counts as idle, 1010 to 1500</td></tr>
     <tr><td><code>save</code></td><td>Keeps the inputs on at every power-up</td></tr>
     <tr><td>CDI button</td><td>Sends <code>ign on</code>, or <code>stop</code> if ignition is already on</td></tr>
     <tr><td>Starter button</td><td>Sends <code>start</code></td></tr>
-    <tr><td>Throttle knob</td><td>Opens the throttle only after it has been at idle; sends idle when its signal disappears</td></tr>
+    <tr><td>Throttle knob</td><td>Opens the throttle only after it has been at idle; sends idle when its reading is in the broken-wire range</td></tr>
   </table>
   <h3>On the edge board's own console</h3>
   <table>

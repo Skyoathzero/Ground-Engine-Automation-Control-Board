@@ -21,8 +21,12 @@ PICTURE_WORDS = {
     "The thick motor cable is not touched.": "Kabel motor yang tebal tidak disentuh.",
     "No power bank: the battery feeds everything.": "Tanpa power bank: semua dari aki.",
     "Find the button A and B pins with the beeper first.": "Cari dulu pin tombol A dan B dengan buzzer.",
-    "Knob: Man light on. Never press Select.": "Knob: lampu Man menyala. Jangan tekan Select.",
-    "Knob OUT has 9 pins in 3 equal levels. Use any S pin.": "OUT knob: 9 pin, 3 tingkat yang sama. Pakai pin S mana saja.",
+    "Wiper: the screw that changes against both others when the knob turns.":
+        "Wiper: sekrup yang nilainya berubah terhadap dua sekrup lain saat knob diputar.",
+    "Throttle runs backwards: swap the two end wires.": "Gas terbalik: tukar dua kabel ujung.",
+    "which screw is the wiper ? check with the meter": "sekrup mana wiper ? cek dengan meter",
+    "end": "ujung",
+    "throttle": "gas",
     "push button": "tombol tekan",
     "spark must stay the same with this board connected ?": "percikan harus tetap sama dengan papan ini terpasang ?",
     "tap signal and ground only, never the supply wire ?": "sadap sinyal dan ground saja, jangan kabel catu ?",
@@ -95,9 +99,9 @@ EDGE_PINS = [
 CONTROL_PINS = [
     ("`13`", "Tombol CDI (hijau)", "K1"),
     ("`14`", "Tombol starter (merah)", "K1"),
-    ("`4`", "Knob gas, `OUT S`", "K1"),
-    ("`3V3`", "Knob gas, `IN +`", "K1"),
-    ("`G`", "Modul tombol `GND`, knob gas `IN −`", "K1"),
+    ("`4`", "Knob gas, sekrup wiper", "K1"),
+    ("`3V3`", "Knob gas, sekrup ujung, lewat resistor 3,3 kΩ", "K1"),
+    ("`G`", "Modul tombol `GND`, knob gas sekrup ujung lainnya", "K1"),
 ]
 
 CARDS = [
@@ -129,17 +133,17 @@ CARDS = [
             "Modul tombol `GND` → ESP32 `G`.",
             "Pin tombol A → ESP32 `13`. Ini tombol CDI (hijau).",
             "Pin tombol B → ESP32 `14`. Ini tombol starter (merah).",
-            "Knob `IN +` → ESP32 `3V3`. Jangan ke 5 V.",
-            "Knob `IN −` → ESP32 `G`.",
-            "`OUT` knob punya 9 pin: 3 tingkat yang sama. Buzzer dari `IN +` lalu `IN −` ke pin `OUT`: kolom yang tidak bunyi dengan keduanya = `S`.",
-            "Salah satu pin `OUT S` → ESP32 `4`.",
-            "Tutup tombol `Select` di knob dengan selotip.",
+            "Ohmmeter di sekrup papan knob, dua-dua, sambil knob diputar. Pasangan yang tetap sekitar 10 kΩ = dua ujung. Sekrup ketiga = wiper: sekrup [blank].",
+            "Sekrup ujung pertama → resistor 3,3 kΩ → ESP32 `3V3`. Jangan ke 5 V.",
+            "Sekrup wiper → ESP32 `4`.",
+            "Sekrup ujung kedua → ESP32 `G`.",
         ],
         "check": [
-            "ESP32 diberi daya: lampu `Man` di knob menyala. Mati: stop, lapor.",
-            "Knob `IN +` ke `IN −`: [blank] V. Harus sekitar 3,3 V.",
+            "ESP32 diberi daya. Voltmeter dari `G` ke sekrup wiper, knob habis ke bawah: [blank] V. Harus di bawah 0,15 V.",
+            "Knob habis ke atas: [blank] V. Harus antara 2,0 dan 2,7 V.",
+            "Tegangan turun saat knob diputar naik: tukar dua kabel ujung.",
         ],
-        "stop": "lampu `Neutral` atau `Auto` menyala. Cabut daya ESP32 kontrol, pasang lagi, pastikan `Man`.",
+        "stop": "tegangan wiper di atas 2,8 V. Resistor 3,3 kΩ belum terpasang, atau kabel `G` lepas.",
     },
     {
         "id": "X1", "layout": "A7", "title": "Tombol stop di mesin", "tag": "di mesin · gas ke idle saat ditekan",
