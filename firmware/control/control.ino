@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <WiFi.h>
+#include <driver/gpio.h>
 #include <esp_mac.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
@@ -25,6 +26,23 @@ constexpr uint32_t kWatchEveryMs = 1000;
 constexpr uint8_t kRadioChannel = 1;
 constexpr uint32_t kConsoleBaud = 115200;
 }
+
+namespace knob_sampling {
+constexpr uint32_t kSampleEveryMs = 5;
+constexpr uint8_t kReadsPerSample = 8;
+constexpr int32_t kSmoothingDivisor = 4;
+constexpr uint8_t kFractionBits = 4;
+constexpr uint16_t kSteadyBandUs = 4;
+}
+
+struct KnobSampler {
+  bool sampled;
+  uint16_t fresh_mv;
+  uint32_t smoothed_scaled_mv;
+  uint32_t sampled_ms;
+  uint16_t steady_us;
+  bool present;
+};
 
 struct DebouncedButton {
   uint8_t pin;
@@ -87,21 +105,8 @@ bool knob_command_unconfirmed = false;
 constexpr uint8_t kNoKnobRefusalShown = 0xFF;
 constexpr uint8_t kKnobNoAnswerShown = 0xFE;
 uint8_t knob_refusal_shown = kNoKnobRefusalShown;
-volatile uint32_t knob_rise_us = 0;
-volatile uint32_t knob_width_us = 0;
-volatile uint32_t knob_pulse_ms = 0;
-volatile bool knob_pulse_seen = false;
-
-void IRAM_ATTR on_knob_edge() {
-  const uint32_t now_us = micros();
-  if (digitalRead(pins::kKnobSignal) == HIGH) {
-    knob_rise_us = now_us;
-    return;
-  }
-  knob_width_us = now_us - knob_rise_us;
-  knob_pulse_ms = millis();
-  knob_pulse_seen = true;
-}
+KnobSampler knob_sampler = {};
+operator_input::KnobVoltage knob_voltage;
 
 void on_radio_sent(const esp_now_send_info_t*, esp_now_send_status_t status) {
   if (status == ESP_NOW_SEND_SUCCESS) {
@@ -311,6 +316,11 @@ operator_input::PendingOwner pending_owner() {
   return operator_input::PendingOwner::Button;
 }
 
+bool knob_idle_setting_allowed(uint32_t idle_below_us) {
+  return idle_below_us >= operator_input::kKnobIdleBelowLowestUs &&
+         idle_below_us <= operator_input::kKnobIdleBelowHighestUs;
+}
+
 void seed_button(DebouncedButton& button) {
   button.raw_last = digitalRead(button.pin) == LOW;
   button.pressed = button.raw_last;
@@ -323,14 +333,65 @@ void set_inputs_enabled(bool enabled) {
   if (enabled) {
     pinMode(pins::kIgnitionButton, INPUT_PULLUP);
     pinMode(pins::kStarterButton, INPUT_PULLUP);
-    pinMode(pins::kKnobSignal, INPUT_PULLDOWN);
     seed_button(ignition_button);
     seed_button(starter_button);
-    knob_pulse_seen = false;
-    attachInterrupt(digitalPinToInterrupt(pins::kKnobSignal), on_knob_edge, CHANGE);
-  } else {
-    detachInterrupt(digitalPinToInterrupt(pins::kKnobSignal));
+    analogSetPinAttenuation(pins::kKnobSignal, ADC_11db);
+    analogReadMilliVolts(pins::kKnobSignal);
+    gpio_pullup_en(static_cast<gpio_num_t>(pins::kKnobSignal));
+    knob_sampler = {};
+    knob_sampler.present = true;
   }
+}
+
+uint16_t knob_smoothed_mv() {
+  return static_cast<uint16_t>(knob_sampler.smoothed_scaled_mv >> knob_sampling::kFractionBits);
+}
+
+void sample_knob(uint32_t now_ms) {
+  const bool due = !knob_sampler.sampled ||
+                   (now_ms - knob_sampler.sampled_ms) >= knob_sampling::kSampleEveryMs;
+  if (!due) return;
+  uint32_t sum_mv = 0;
+  for (uint8_t read = 0; read < knob_sampling::kReadsPerSample; ++read) {
+    sum_mv += analogReadMilliVolts(pins::kKnobSignal);
+  }
+  const uint32_t fresh_mv =
+      min<uint32_t>(sum_mv / knob_sampling::kReadsPerSample, operator_input::kKnobHighestReadingMv);
+  const int32_t fresh_scaled_mv = static_cast<int32_t>(fresh_mv << knob_sampling::kFractionBits);
+  const int32_t smoothed_scaled_mv = static_cast<int32_t>(knob_sampler.smoothed_scaled_mv);
+  knob_sampler.smoothed_scaled_mv =
+      knob_sampler.sampled
+          ? static_cast<uint32_t>(smoothed_scaled_mv + (fresh_scaled_mv - smoothed_scaled_mv) /
+                                                           knob_sampling::kSmoothingDivisor)
+          : static_cast<uint32_t>(fresh_scaled_mv);
+  knob_sampler.fresh_mv = static_cast<uint16_t>(fresh_mv);
+  knob_sampler.sampled_ms = now_ms;
+  knob_sampler.sampled = true;
+}
+
+operator_input::KnobReading read_knob(uint32_t now_ms) {
+  sample_knob(now_ms);
+  const operator_input::KnobReading fresh =
+      operator_input::knob_reading(knob_sampler.fresh_mv, knob_voltage);
+  const operator_input::KnobReading smoothed =
+      operator_input::knob_reading(knob_smoothed_mv(), knob_voltage);
+  const bool present = fresh.present && smoothed.present;
+  if (!present && knob_sampler.present) {
+    Serial.printf("[inputs] knob: reading %u mV is in the broken-wire range, throttle goes to idle. "
+                  "Check the three knob wires\n",
+                  knob_sampler.fresh_mv);
+  }
+  knob_sampler.present = present;
+  if (!present) return {false, 0};
+  const uint16_t moved_us = smoothed.width_us > knob_sampler.steady_us
+                                ? smoothed.width_us - knob_sampler.steady_us
+                                : knob_sampler.steady_us - smoothed.width_us;
+  const bool at_an_end = smoothed.width_us == operator_input::kKnobIdleWidthUs ||
+                         smoothed.width_us == operator_input::kKnobFullWidthUs;
+  if (moved_us >= knob_sampling::kSteadyBandUs || at_an_end) {
+    knob_sampler.steady_us = smoothed.width_us;
+  }
+  return {true, knob_sampler.steady_us};
 }
 
 void service_inputs() {
@@ -342,14 +403,10 @@ void service_inputs() {
   if (inputs_enabled) {
     input.ignition_button = sample_button(ignition_button, now_ms);
     input.starter_button = sample_button(starter_button, now_ms);
-    noInterrupts();
-    const bool pulse_seen = knob_pulse_seen;
-    const uint32_t width_us = knob_width_us;
-    const uint32_t pulse_ms = knob_pulse_ms;
-    interrupts();
-    input.knob_width_us = width_us > UINT16_MAX ? UINT16_MAX : static_cast<uint16_t>(width_us);
-    input.knob = operator_input::classify_knob(pulse_seen, input.knob_width_us,
-                                               now_ms - pulse_ms, operator_settings);
+    const operator_input::KnobReading knob = read_knob(now_ms);
+    input.knob_width_us = knob.width_us;
+    input.knob = operator_input::classify_knob(knob.present, knob.width_us,
+                                               now_ms - knob_sampler.sampled_ms, operator_settings);
   }
   const bool knob_command_replaced = knob_command_tracked && control_link.pending &&
                                      control_link.pending_id != knob_command_id;
@@ -433,13 +490,16 @@ void print_status() {
   } else {
     Serial.println("[edge] nothing heard yet");
   }
-  Serial.printf("[inputs] enabled=%d cdi_button=%d starter_button=%d knob=%s knob_us=%u armed=%d "
-                "told=%s idle_below_us=%u pins=%u,%u,%u\n",
+  Serial.printf("[inputs] enabled=%d cdi_button=%d starter_button=%d knob=%s knob_us=%u knob_mv=%u "
+                "armed=%d told=%s idle_below_us=%u idle_below_mv=%u full_at_mv=%u fault_from_mv=%u "
+                "pins=%u,%u,%u\n",
                 inputs_enabled, operator_seen.ignition_button, operator_seen.starter_button,
                 operator_input::knob_text(operator_seen.knob), operator_seen.knob_width_us,
-                operator_state.armed, operator_input::told_text(operator_state.told),
-                operator_settings.knob_idle_below_us, pins::kIgnitionButton, pins::kStarterButton,
-                pins::kKnobSignal);
+                inputs_enabled ? knob_smoothed_mv() : 0, operator_state.armed,
+                operator_input::told_text(operator_state.told),
+                operator_settings.knob_idle_below_us, knob_voltage.idle_below_mv,
+                knob_voltage.full_at_mv, knob_voltage.fault_from_mv, pins::kIgnitionButton,
+                pins::kStarterButton, pins::kKnobSignal);
 }
 
 void print_help() {
@@ -452,7 +512,8 @@ void print_help() {
   Serial.println("log frames on|off");
   Serial.println("BOOT button: sends ign on, or ign off when the edge reports ignition on");
   Serial.println("enable inputs | disable inputs | save   (CDI button, starter button and throttle knob)");
-  Serial.println("knob idle <width_us>   (a knob reading below this is idle; the knob opens the throttle only after it was at idle)");
+  Serial.println("knob idle <width_us>   (a knob width below this is idle, 1010 to 1500; the knob opens the throttle only after it was at idle)");
+  Serial.println("knob full <millivolts>   (the knob reading that means full throttle, 1000 to 2600 in steps of 100; status shows the reading as knob_mv)");
 }
 
 bool parse_number(const char* text, uint32_t& value) {
@@ -583,19 +644,30 @@ void handle_line(char* line) {
   if (strcmp(first, "save") == 0) {
     settings_store.putBool("inputs", inputs_enabled);
     settings_store.putUShort("knob_idle", operator_settings.knob_idle_below_us);
-    Serial.printf("saved: inputs %s at power-up, knob idle below %u us\n",
-                  inputs_enabled ? "enabled" : "disabled", operator_settings.knob_idle_below_us);
+    settings_store.putUShort("knob_full", knob_voltage.full_at_mv);
+    Serial.printf("saved: inputs %s at power-up, knob idle below %u us, knob full at %u mV\n",
+                  inputs_enabled ? "enabled" : "disabled", operator_settings.knob_idle_below_us,
+                  knob_voltage.full_at_mv);
     return;
   }
   if (strcmp(first, "knob") == 0 && second != nullptr && strcmp(second, "idle") == 0) {
     uint32_t width_us = 0;
-    if (parse_number(third, width_us) && width_us >= operator_settings.knob_valid_min_us &&
-        width_us <= operator_settings.knob_valid_max_us) {
+    if (parse_number(third, width_us) && knob_idle_setting_allowed(width_us)) {
       operator_settings.knob_idle_below_us = static_cast<uint16_t>(width_us);
       Serial.printf("knob idle: below %u us\n", operator_settings.knob_idle_below_us);
       return;
     }
-    Serial.println("usage: knob idle <width_us>");
+    Serial.println("usage: knob idle <width_us>   (1010 to 1500)");
+    return;
+  }
+  if (strcmp(first, "knob") == 0 && second != nullptr && strcmp(second, "full") == 0) {
+    uint32_t full_at_mv = 0;
+    if (parse_number(third, full_at_mv) && operator_input::knob_full_level_allowed(full_at_mv)) {
+      knob_voltage.full_at_mv = static_cast<uint16_t>(full_at_mv);
+      Serial.printf("knob full: at %u mV\n", knob_voltage.full_at_mv);
+      return;
+    }
+    Serial.println("usage: knob full <millivolts>   (1000 to 2600 in steps of 100)");
     return;
   }
 
@@ -688,8 +760,15 @@ void setup() {
   uint32_t boot = esp_random();
   if (boot == 0) boot = 1;
   control_link.boot = boot;
-  operator_settings.knob_idle_below_us =
+  const uint16_t saved_idle_below_us =
       settings_store.getUShort("knob_idle", operator_settings.knob_idle_below_us);
+  if (knob_idle_setting_allowed(saved_idle_below_us)) {
+    operator_settings.knob_idle_below_us = saved_idle_below_us;
+  }
+  const uint16_t saved_full_at_mv = settings_store.getUShort("knob_full", knob_voltage.full_at_mv);
+  if (operator_input::knob_full_level_allowed(saved_full_at_mv)) {
+    knob_voltage.full_at_mv = saved_full_at_mv;
+  }
   set_inputs_enabled(settings_store.getBool("inputs", false));
   const bool radio_ok = start_radio();
   if (radio_ok) register_radio_peer();

@@ -8,7 +8,7 @@ Every safety and link requirement is written as a law, proven on a model, and sh
 - `reachable at shipped settings`: the shipped constants allow the counter-example, not yet reproduced on the real code.
 - `model-only`: proven on a hand-written TLA+ model that the C++ follows line by line. Nothing checks the C++ against the model mechanically.
 
-Every law below is `model-only`. Moving them to `reproduced` needs the seeded simulator, which has not been approved yet.
+Every law below is `model-only`, except the knob voltage laws V1 to V5, which are `reproduced`. Moving the others to `reproduced` needs the seeded simulator, which has not been approved yet.
 
 ## Engine safety laws
 
@@ -80,6 +80,22 @@ TLC result: 2 of 2 scenarios pass (77,400 states), 7 of 7 reachability checks pa
 
 Law O10 was added after the first nine, when writing the firmware showed a gap none of them covered: a knob command that got no answer, or that a button command replaced, would have been taken as delivered, and with the knob back at idle the edge could have stayed open. The first version of the model had no lost commands in it, so it could not have shown this. The model was extended with lost, refused and replaced commands, law O10 was added with two planted bugs it rejects, and the firmware was written to that model: the control board forgets what it told the edge whenever a knob command is not confirmed, and sends it again.
 
+## Knob voltage laws
+
+Code: `firmware/core/src/operator_input.h`, function `knob_reading`, which turns the potentiometer's reading in millivolts into "no signal" or a servo pulse width, and `classify_knob`, which turns that into `none`, `idle` or `open` for the operator laws above. Proof: `firmware/core/src/operator_input.cpp`, namespace `knob_voltage_laws`.
+
+There is no separate model. The compiler runs the shipped function for every reading from 0 to 4095 mV, at each of the 17 allowed `knob full` settings (1000 to 2600 mV in steps of 100) and, where the idle setting matters, at the lowest, shipped and highest `knob idle` settings. The build fails if any case breaks a law. The idle level (150 mV) and the broken-wire level (2800 mV) are fixed.
+
+| Law | Guarantee | Name in the code |
+|---|---|---|
+| V1 | A reading at or above the broken-wire level is never a knob signal: it is reported as `none`, which laws O7 to O9 turn into idle. | `BrokenWireIsNoSignal` |
+| V2 | A reading below the idle level gives exactly the idle width, and that width counts as `idle` at every allowed `knob idle` setting. | `LowReadingIsIdle` |
+| V3 | A reading that is a signal gives a width from 1000 to 2000 us, never outside, and is never reported as `none`. | `WidthStaysInServoRange` |
+| V4 | A higher reading never gives a narrower width, and one more millivolt never changes the width by more than 2 us. | `MoreVoltageNeverLessThrottle` |
+| V5 | The idle level itself still gives the idle width, every reading from the full level up to the broken-wire level gives exactly 2000 us, and the full level is always below the broken-wire level. | `FullLevelGivesFullWidth` |
+
+Result: all five hold at every setting checked, on the host compiler and in the board build. 9 of 9 planted bugs are rejected by the law each names (`firmware/core/knob_voltage.mutations`, run by `scripts/plant_bugs.py`). All five laws are `reproduced`: the check runs the real function, not a model of it.
+
 ## Temperature sensor laws
 
 Model: `tla/Thermo.tla`. Code: `firmware/core/src/thermocouple.cpp`, functions `read_due` and `interpret`, called from `firmware/edge/edge.ino`.
@@ -107,9 +123,12 @@ TLC result: 3 of 3 runs pass (397,731 states), 5 of 5 reachability checks pass, 
 - Liveness is not stated: no law says a command is eventually acknowledged.
 - Feature switches, the console parser, settings storage and pin handling are in the sketches and are not covered by any law.
 - The control board can switch the edge's rpm, button, led and temp features on and off by radio and save them. The edge refuses that for ignition, starter and servo, which still need `relay check`. That refusal is plain code in the edge sketch, not a law.
-- The operator model treats button debouncing, the knob's pulse measurement and the 100 ms spacing of knob commands as given. Law O1's "already held when the inputs are switched on" depends on the sketch reading each button's level at that moment, before the first step. They are in the control sketch and are not covered by a law.
+- The operator model treats button debouncing, the knob's voltage sampling and the 100 ms spacing of knob commands as given. Law O1's "already held when the inputs are switched on" depends on the sketch reading each button's level at that moment, before the first step. They are in the control sketch and are not covered by a law.
 - Law O10 says a command is on its way, not that it arrives. How long the throttle can stay open after the knob closes is bounded by the link's give-up time, about one second, and after that by the edge's own link timeout. No law states that bound.
-- The throttle knob module has a `Select` button that switches it to a fixed mid position or a continuous sweep. The firmware cannot tell either from a hand on the knob. Law O8 does not help once the knob has been at idle.
+- Laws V1 to V5 cover the arithmetic from millivolts to a width. Taking the reading is in the control sketch and is not covered by a law: eight ADC reads averaged every 5 ms, a smoothing filter, and a 4 us band that keeps a still knob from sending new commands. A reading counts as a signal only if both the newest average and the smoothed value are below the broken-wire level.
+- Which knob wire faults are caught depends on the wiring, not on a law. With the 3.3 kΩ resistor in the `3V3` wire and the pull-up on pin 4: a lost ground wire and a lost wiper wire both read near 3.3 V and are caught by V1. A lost `3V3` wire is not caught: the reading falls to at most about 0.6 V, so the throttle goes to a lower opening than the knob asks for, or to idle, never higher.
+- Without the resistor in the `3V3` wire, the top of the knob's travel reads above the broken-wire level, so turning the knob fully up sends idle. A lost ground wire is still caught.
+- A contact that is failing slowly can pass through readings that look like a higher throttle before it reaches the broken-wire level. The first such reading can be sent; the next step sends idle.
 - Disabling the inputs with the throttle open leaves the edge where it is. Laws O9 and O10 apply only while the inputs are on.
 - Nothing checks `thermocouple.cpp` against `Thermo.tla` mechanically; the C++ is checked against the model by reading only.
 - The MAX6675 bit-bang pin switching, microsecond delays and GPIO mode changes are in `firmware/edge/edge.ino` and are not covered by any law.
@@ -128,7 +147,9 @@ TLC result: 3 of 3 runs pass (397,731 states), 5 of 5 reachability checks pass, 
 - The thermocouple chip ties the probe's negative wire to ground. A probe tip bonded to engine metal that shares the supply negative is reported to read 0 or jump; no law detects that, and a wrong but plausible reading is passed on as valid.
 - The operator model assumes the control board's loop runs at least once between any two changes of its inputs, so no press or link drop is shorter than one loop.
 - Throttle commands typed on the control console while the inputs are on are outside the operator laws.
-- The knob's pulse width is sent to the edge unchanged, as a servo pulse width. The edge clamps it to its own idle and maximum limits.
+- The width computed from the knob is sent to the edge unchanged, as a servo pulse width. The edge clamps it to its own idle and maximum limits.
+- The knob laws assume the control board's ADC reads at least 2800 mV when pin 4 is at 3.3 V, and that the internal pull-up on pin 4 stays on while the pin is read as an analog input. Both are measured on the board, not proven: see the K1 test.
+- The ADC's reading is assumed to rise with the voltage on the pin. Its error of a few tens of millivolts moves the knob positions for idle and full slightly and nothing else.
 - Once the relay check has been confirmed with `relay ok`, the edge enables ignition, starter and servo at every power-up. There is no local arming input, by the owner's decision on 2026-11-21, so nothing at the engine stops it short of cutting its power, the starter line's arm switch, or the CDI supply.
 - The temperature reading is for monitoring only and is never passed to `engine::Input` or used in any engine safety decision.
 - The MAX6675 is wired with its `T-` input grounded so its open-thermocouple detector operates, and the shipped 250 ms read interval exceeds the chip's 220 ms maximum conversion time.

@@ -16,6 +16,10 @@ for source in "$repo"/firmware/core/src/*.cpp; do
   clang++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only "$source"
 done
 
+echo "== knob voltage laws reject their planted bugs"
+python3 "$repo/scripts/plant_bugs.py" "$repo/firmware/core/knob_voltage.mutations" \
+  "$repo/firmware/core/src" operator_input.cpp | grep -E "^(MISSED|UNCOVERED|SUMMARY|UNAVAILABLE|FAIL)"
+
 echo "== edge firmware builds"
 arduino-cli compile --fqbn "$edge_board" --library "$repo/firmware/core" \
   --build-path "$build/edge" --warnings all "$repo/firmware/edge" | tail -n 2

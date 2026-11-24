@@ -18,6 +18,42 @@ struct Settings {
   uint32_t resend_every_ms = 100;
 };
 
+struct KnobVoltage {
+  uint16_t idle_below_mv = 150;
+  uint16_t full_at_mv = 2200;
+  uint16_t fault_from_mv = 2800;
+};
+
+struct KnobReading {
+  bool present = false;
+  uint16_t width_us = 0;
+};
+
+constexpr uint16_t kKnobIdleWidthUs = 1000;
+constexpr uint16_t kKnobFullWidthUs = 2000;
+constexpr uint16_t kKnobHighestReadingMv = 4095;
+constexpr uint16_t kKnobFullLevelsMv[] = {1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800,
+                                          1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600};
+constexpr uint16_t kKnobIdleBelowLowestUs = 1010;
+constexpr uint16_t kKnobIdleBelowHighestUs = 1500;
+
+constexpr KnobReading knob_reading(uint16_t millivolts, const KnobVoltage& voltage) {
+  if (millivolts >= voltage.fault_from_mv) return {false, 0};
+  if (millivolts < voltage.idle_below_mv) return {true, kKnobIdleWidthUs};
+  if (millivolts >= voltage.full_at_mv) return {true, kKnobFullWidthUs};
+  const uint32_t span_mv = static_cast<uint32_t>(voltage.full_at_mv - voltage.idle_below_mv);
+  const uint32_t above_idle_mv = static_cast<uint32_t>(millivolts - voltage.idle_below_mv);
+  const uint32_t span_us = static_cast<uint32_t>(kKnobFullWidthUs - kKnobIdleWidthUs);
+  return {true, static_cast<uint16_t>(kKnobIdleWidthUs + above_idle_mv * span_us / span_mv)};
+}
+
+constexpr bool knob_full_level_allowed(uint32_t full_at_mv) {
+  for (const uint16_t level : kKnobFullLevelsMv) {
+    if (level == full_at_mv) return true;
+  }
+  return false;
+}
+
 struct State {
   bool seen_ignition_button = true;
   bool seen_starter_button = true;
@@ -45,8 +81,14 @@ struct Decision {
   uint16_t width_us = 0;
 };
 
-KnobSignal classify_knob(bool pulse_seen, uint16_t width_us, uint32_t pulse_age_ms,
-                         const Settings& settings);
+constexpr KnobSignal classify_knob(bool signal_seen, uint16_t width_us, uint32_t signal_age_ms,
+                                   const Settings& settings) {
+  if (!signal_seen || signal_age_ms > settings.knob_timeout_ms) return KnobSignal::None;
+  if (width_us < settings.knob_valid_min_us || width_us > settings.knob_valid_max_us) {
+    return KnobSignal::None;
+  }
+  return width_us < settings.knob_idle_below_us ? KnobSignal::Idle : KnobSignal::Open;
+}
 
 Decision step(State& state, const Settings& settings, const Input& input);
 

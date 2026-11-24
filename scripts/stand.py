@@ -15,6 +15,7 @@ REPLY_SECONDS = 1.5
 STATUS_SECONDS = 0.6
 STATUS_QUIET_SECONDS = 0.1
 KNOB_VIEW_STEP_US = 10
+KNOB_VIEW_STEP_MV = 50
 THROTTLE_STEP_PERCENT = 5
 THROTTLE_ANSWER_SECONDS = 2.5
 THROTTLE_ANSWER_WORDS = ("accepted", "refused", "no answer")
@@ -261,10 +262,10 @@ def watch_inputs(board):
         if fields is None:
             print("This board does not report its buttons and knob. Is it the control board with the latest firmware?")
             return
-        line = "CDI button %s   starter button %s   knob %s (%s us)   armed %s   inputs %s" % (
+        line = "CDI button %s   starter button %s   knob %s (%s)   armed %s   inputs %s" % (
             "DOWN" if fields.get("cdi_button") == "1" else "up",
             "DOWN" if fields.get("starter_button") == "1" else "up",
-            fields.get("knob", "?"), fields.get("knob_us", "?"),
+            fields.get("knob", "?"), knob_position(fields),
             "yes" if fields.get("armed") == "1" else "no",
             "on" if fields.get("enabled") == "1" else "OFF (type: enable inputs)")
         if line != shown:
@@ -273,14 +274,25 @@ def watch_inputs(board):
         time.sleep(0.2)
 
 
+def knob_position(inputs):
+    millivolts = inputs.get("knob_mv", "")
+    if not millivolts.isdigit():
+        return "%s us" % inputs.get("knob_us", "?")
+    rounded = (int(millivolts) // KNOB_VIEW_STEP_MV) * KNOB_VIEW_STEP_MV
+    if inputs.get("knob") == "none":
+        return "%d mV, BROKEN WIRE range: check the three knob wires" % rounded
+    return "%d mV" % rounded
+
+
 def throttle_line(sections):
     inputs = sections.get("inputs", {})
     edge = sections.get("edge", {})
     alive = sections.get("link", {}).get("alive") == "1"
     knob_us = inputs.get("knob_us", "0")
     rounded = (int(knob_us) // KNOB_VIEW_STEP_US) * KNOB_VIEW_STEP_US if knob_us.isdigit() else 0
-    return "knob %-4s %4d us   armed %-3s   edge throttle %s us%s%s" % (
-        inputs.get("knob", "?"), rounded, "yes" if inputs.get("armed") == "1" else "no",
+    return "knob %-4s %4d us (%s)   armed %-3s   edge throttle %s us%s%s" % (
+        inputs.get("knob", "?"), rounded, knob_position(inputs),
+        "yes" if inputs.get("armed") == "1" else "no",
         edge.get("throttle_us", "?") if alive else "?",
         "   LATCHED (turn the knob to its lowest end)" if alive and edge.get("latch") == "1" else "",
         "" if alive else "   EDGE NOT ANSWERING")

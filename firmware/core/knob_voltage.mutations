@@ -1,0 +1,44 @@
+mutation a broken ground wire reads as full throttle
+detects BrokenWireIsNoSignal
+-   if (millivolts >= voltage.fault_from_mv) return {false, 0};
++   if (millivolts > kKnobHighestReadingMv) return {false, 0};
+
+mutation a broken wire is passed on as a signal
+detects BrokenWireIsNoSignal
+-   if (millivolts >= voltage.fault_from_mv) return {false, 0};
++   if (millivolts >= voltage.fault_from_mv) return {true, kKnobFullWidthUs};
+
+mutation the lowest readings open the throttle
+detects LowReadingIsIdle
+-   if (millivolts < voltage.idle_below_mv) return {true, kKnobIdleWidthUs};
++   if (millivolts < voltage.idle_below_mv) return {true, kKnobIdleBelowHighestUs};
+
+mutation the idle setting may be set so low that the lowest reading counts as open
+detects LowReadingIsIdle
+- constexpr uint16_t kKnobIdleBelowLowestUs = 1010;
++ constexpr uint16_t kKnobIdleBelowLowestUs = 1000;
+
+mutation the width overshoots the servo range
+detects WidthStaysInServoRange
+-   return {true, static_cast<uint16_t>(kKnobIdleWidthUs + above_idle_mv * span_us / span_mv)};
++   return {true, static_cast<uint16_t>(kKnobIdleWidthUs + above_idle_mv * span_us * 2 / span_mv)};
+
+mutation turning the knob up closes the throttle
+detects MoreVoltageNeverLessThrottle
+-   return {true, static_cast<uint16_t>(kKnobIdleWidthUs + above_idle_mv * span_us / span_mv)};
++   return {true, static_cast<uint16_t>(kKnobFullWidthUs - above_idle_mv * span_us / span_mv)};
+
+mutation the width is rounded to coarse steps that jump
+detects MoreVoltageNeverLessThrottle
+-   return {true, static_cast<uint16_t>(kKnobIdleWidthUs + above_idle_mv * span_us / span_mv)};
++   return {true, static_cast<uint16_t>(kKnobIdleWidthUs + above_idle_mv * span_us / span_mv / 50 * 50)};
+
+mutation the top of the knob drops to idle
+detects FullLevelGivesFullWidth
+-   if (millivolts >= voltage.full_at_mv) return {true, kKnobFullWidthUs};
++   if (millivolts >= voltage.full_at_mv) return {true, kKnobIdleWidthUs};
+
+mutation a full level may be set inside the broken-wire band
+detects FullLevelGivesFullWidth
+-                                           1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600};
++                                           1900, 2000, 2100, 2200, 2300, 2400, 2500, 2900};
