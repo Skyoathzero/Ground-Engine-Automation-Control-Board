@@ -58,7 +58,7 @@ Nothing in the panel waits. With the edge silent it says so on the top line and 
 
 Card K1 wires a two-button module and a throttle knob to the control board: pin `13` CDI button, pin `14` starter button, pin `4` knob. They are off at power-up.
 
-The knob is a 10 kΩ potentiometer (`B10K`) on a small board with three screws. One end goes to `3V3` through a resistor of 3.3 kΩ to 10 kΩ (the stand uses two 2 kΩ in series), the wiper goes to pin `4`, the other end goes to `G`. The resistor keeps the knob's highest reading well under 3.3 V, so a reading near 3.3 V can only mean a broken wire, and the firmware then sends idle.
+The knob is a 10 kΩ potentiometer (`B10K`) on a small board with three screws. One end goes to `3V3` through a resistor of 3.3 kΩ to 10 kΩ (the stand uses three 1 kΩ in series, and `knob full 2600`), the wiper goes to pin `4`, the other end goes to `G`. The resistor keeps the knob's highest reading well under 3.3 V, so a reading near 3.3 V can only mean a broken wire, and the firmware then sends idle.
 
 ```
 enable inputs      # start reading them
