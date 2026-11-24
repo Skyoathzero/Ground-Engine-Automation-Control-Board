@@ -62,6 +62,11 @@ struct RemoteFeature {
   uint16_t index;
 };
 
+struct RemoteSetting {
+  const char* name;
+  uint8_t kind;
+};
+
 constexpr RemoteFeature kRemoteFeatures[] = {{"rpm", 3}, {"button", 4}, {"led", 6}, {"temp", 8}};
 
 const char* const kFeatureNames[8] = {"ign",    "starter", "servo", "rpm",
@@ -189,6 +194,10 @@ const char* kind_text(uint8_t kind) {
   if (kind == peerlink::BoardFeatureOff) return "edge disable";
   if (kind == peerlink::BoardSave) return "edge save";
   if (kind == peerlink::BoardRpmSource) return "edge rpm";
+  if (kind == peerlink::BoardCrankLimit) return "edge crank";
+  if (kind == peerlink::BoardRestTime) return "edge rest";
+  if (kind == peerlink::BoardMaxAttempts) return "edge tries";
+  if (kind == peerlink::BoardRpmGuard) return "edge guard";
   switch (static_cast<engine::CommandKind>(kind)) {
     case engine::CommandKind::None: return "none";
     case engine::CommandKind::IgnitionOn: return "ign on";
@@ -233,7 +242,8 @@ void print_telemetry(const peerlink::TelemetryFrame& frame) {
       frame.attempts, frame.rest_left_ds / 10, frame.rest_left_ds % 10,
       (frame.flags & peerlink::FlagLinkAlive) != 0);
   print_features(frame.features);
-  Serial.printf(" pulses=%u temp=%s", frame.pulses, temp_state_text(frame.temp_state));
+  Serial.printf(" guard=%d pulses=%u temp=%s", (frame.flags & peerlink::FlagRpmGuard) != 0,
+                frame.pulses, temp_state_text(frame.temp_state));
   if (frame.temp_state == static_cast<uint8_t>(thermocouple::State::Ok)) {
     Serial.printf(":%u.%02u", frame.temp_quarter_c / 4, (frame.temp_quarter_c % 4) * 25);
   }
@@ -420,6 +430,8 @@ void service_inputs() {
     knob_command_unconfirmed = true;
   }
   input.edge_ignition = telemetry_seen && (last_telemetry.flags & peerlink::FlagIgnition) != 0;
+  input.edge_cranking = telemetry_seen && last_telemetry.starter ==
+                                              static_cast<uint8_t>(engine::StarterState::Crank);
   input.pending = pending_owner();
   input.knob_unconfirmed = knob_command_unconfirmed;
   knob_command_unconfirmed = false;
@@ -431,7 +443,7 @@ void service_inputs() {
     case operator_input::Kind::None:
       return;
     case operator_input::Kind::IgnitionOn:
-      Serial.println("[inputs] CDI switch to I: sending ign on");
+      Serial.println("[inputs] CDI switch at I: sending ign on");
       issue_command(engine::CommandKind::IgnitionOn);
       return;
     case operator_input::Kind::Stop:
@@ -440,8 +452,12 @@ void service_inputs() {
       if (switch_stop_tracked) Serial.println("[inputs] CDI switch at O: sending stop");
       return;
     case operator_input::Kind::Start:
-      Serial.println("[inputs] starter button: sending start");
+      Serial.println("[inputs] starter button down: sending start");
       issue_command(engine::CommandKind::Start);
+      return;
+    case operator_input::Kind::StartRelease:
+      Serial.println("[inputs] starter button up: sending start off");
+      issue_command(engine::CommandKind::StartRelease);
       return;
     case operator_input::Kind::ThrottleOpen:
     case operator_input::Kind::ThrottleIdle: {
@@ -496,11 +512,10 @@ void print_status() {
   } else {
     Serial.println("[edge] nothing heard yet");
   }
-  Serial.printf("[inputs] enabled=%d cdi_switch=%d switch_armed=%d starter_button=%d knob=%s "
+  Serial.printf("[inputs] enabled=%d cdi_switch=%d starter_button=%d knob=%s "
                 "knob_us=%u knob_mv=%u armed=%d told=%s idle_below_us=%u idle_below_mv=%u full_at_mv=%u fault_from_mv=%u "
                 "pins=%u,%u,%u\n",
-                inputs_enabled, operator_seen.ignition_switch, operator_state.switch_armed,
-                operator_seen.starter_button,
+                inputs_enabled, operator_seen.ignition_switch, operator_seen.starter_button,
                 operator_input::knob_text(operator_seen.knob), operator_seen.knob_width_us,
                 inputs_enabled ? knob_smoothed_mv() : 0, operator_state.armed,
                 operator_input::told_text(operator_state.told),
@@ -515,6 +530,8 @@ void print_help() {
   Serial.println("relay check | relay ok   (relay check enables the edge outputs, relay ok keeps them for every power-up)");
   Serial.println("throttle <width_us> | throttle idle");
   Serial.println("edge enable|disable <rpm|button|led|temp> | edge save | edge rpm sensor|plug   (switches the edge's sensors on from here)");
+  Serial.println("edge crank <1..120 s> | edge rest <0..60 s> | edge tries <0..50, 0 is no lock>   (starter limits, kept by the edge)");
+  Serial.println("edge guard on|off   (on: the edge acts on RPM: lets the starter go when the engine runs, cuts ignition on overspeed or a lost signal)");
   Serial.println("link peer <aa:bb:cc:dd:ee:ff> | link peer none | link mac");
   Serial.println("log frames on|off");
   Serial.println("BOOT button: sends ign on, or ign off when the edge reports ignition on");
@@ -638,7 +655,21 @@ void handle_line(char* line) {
                                feature.index));
       }
     }
-    Serial.println("usage: edge enable|disable <rpm|button|led|temp> | edge save | edge rpm sensor|plug");
+    constexpr RemoteSetting kRemoteSettings[] = {{"crank", peerlink::BoardCrankLimit},
+                                                 {"rest", peerlink::BoardRestTime},
+                                                 {"tries", peerlink::BoardMaxAttempts}};
+    for (const RemoteSetting& setting : kRemoteSettings) {
+      uint32_t amount = 0;
+      if (strcmp(second, setting.name) == 0 && parse_number(third, amount) && amount <= UINT16_MAX) {
+        return void(issue_kind(setting.kind, static_cast<uint16_t>(amount)));
+      }
+    }
+    if (strcmp(second, "guard") == 0 && third != nullptr &&
+        (strcmp(third, "on") == 0 || strcmp(third, "off") == 0)) {
+      return void(issue_kind(peerlink::BoardRpmGuard, strcmp(third, "on") == 0 ? 1 : 0));
+    }
+    Serial.println("usage: edge enable|disable <rpm|button|led|temp> | edge save | edge rpm sensor|plug | "
+                   "edge crank|rest <seconds> | edge tries <count> | edge guard on|off");
     return;
   }
 

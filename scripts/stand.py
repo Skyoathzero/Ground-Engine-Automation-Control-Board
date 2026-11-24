@@ -43,21 +43,24 @@ TYPING_LINE = "Enter sends   Esc cancels   Ctrl-C is STOP and quit"
 PANEL_HELP = """One panel for the whole stand. Keys act at once, without Enter. Nothing here waits:
 a key that cannot work says why in one line and the panel carries on.
 
-  i            ignition on, or off if the edge reports it on (relay 2)
-  hold SPACE   crank while held; let go and the starter stops, ignition stays on (relay 1)
+  i            ignition on, or off if the edge reports it on (relay 2); only with the inputs off
+  hold SPACE   crank while held; let go and the starter stops (relay 1); only with the inputs off
   + or -       throttle %d percent up or down
   0            throttle to idle
   x            STOP: ignition off, starter off, throttle idle
   e            enable the edge's outputs (relay check). No relay should click.
   s            switch the edge's RPM and temperature reading on by radio, and keep them on
   b            knob, CDI switch and starter button on, or off if they are on
-  :            type any board command, for example  relay ok  or  knob full 2200  or  save
+  :            type any board command, for example  relay ok  or  edge crank 30  or  edge guard on
   ?            this text and the relay wiring checks
   q            STOP, then quit
 
 Relay click test: press e once, then i for relay 2, then hold SPACE for relay 1.
-With the knob, switch and button on (b): the CDI switch at O sends STOP and blocks the starter
-button, the knob and the i key. Flip it to I to switch ignition on.
+With the knob, switch and button on (b) the physical controls own the engine: the CDI switch
+is ignition (I on, O stop), the button cranks while it is held, and the i and SPACE keys are
+refused. With the switch at O the button and the knob do nothing.
+RPM protection off means the edge shows RPM but does not act on it. Type  edge guard on  to
+make it let the starter go when the engine runs and cut ignition on overspeed or a lost signal.
 The EDGE lines show what the edge reports, not what was sent."""
 
 WIRING_HELP = """When the panel shows a relay ON and the relay does not move,
@@ -325,14 +328,15 @@ class Panel:
             flags += "   STARTER LOCKED: cut the edge's power to reset"
         if edge.get("rest_s", "0.0") not in ("0.0", "0"):
             flags += "   starter resting %s s" % edge.get("rest_s")
+        guard = "" if edge.get("guard") == "1" else "   RPM protection off"
         prefix = "  " if self.edge_alive() else "  last report: "
         return [
             "%signition %s   starter %s   throttle %d%% (%s us)   %s%s" % (
                 prefix, "ON" if edge.get("ign") == "1" else "off", edge.get("starter", "?"),
                 self.reported_percent(), edge.get("throttle_us", "?"), outputs, flags),
-            "%srpm %s (%s)   pulses %s   temp %s   starter tries %s" % (
+            "%srpm %s (%s)   pulses %s   temp %s   starter tries %s%s" % (
                 prefix, edge.get("rpm", "?"), edge.get("engine", "?"), edge.get("pulses", "?"),
-                edge.get("temp", "?"), edge.get("tries", "?")),
+                edge.get("temp", "?"), edge.get("tries", "?"), guard),
         ]
 
     def headline(self):
@@ -358,14 +362,7 @@ class Panel:
             "DOWN" if inputs.get("starter_button") == "1" else "up")
 
     def switch_text(self, inputs):
-        if inputs.get("cdi_switch") != "1":
-            return "O"
-        if inputs.get("switch_armed") == "1" or self.sections.get("edge", {}).get("ign") == "1":
-            return "I"
-        return "I (flip it to O and back to I to switch ignition on)"
-
-    def switch_holds_off(self):
-        return self.inputs_on() and self.sections.get("inputs", {}).get("cdi_switch") == "0"
+        return "I" if inputs.get("cdi_switch") == "1" else "O"
 
     def dashboard(self):
         bottom = ["> " + self.typing + "_", TYPING_LINE] if self.typing is not None else list(KEY_LINES)
@@ -500,10 +497,10 @@ class Panel:
         if not self.edge_alive():
             self.say("  ! No fresh report from the edge, so i sends nothing. x sends STOP.")
             return
-        on = self.sections.get("edge", {}).get("ign") == "1"
-        if not on and self.switch_holds_off():
-            self.say("  ! The CDI switch is at O and it wins. Flip it to I, or press b to switch the inputs off.")
+        if self.inputs_on():
+            self.say("  ! The CDI switch owns ignition while the inputs are on. Use the switch, or press b first.")
             return
+        on = self.sections.get("edge", {}).get("ign") == "1"
         self.send("ign off" if on else "ign on")
 
     def toggle_inputs(self):
@@ -513,6 +510,11 @@ class Panel:
         self.send("disable inputs" if self.inputs_on() else "enable inputs")
 
     def crank(self):
+        if self.inputs_on():
+            if (time.time() - self.space_seen_at) > CRANK_RELEASE_SECONDS:
+                self.say("  ! The starter button owns the starter while the inputs are on. Use the button, or press b first.")
+            self.space_seen_at = time.time()
+            return
         if not self.cranking:
             if not self.send("start"):
                 return

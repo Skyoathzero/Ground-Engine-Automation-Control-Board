@@ -1,12 +1,14 @@
 spec Operator.tla
-check INVARIANTS TypeOK OnePressOneCommand PressIsNeverLost OffSwitchStops StopOnlyFromOffSwitch QuietWhileOff StopWaitsItsAnswer OffNeverLeftOpen SilentWhenOff KnobNeverPreempts OpenWaitsItsTurn OpenNeedsRealOpenSignal OpenOnlyAfterIdle LostKnobClosesThrottle EdgeNeverLeftOpen
+check INVARIANTS TypeOK OnePressOneCommand PressIsNeverLost OnSwitchTurnsOn OnOnlyFromOnSwitch OnWaitsItsAnswer ReleasedButtonEndsCrank ReleaseOnlyWhenUp ReleaseWaitsItsAnswer OffSwitchStops StopOnlyFromOffSwitch QuietWhileOff StopWaitsItsAnswer OffNeverLeftOpen SilentWhenOff KnobNeverPreempts OpenWaitsItsTurn OpenNeedsRealOpenSignal OpenOnlyAfterIdle LostKnobClosesThrottle EdgeNeverLeftOpen
 reach OpenSent | steady
 reach EdgeOpened | steady
 reach KnobCommandLost | steady
 reach StopSent | steady
 reach StartSent | steady
 reach IgnitionOnSent | steady
-reach FlipIgnored | steady
+reach ReleaseSent | steady
+reach ReleaseWaited | steady
+reach OnWaited | steady
 reach StopWaited | steady
 reach IdleOnLostSignal | steady
 reach KnobWaitedForButton | steady

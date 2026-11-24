@@ -93,6 +93,21 @@ bool feature_enabled[kFeatureCount] = {};
 bool log_enabled[kLogTagCount] = {true, false, false, false};
 bool relay_active_level = LOW;
 bool rpm_from_sensor = false;
+
+namespace starter_setting {
+constexpr uint16_t kCrankSecondsDefault = 30;
+constexpr uint16_t kCrankSecondsLowest = 1;
+constexpr uint16_t kCrankSecondsHighest = 120;
+constexpr uint16_t kRestSecondsDefault = 0;
+constexpr uint16_t kRestSecondsHighest = 60;
+constexpr uint8_t kTriesUnlimited = 0;
+constexpr uint8_t kTriesHighest = 50;
+constexpr uint8_t kAttemptsNeverReached = 255;
+constexpr uint32_t kMsPerSecond = 1000;
+}
+
+uint8_t starter_tries = starter_setting::kTriesUnlimited;
+bool rpm_guard = false;
 bool peer_known = false;
 uint8_t peer_mac[6] = {};
 bool radio_started = false;
@@ -259,10 +274,51 @@ void log_events(const engine::Decision& decision) {
   }
 }
 
+void apply_starter_tries() {
+  limits.max_attempts = starter_tries == starter_setting::kTriesUnlimited
+                            ? starter_setting::kAttemptsNeverReached
+                            : starter_tries;
+}
+
+engine::Verdict set_crank_seconds(uint16_t seconds) {
+  if (seconds < starter_setting::kCrankSecondsLowest ||
+      seconds > starter_setting::kCrankSecondsHighest) {
+    return engine::Verdict::RefusedUnknown;
+  }
+  limits.crank_limit_ms = seconds * starter_setting::kMsPerSecond;
+  settings_store.putUShort("crank_s", seconds);
+  return engine::Verdict::Accepted;
+}
+
+engine::Verdict set_rest_seconds(uint16_t seconds) {
+  if (seconds > starter_setting::kRestSecondsHighest) return engine::Verdict::RefusedUnknown;
+  limits.rest_ms = seconds * starter_setting::kMsPerSecond;
+  settings_store.putUShort("rest_s", seconds);
+  return engine::Verdict::Accepted;
+}
+
+engine::Verdict set_starter_tries(uint16_t tries) {
+  if (tries > starter_setting::kTriesHighest) return engine::Verdict::RefusedUnknown;
+  starter_tries = static_cast<uint8_t>(tries);
+  apply_starter_tries();
+  settings_store.putUChar("tries", starter_tries);
+  return engine::Verdict::Accepted;
+}
+
+engine::Verdict set_rpm_guard(bool on) {
+  rpm_guard = on;
+  settings_store.putBool("rpm_guard", rpm_guard);
+  return engine::Verdict::Accepted;
+}
+
 engine::Decision run_safety(const engine::Command& command) {
+  if (starter_tries == starter_setting::kTriesUnlimited) {
+    safety_state.attempts = 0;
+    safety_state.locked = false;
+  }
   engine::Input input;
   input.now_ms = millis();
-  input.rpm = measured_rpm();
+  input.rpm = rpm_guard ? measured_rpm() : 0;
   input.heartbeat = heartbeat_pending;
   input.button_pressed = enabled(Feature::Button) && button_pressed;
   input.command = command;
@@ -481,18 +537,23 @@ void print_status() {
   Serial.printf("[ign] enabled=%d on=%d owner=%s pin=%u\n", enabled(Feature::Ignition),
                 safety_state.ignition, engine::owner_text(safety_state.ignition_owner),
                 pins::kIgnitionRelay);
-  Serial.printf("[starter] enabled=%d state=%s tries=%u/%u locked=%d rest_left_ms=%lu pin=%u\n",
+  Serial.printf("[starter] enabled=%d state=%s tries=%u/%u locked=%d rest_left_ms=%lu pin=%u "
+                "crank_limit_s=%lu rest_s=%lu tries_limit=%u\n",
                 enabled(Feature::Starter), engine::starter_text(safety_state.starter),
                 safety_state.attempts, limits.max_attempts, safety_state.locked,
-                static_cast<unsigned long>(last_decision.rest_left_ms), pins::kStarterRelay);
+                static_cast<unsigned long>(last_decision.rest_left_ms), pins::kStarterRelay,
+                static_cast<unsigned long>(limits.crank_limit_ms / starter_setting::kMsPerSecond),
+                static_cast<unsigned long>(limits.rest_ms / starter_setting::kMsPerSecond),
+                starter_tries);
   Serial.printf("[servo] enabled=%d width_us=%u latch=%d owner=%s limits=%u..%u pin=%u\n",
                 enabled(Feature::Servo), last_decision.throttle_us, safety_state.latch,
                 engine::owner_text(safety_state.throttle_owner), limits.throttle_idle_us,
                 limits.throttle_max_us, pins::kServo);
   const pulse::Snapshot plug = snapshot_of(plug_channel);
   const pulse::Snapshot sensor = snapshot_of(sensor_channel);
-  Serial.printf("[rpm] enabled=%d source=%s rpm=%lu state=%s caught_at=%lu soft=%lu hard=%lu\n",
-                enabled(Feature::Rpm), rpm_from_sensor ? "sensor" : "plug",
+  Serial.printf("[rpm] enabled=%d guard=%d source=%s rpm=%lu state=%s caught_at=%lu soft=%lu "
+                "hard=%lu\n",
+                enabled(Feature::Rpm), rpm_guard, rpm_from_sensor ? "sensor" : "plug",
                 static_cast<unsigned long>(measured_rpm()), engine::band_text(last_decision.band),
                 static_cast<unsigned long>(limits.caught_rpm),
                 static_cast<unsigned long>(limits.soft_overspeed_rpm),
@@ -610,6 +671,13 @@ void load_settings() {
   relay_active_level = settings_store.getBool("relay_high", false) ? HIGH : LOW;
   relay_check_passed = settings_store.getBool("relay_ok", false);
   rpm_from_sensor = settings_store.getBool("rpm_sensor", false);
+  limits.crank_limit_ms = settings_store.getUShort("crank_s", starter_setting::kCrankSecondsDefault) *
+                          starter_setting::kMsPerSecond;
+  limits.rest_ms = settings_store.getUShort("rest_s", starter_setting::kRestSecondsDefault) *
+                   starter_setting::kMsPerSecond;
+  starter_tries = settings_store.getUChar("tries", starter_setting::kTriesUnlimited);
+  apply_starter_tries();
+  rpm_guard = settings_store.getBool("rpm_guard", false);
   peer_known = settings_store.getBytes("peer", peer_mac, sizeof(peer_mac)) == sizeof(peer_mac);
 }
 
@@ -944,6 +1012,14 @@ void drain_radio() {
           rpm_from_sensor = frame.value != 0;
           settings_store.putBool("rpm_sensor", rpm_from_sensor);
           verdict = engine::Verdict::Accepted;
+        } else if (frame.kind == peerlink::BoardCrankLimit) {
+          verdict = set_crank_seconds(frame.value);
+        } else if (frame.kind == peerlink::BoardRestTime) {
+          verdict = set_rest_seconds(frame.value);
+        } else if (frame.kind == peerlink::BoardMaxAttempts) {
+          verdict = set_starter_tries(frame.value);
+        } else if (frame.kind == peerlink::BoardRpmGuard) {
+          verdict = set_rpm_guard(frame.value != 0);
         } else if (command.kind != engine::CommandKind::None) {
           verdict = submit(command);
         }
@@ -1039,6 +1115,7 @@ void send_telemetry() {
   if (peerlink::alive(edge_link, now_ms, limits.link_timeout_ms)) flags |= peerlink::FlagLinkAlive;
   if (safety_state.throttle_open) flags |= peerlink::FlagThrottleOpen;
   if (button_pressed) flags |= peerlink::FlagButton;
+  if (rpm_guard) flags |= peerlink::FlagRpmGuard;
   frame.flags = flags;
   frame.starter = static_cast<uint8_t>(safety_state.starter);
   frame.attempts = safety_state.attempts;

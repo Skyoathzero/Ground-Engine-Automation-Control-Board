@@ -141,40 +141,42 @@ static_assert(full_level_gives_full_width_at(EveryLevel{}), "law V5 FullLevelGiv
 
 Decision step(State& state, const Settings& settings, const Input& input) {
   const bool can = input.enabled && input.alive;
-  const bool flip_on = input.enabled && input.ignition_switch && !state.seen_ignition_switch;
   const bool press_starter = input.enabled && input.starter_button && !state.seen_starter_button;
 
-  const bool switch_armed1 = !can ? false : (!input.ignition_switch ? true : state.switch_armed);
   const bool armed1 = (!input.enabled || !input.alive || input.knob == KnobSignal::None ||
                        !input.ignition_switch)
                           ? false
                           : (input.knob == KnobSignal::Idle ? true : state.armed);
   const Told told1 = (!can || input.knob_unconfirmed) ? Told::Unknown : state.told;
 
+  const bool free_to_send =
+      input.pending == PendingOwner::None || input.pending == PendingOwner::Knob;
   const bool want_open = input.knob == KnobSignal::Open && armed1;
   const bool spaced = (input.now_ms - state.sent_at_ms) >= settings.resend_every_ms;
   const bool moved =
       width_distance(input.knob_width_us, state.sent_width_us) >= settings.resend_step_us;
   const bool open_due = want_open && input.pending == PendingOwner::None && spaced &&
                         (told1 != Told::Open || moved);
-  const bool idle_due = !want_open && input.pending != PendingOwner::Button &&
-                        input.pending != PendingOwner::SwitchStop && told1 != Told::Idle;
+  const bool idle_due = !want_open && free_to_send && told1 != Told::Idle;
   const Kind knob_kind =
       !can ? Kind::None
            : (open_due ? Kind::ThrottleOpen : (idle_due ? Kind::ThrottleIdle : Kind::None));
   const bool stop_due = can && !input.ignition_switch && input.edge_ignition &&
                         input.pending != PendingOwner::SwitchStop;
-  const bool on_due = can && flip_on && state.switch_armed;
+  const bool on_due = can && input.ignition_switch && !input.edge_ignition && free_to_send;
   const bool start_due = can && press_starter && input.ignition_switch;
-  const Kind kind = stop_due ? Kind::Stop
-                             : (on_due ? Kind::IgnitionOn : (start_due ? Kind::Start : knob_kind));
+  const bool release_due = can && !input.starter_button && input.edge_cranking && free_to_send;
+  const Kind kind =
+      stop_due ? Kind::Stop
+               : (on_due ? Kind::IgnitionOn
+                         : (start_due ? Kind::Start
+                                      : (release_due ? Kind::StartRelease : knob_kind)));
 
-  state.seen_ignition_switch = input.enabled ? input.ignition_switch : true;
   state.seen_starter_button = input.enabled ? input.starter_button : true;
-  state.switch_armed = switch_armed1;
   state.armed = armed1;
-  const bool replaced_knob_command = (kind == Kind::Start || kind == Kind::IgnitionOn) &&
-                                     input.pending == PendingOwner::Knob;
+  const bool replaced_knob_command =
+      (kind == Kind::Start || kind == Kind::StartRelease || kind == Kind::IgnitionOn) &&
+      input.pending == PendingOwner::Knob;
   if (kind == Kind::ThrottleOpen) {
     state.told = Told::Open;
   } else if (kind == Kind::ThrottleIdle) {

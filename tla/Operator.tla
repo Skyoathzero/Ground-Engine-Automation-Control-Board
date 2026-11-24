@@ -1,18 +1,18 @@
 ---- MODULE Operator ----
 CONSTANT Streams
 
-VARIABLES phase, enabled, alive, swIgn, btnStart, knob, edgeIgn, pending,
-          seenIgn, seenStart, swArmed, armed, reported,
-          freshOn, freshStart, offSince, idleSince, last, flight, edgeOpen, unconfirmed
+VARIABLES phase, enabled, alive, swIgn, btnStart, knob, edgeIgn, edgeCrank, pending,
+          seenStart, armed, reported,
+          freshStart, idleSince, last, flight, edgeOpen, unconfirmed
 
-inputs == <<enabled, alive, swIgn, btnStart, knob, edgeIgn>>
-module == <<seenIgn, seenStart, swArmed, armed, reported>>
-vars == <<phase, inputs, pending, module, freshOn, freshStart, offSince, idleSince, last, flight, edgeOpen, unconfirmed>>
+inputs == <<enabled, alive, swIgn, btnStart, knob, edgeIgn, edgeCrank>>
+module == <<seenStart, armed, reported>>
+vars == <<phase, inputs, pending, module, freshStart, idleSince, last, flight, edgeOpen, unconfirmed>>
 
 KnobSignal == {"none", "idle", "open"}
 PendingOwner == {"none", "button", "knob", "stop"}
-Kind == {"none", "ign_on", "stop", "start", "open", "idle"}
-By == {"none", "ign", "start", "knob"}
+Kind == {"none", "ign_on", "stop", "start", "start_off", "open", "idle"}
+By == {"none", "ign", "start", "release", "knob"}
 Told == {"unknown", "idle", "open"}
 Flight == {"none", "open", "idle", "stop", "other"}
 Quiet == [by |-> "none", kind |-> "none", pendingBefore |-> "none"]
@@ -27,15 +27,12 @@ Init ==
   /\ btnStart \in BOOLEAN
   /\ knob \in KnobSignal
   /\ edgeIgn = FALSE
+  /\ edgeCrank = FALSE
   /\ pending = "none"
-  /\ seenIgn = TRUE
   /\ seenStart = TRUE
-  /\ swArmed = FALSE
   /\ armed = FALSE
   /\ reported = "unknown"
-  /\ freshOn = FALSE
   /\ freshStart = FALSE
-  /\ offSince = FALSE
   /\ idleSince = FALSE
   /\ last = Quiet
   /\ flight = "none"
@@ -50,10 +47,9 @@ Env ==
   /\ btnStart' \in BOOLEAN
   /\ knob' \in KnobSignal
   /\ edgeIgn' \in BOOLEAN
+  /\ edgeCrank' \in BOOLEAN
   /\ pending' \in {pending, "none"}
-  /\ freshOn' = (enabled /\ enabled' /\ ~swIgn /\ swIgn')
   /\ freshStart' = (enabled /\ enabled' /\ ~btnStart /\ btnStart')
-  /\ offSince' = (IF ~enabled' \/ ~alive' THEN FALSE ELSE IF ~swIgn' THEN TRUE ELSE offSince)
   /\ idleSince' = (IF ~enabled' \/ ~alive' \/ knob' = "none" \/ ~swIgn' THEN FALSE ELSE IF knob' = "idle" THEN TRUE ELSE idleSince)
   /\ \E outcome \in {"acked", "refused", "lost"} :
        LET resolves == pending # "none" /\ pending' = "none"
@@ -67,9 +63,7 @@ Step ==
   /\ phase = "step"
   /\ \E resend \in {FALSE, Streams}, replacedArrived \in BOOLEAN :
        LET can == enabled /\ alive
-           flipOn == enabled /\ swIgn /\ ~seenIgn
            pressStart == enabled /\ btnStart /\ ~seenStart
-           swArmed1 == IF ~can THEN FALSE ELSE IF ~swIgn THEN TRUE ELSE swArmed
            armed1 == IF ~enabled \/ ~alive \/ knob = "none" \/ ~swIgn THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
            reported1 == IF ~can \/ unconfirmed THEN "unknown" ELSE reported
            wantOpen == knob = "open" /\ armed1
@@ -77,22 +71,21 @@ Step ==
            idleDue == ~wantOpen /\ pending \notin {"button", "stop"} /\ reported1 # "idle"
            knobKind == IF ~can THEN "none" ELSE IF openDue THEN "open" ELSE IF idleDue THEN "idle" ELSE "none"
            stopDue == can /\ ~swIgn /\ edgeIgn /\ pending # "stop"
-           onDue == can /\ flipOn /\ swArmed
+           onDue == can /\ swIgn /\ ~edgeIgn /\ pending \in {"none", "knob"}
            startDue == can /\ pressStart /\ swIgn
-           kind == IF stopDue THEN "stop" ELSE IF onDue THEN "ign_on" ELSE IF startDue THEN "start" ELSE knobKind
-           by == IF kind \in {"ign_on", "stop"} THEN "ign" ELSE IF kind = "start" THEN "start" ELSE IF kind = "none" THEN "none" ELSE "knob"
+           releaseDue == can /\ ~btnStart /\ edgeCrank /\ pending \in {"none", "knob"}
+           kind == IF stopDue THEN "stop" ELSE IF onDue THEN "ign_on" ELSE IF startDue THEN "start" ELSE IF releaseDue THEN "start_off" ELSE knobKind
+           by == IF kind \in {"ign_on", "stop"} THEN "ign" ELSE IF kind = "start" THEN "start" ELSE IF kind = "start_off" THEN "release" ELSE IF kind = "none" THEN "none" ELSE "knob"
        IN
-         /\ seenIgn' = (IF enabled THEN swIgn ELSE TRUE)
          /\ seenStart' = (IF enabled THEN btnStart ELSE TRUE)
-         /\ swArmed' = swArmed1
          /\ armed' = armed1
-         /\ reported' = (CASE kind = "open" -> "open" [] kind = "idle" -> "idle" [] kind = "stop" -> "unknown" [] by = "start" /\ pending = "knob" -> "unknown" [] kind = "ign_on" /\ pending = "knob" -> "unknown" [] OTHER -> reported1)
+         /\ reported' = (CASE kind = "open" -> "open" [] kind = "idle" -> "idle" [] kind = "stop" -> "unknown" [] by \in {"start", "release"} /\ pending = "knob" -> "unknown" [] kind = "ign_on" /\ pending = "knob" -> "unknown" [] OTHER -> reported1)
          /\ pending' = (IF by = "none" THEN pending ELSE IF by = "knob" THEN "knob" ELSE IF kind = "stop" THEN "stop" ELSE "button")
          /\ last' = [by |-> by, kind |-> kind, pendingBefore |-> pending]
          /\ flight' = (IF by = "none" THEN flight ELSE FlightOf(kind))
          /\ edgeOpen' = (IF by # "none" /\ pending # "none" /\ replacedArrived THEN Effect(flight, edgeOpen) ELSE edgeOpen)
   /\ phase' = "env"
-  /\ UNCHANGED <<inputs, freshOn, freshStart, offSince, idleSince, unconfirmed>>
+  /\ UNCHANGED <<inputs, freshStart, idleSince, unconfirmed>>
 
 Next == Env \/ Step
 
@@ -103,20 +96,35 @@ Stepped == phase = "env"
 TypeOK ==
   /\ phase \in {"env", "step"}
   /\ enabled \in BOOLEAN /\ alive \in BOOLEAN /\ swIgn \in BOOLEAN /\ btnStart \in BOOLEAN
-  /\ knob \in KnobSignal /\ edgeIgn \in BOOLEAN /\ pending \in PendingOwner
-  /\ seenIgn \in BOOLEAN /\ seenStart \in BOOLEAN /\ swArmed \in BOOLEAN /\ armed \in BOOLEAN
-  /\ reported \in Told
-  /\ freshOn \in BOOLEAN /\ freshStart \in BOOLEAN /\ offSince \in BOOLEAN /\ idleSince \in BOOLEAN
+  /\ knob \in KnobSignal /\ edgeIgn \in BOOLEAN /\ edgeCrank \in BOOLEAN /\ pending \in PendingOwner
+  /\ seenStart \in BOOLEAN /\ armed \in BOOLEAN /\ reported \in Told
+  /\ freshStart \in BOOLEAN /\ idleSince \in BOOLEAN
   /\ last \in [by : By, kind : Kind, pendingBefore : PendingOwner]
   /\ flight \in Flight /\ edgeOpen \in BOOLEAN /\ unconfirmed \in BOOLEAN
 
 OnePressOneCommand ==
-  Stepped => /\ (last.kind = "ign_on" => freshOn /\ offSince)
-             /\ (last.by = "start" => freshStart)
+  Stepped /\ last.by = "start" => freshStart
 
 PressIsNeverLost ==
-  Stepped => /\ (freshOn /\ alive /\ offSince => last.kind = "ign_on")
-             /\ (freshStart /\ alive /\ swIgn /\ ~(freshOn /\ offSince) => last.by = "start")
+  Stepped /\ freshStart /\ alive /\ swIgn => last.by = "start" \/ last.kind = "ign_on"
+
+OnSwitchTurnsOn ==
+  Stepped /\ enabled /\ alive /\ swIgn /\ ~edgeIgn => pending \in {"stop", "button"}
+
+OnOnlyFromOnSwitch ==
+  Stepped /\ last.kind = "ign_on" => swIgn /\ ~edgeIgn
+
+OnWaitsItsAnswer ==
+  Stepped /\ last.kind = "ign_on" => last.pendingBefore \in {"none", "knob"}
+
+ReleasedButtonEndsCrank ==
+  Stepped /\ enabled /\ alive /\ ~btnStart /\ edgeCrank => pending \in {"stop", "button"}
+
+ReleaseOnlyWhenUp ==
+  Stepped /\ last.kind = "start_off" => ~btnStart /\ edgeCrank
+
+ReleaseWaitsItsAnswer ==
+  Stepped /\ last.kind = "start_off" => last.pendingBefore \in {"none", "knob"}
 
 OffSwitchStops ==
   Stepped /\ enabled /\ alive /\ ~swIgn /\ edgeIgn => pending = "stop"
@@ -125,7 +133,7 @@ StopOnlyFromOffSwitch ==
   Stepped /\ last.kind = "stop" => ~swIgn /\ edgeIgn
 
 QuietWhileOff ==
-  Stepped /\ ~swIgn => last.kind \in {"none", "stop", "idle"}
+  Stepped /\ ~swIgn => last.kind \in {"none", "stop", "start_off", "idle"}
 
 StopWaitsItsAnswer ==
   Stepped /\ last.kind = "stop" => last.pendingBefore # "stop"
@@ -144,7 +152,7 @@ OpenNeedsRealOpenSignal == Stepped /\ last.kind = "open" => knob = "open"
 OpenOnlyAfterIdle == Stepped /\ last.kind = "open" => idleSince
 
 LostKnobClosesThrottle ==
-  Stepped /\ reported = "open" /\ knob # "open" => last.pendingBefore = "button" \/ last.by \in {"ign", "start"}
+  Stepped /\ reported = "open" /\ knob # "open" => last.pendingBefore = "button" \/ last.by \in {"ign", "start", "release"}
 
 EdgeNeverLeftOpen ==
   Stepped /\ enabled /\ alive /\ knob # "open" /\ edgeOpen => pending # "none"
@@ -155,7 +163,9 @@ OpenSent == Stepped /\ last.kind = "open"
 StopSent == Stepped /\ last.kind = "stop"
 StartSent == Stepped /\ last.kind = "start"
 IgnitionOnSent == Stepped /\ last.kind = "ign_on"
-FlipIgnored == Stepped /\ freshOn /\ alive /\ ~offSince /\ last.kind # "ign_on"
+ReleaseSent == Stepped /\ last.kind = "start_off"
+ReleaseWaited == Stepped /\ ~btnStart /\ edgeCrank /\ last.kind = "none" /\ last.pendingBefore = "button"
+OnWaited == Stepped /\ swIgn /\ ~edgeIgn /\ last.kind = "none" /\ last.pendingBefore = "button"
 StopWaited == Stepped /\ ~swIgn /\ edgeIgn /\ last.kind # "stop" /\ last.pendingBefore = "stop"
 IdleOnLostSignal == Stepped /\ last.kind = "idle" /\ knob = "none"
 KnobWaitedForButton == Stepped /\ knob = "open" /\ armed /\ last.kind = "none" /\ last.pendingBefore = "button"

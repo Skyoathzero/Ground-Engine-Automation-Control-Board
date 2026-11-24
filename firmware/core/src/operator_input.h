@@ -7,7 +7,7 @@ namespace operator_input {
 enum class KnobSignal : uint8_t { None, Idle, Open };
 enum class Told : uint8_t { Unknown, Idle, Open };
 enum class PendingOwner : uint8_t { None, Button, Knob, SwitchStop };
-enum class Kind : uint8_t { None, IgnitionOn, Stop, Start, ThrottleOpen, ThrottleIdle };
+enum class Kind : uint8_t { None, IgnitionOn, Stop, Start, StartRelease, ThrottleOpen, ThrottleIdle };
 
 struct Settings {
   uint16_t knob_valid_min_us = 700;
@@ -55,9 +55,7 @@ constexpr bool knob_full_level_allowed(uint32_t full_at_mv) {
 }
 
 struct State {
-  bool seen_ignition_switch = true;
   bool seen_starter_button = true;
-  bool switch_armed = false;
   bool armed = false;
   Told told = Told::Unknown;
   uint16_t sent_width_us = 0;
@@ -73,6 +71,7 @@ struct Input {
   KnobSignal knob = KnobSignal::None;
   uint16_t knob_width_us = 0;
   bool edge_ignition = false;
+  bool edge_cranking = false;
   PendingOwner pending = PendingOwner::None;
   bool knob_unconfirmed = false;
 };

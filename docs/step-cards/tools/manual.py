@@ -123,8 +123,9 @@ def body():
   </ul>
   <p>What the edge board does by itself, whatever it is told:</p>
   <ul>
-    <li>The starter relay is never on for more than 4 seconds, then rests for 15 seconds, and locks after three failed tries.</li>
-    <li>The starter relay lets go as soon as the engine is seen running.</li>
+    <li>The starter relay is never on for longer than the crank limit in one go. On the stand that limit is 30 seconds, with no rest time and no lock after failed tries; <code>edge crank</code>, <code>edge rest</code> and <code>edge tries</code> change them.</li>
+    <li>With <code>edge guard on</code>, the starter relay lets go as soon as the engine is seen running, and ignition is cut on overspeed or a lost pulse signal. On the stand the guard is off until the engine speeds are set, so RPM is shown and nothing acts on it.</li>
+    <li>If power reaches the relay board before the ESP32, a relay can pull in for a moment. Arm the starter line last.</li>
     <li>If the control board stops answering, ignition goes off and the throttle goes to idle within about one second.</li>
     <li><code>stop</code> switches ignition and starter off and sends the throttle to idle at once.</li>
   </ul>
@@ -241,7 +242,7 @@ def body():
     <tr><td><code>relay check</code></td><td>Enables the edge's ignition, starter and servo outputs until the edge loses power</td></tr>
     <tr><td><code>relay ok</code></td><td>Keeps those outputs enabled at every power-up from now on</td></tr>
     <tr><td><code>ign on</code>, <code>ign off</code></td><td>Ignition relay on or off</td></tr>
-    <tr><td><code>start</code></td><td>Cranks for at most 4 seconds; needs ignition on and a stopped engine</td></tr>
+    <tr><td><code>start</code></td><td>Cranks until <code>start off</code>, <code>stop</code> or the crank limit; needs ignition on</td></tr>
     <tr><td><code>stop</code></td><td>Ignition off, starter off, throttle to idle</td></tr>
     <tr><td><code>throttle 1500</code>, <code>throttle idle</code></td><td>Servo pulse width in microseconds, or back to idle</td></tr>
     <tr><td><code>watch on</code></td><td>Prints the edge board's report every second</td></tr>
@@ -250,8 +251,10 @@ def body():
     <tr><td><code>knob full 2200</code></td><td>The knob reading in millivolts that means full throttle, 1000 to 2600 in steps of 100</td></tr>
     <tr><td><code>knob idle 1100</code></td><td>A knob width below this counts as idle, 1010 to 1500</td></tr>
     <tr><td><code>save</code></td><td>Keeps the inputs on at every power-up</td></tr>
-    <tr><td>CDI switch (pin 12)</td><td>Flipped to <code>I</code>: sends <code>ign on</code>, but only after it has been at <code>O</code> since the inputs came on and the edge started answering. At <code>O</code>: sends <code>stop</code> whenever the edge reports ignition on, and the starter button, the knob and the <code>i</code> key do nothing.</td></tr>
-    <tr><td>Starter button (pin 13)</td><td>One press sends <code>start</code>: it cranks until the engine catches or 4 seconds pass. Works only with the CDI switch at <code>I</code>. On the stand's button module both buttons are this one button.</td></tr>
+    <tr><td>CDI switch (pin 12)</td><td>At <code>I</code>: ignition on. The control board sends <code>ign on</code> whenever the edge reports ignition off, also right after power-up. At <code>O</code>: sends <code>stop</code> whenever the edge reports ignition on, and the starter button and the knob do nothing.</td></tr>
+    <tr><td>Starter button (pin 13)</td><td>Hold to crank: a press sends <code>start</code>, letting go sends <code>start off</code>. Works only with the CDI switch at <code>I</code>. On the stand's button module both buttons are this one button.</td></tr>
+    <tr><td><code>edge crank 30</code>, <code>edge rest 0</code>, <code>edge tries 0</code></td><td>Starter limits kept by the edge: longest crank in seconds, rest between cranks, failed cranks before a lock (0 is never)</td></tr>
+    <tr><td><code>edge guard on</code>, <code>edge guard off</code></td><td>Whether the edge acts on RPM: lets the starter go when the engine runs, cuts ignition on overspeed or a lost signal. Off on the stand until the engine speeds are set.</td></tr>
     <tr><td>Throttle knob</td><td>Opens the throttle only after it has been at idle; sends idle when its reading is in the broken-wire range</td></tr>
   </table>
   <h3>On the edge board's own console</h3>
@@ -261,7 +264,7 @@ def body():
     <tr><td><code>enable servo</code>, <code>enable rpm</code>, and so on</td><td>Switches one feature on by hand; <code>disable</code> switches it off</td></tr>
     <tr><td><code>limit idle 1100</code>, <code>limit max 1850</code></td><td>Throttle end points, remembered</td></tr>
     <tr><td><code>limit caught 1000</code></td><td>Speed above which the engine counts as running</td></tr>
-    <tr><td><code>starter on</code>, <code>starter off</code></td><td>Starter relay test, at most 4 seconds, from this console only</td></tr>
+    <tr><td><code>starter on</code>, <code>starter off</code></td><td>Starter relay test, up to the crank limit, from this console only</td></tr>
     <tr><td><code>save</code></td><td>Remembers which of rpm, button, knob, led and link are enabled</td></tr>
     <tr><td><code>relay level high</code></td><td>Only if a relay clicks at <code>relay check</code>: reverses the relay polarity setting</td></tr>
   </table>

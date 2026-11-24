@@ -22,6 +22,10 @@ enum BoardCommand : uint8_t {
   BoardFeatureOff = 103,
   BoardSave = 104,
   BoardRpmSource = 105,
+  BoardCrankLimit = 106,
+  BoardRestTime = 107,
+  BoardMaxAttempts = 108,
+  BoardRpmGuard = 109,
 };
 
 enum TelemetryFlag : uint8_t {
@@ -31,6 +35,7 @@ enum TelemetryFlag : uint8_t {
   FlagLinkAlive = 1 << 3,
   FlagThrottleOpen = 1 << 4,
   FlagButton = 1 << 5,
+  FlagRpmGuard = 1 << 6,
 };
 
 enum FeatureBit : uint8_t {

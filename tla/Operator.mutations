@@ -1,8 +1,3 @@
-mutation a switch resting at I keeps sending ignition on
-detects OnePressOneCommand
-- flipOn == enabled /\ swIgn /\ ~seenIgn
-+ flipOn == enabled /\ swIgn
-
 mutation a press at the moment the inputs are switched on sends
 detects OnePressOneCommand
 - /\ seenStart' = (IF enabled THEN btnStart ELSE TRUE)
@@ -40,8 +35,8 @@ detects OpenOnlyAfterIdle
 
 mutation the knob goes before the switch and the button
 detects PressIsNeverLost
-- kind == IF stopDue THEN "stop" ELSE IF onDue THEN "ign_on" ELSE IF startDue THEN "start" ELSE knobKind
-+ kind == IF knobKind # "none" THEN knobKind ELSE IF stopDue THEN "stop" ELSE IF onDue THEN "ign_on" ELSE IF startDue THEN "start" ELSE "none"
+- kind == IF stopDue THEN "stop" ELSE IF onDue THEN "ign_on" ELSE IF startDue THEN "start" ELSE IF releaseDue THEN "start_off" ELSE knobKind
++ kind == IF knobKind # "none" THEN knobKind ELSE IF stopDue THEN "stop" ELSE IF onDue THEN "ign_on" ELSE IF startDue THEN "start" ELSE IF releaseDue THEN "start_off" ELSE "none"
 
 mutation the switch at O sends no stop
 detects OffSwitchStops
@@ -70,28 +65,13 @@ detects EdgeNeverLeftOpen
 
 mutation a button press that replaces a waiting knob command keeps the knob's belief
 detects EdgeNeverLeftOpen
-- /\ reported' = (CASE kind = "open" -> "open" [] kind = "idle" -> "idle" [] kind = "stop" -> "unknown" [] by = "start" /\ pending = "knob" -> "unknown" [] kind = "ign_on" /\ pending = "knob" -> "unknown" [] OTHER -> reported1)
+- /\ reported' = (CASE kind = "open" -> "open" [] kind = "idle" -> "idle" [] kind = "stop" -> "unknown" [] by \in {"start", "release"} /\ pending = "knob" -> "unknown" [] kind = "ign_on" /\ pending = "knob" -> "unknown" [] OTHER -> reported1)
 + /\ reported' = (CASE kind = "open" -> "open" [] kind = "idle" -> "idle" [] kind = "stop" -> "unknown" [] OTHER -> reported1)
 
 mutation a waiting command is recorded under a kind the edge does not know
 detects TypeOK
 - FlightOf(kind) == IF kind \in {"open", "idle", "stop"} THEN kind ELSE "other"
 + FlightOf(kind) == kind
-
-mutation a switch already at I when the edge starts answering turns ignition on
-detects OnePressOneCommand
-- onDue == can /\ flipOn /\ swArmed
-+ onDue == can /\ flipOn
-
-mutation the switch stays armed through a link loss
-detects OnePressOneCommand
-- swArmed1 == IF ~can THEN FALSE ELSE IF ~swIgn THEN TRUE ELSE swArmed
-+ swArmed1 == IF ~enabled THEN FALSE ELSE IF ~swIgn THEN TRUE ELSE swArmed
-
-mutation a flip to I waits behind the starter button
-detects PressIsNeverLost
-- kind == IF stopDue THEN "stop" ELSE IF onDue THEN "ign_on" ELSE IF startDue THEN "start" ELSE knobKind
-+ kind == IF stopDue THEN "stop" ELSE IF startDue THEN "start" ELSE IF onDue THEN "ign_on" ELSE knobKind
 
 mutation the starter button works with the switch at O
 detects QuietWhileOff
@@ -122,3 +102,48 @@ mutation the stop from the switch is not remembered as waiting
 detects OffSwitchStops
 - /\ pending' = (IF by = "none" THEN pending ELSE IF by = "knob" THEN "knob" ELSE IF kind = "stop" THEN "stop" ELSE "button")
 + /\ pending' = (IF by = "none" THEN pending ELSE IF by = "knob" THEN "knob" ELSE "button")
+
+mutation the switch at I never switches ignition on
+detects OnSwitchTurnsOn
+- onDue == can /\ swIgn /\ ~edgeIgn /\ pending \in {"none", "knob"}
++ onDue == FALSE
+
+mutation ignition on is sent although the edge reports it on
+detects OnOnlyFromOnSwitch
+- onDue == can /\ swIgn /\ ~edgeIgn /\ pending \in {"none", "knob"}
++ onDue == can /\ swIgn /\ pending \in {"none", "knob"}
+
+mutation ignition on is sent with the switch at O
+detects OnOnlyFromOnSwitch
+- onDue == can /\ swIgn /\ ~edgeIgn /\ pending \in {"none", "knob"}
++ onDue == can /\ ~edgeIgn /\ pending \in {"none", "knob"}
+
+mutation ignition on is sent again before its answer
+detects OnWaitsItsAnswer
+- onDue == can /\ swIgn /\ ~edgeIgn /\ pending \in {"none", "knob"}
++ onDue == can /\ swIgn /\ ~edgeIgn
+
+mutation letting the starter button go leaves the starter cranking
+detects ReleasedButtonEndsCrank
+- releaseDue == can /\ ~btnStart /\ edgeCrank /\ pending \in {"none", "knob"}
++ releaseDue == FALSE
+
+mutation a start off is sent while the button is held
+detects ReleaseOnlyWhenUp
+- releaseDue == can /\ ~btnStart /\ edgeCrank /\ pending \in {"none", "knob"}
++ releaseDue == can /\ edgeCrank /\ pending \in {"none", "knob"}
+
+mutation a start off is sent although the edge is not cranking
+detects ReleaseOnlyWhenUp
+- releaseDue == can /\ ~btnStart /\ edgeCrank /\ pending \in {"none", "knob"}
++ releaseDue == can /\ ~btnStart /\ pending \in {"none", "knob"}
+
+mutation the start off is sent again before its answer
+detects ReleaseWaitsItsAnswer
+- releaseDue == can /\ ~btnStart /\ edgeCrank /\ pending \in {"none", "knob"}
++ releaseDue == can /\ ~btnStart /\ edgeCrank
+
+mutation a held starter button keeps sending start
+detects OnePressOneCommand
+- pressStart == enabled /\ btnStart /\ ~seenStart
++ pressStart == enabled /\ btnStart
