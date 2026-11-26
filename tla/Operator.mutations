@@ -25,22 +25,22 @@ detects OpenOnlyAfterIdle
 
 mutation the knob stays armed through a link loss
 detects OpenOnlyAfterIdle
-- armed1 == IF ~enabled \/ ~alive \/ knob = "none" \/ ~swIgn THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
-+ armed1 == IF ~enabled \/ knob = "none" \/ ~swIgn THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
+- armed1 == IF ~enabled \/ ~alive \/ knob = "none" \/ ~wanted1 THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
++ armed1 == IF ~enabled \/ knob = "none" \/ ~wanted1 THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
 
 mutation the knob stays armed through a lost signal
 detects OpenOnlyAfterIdle
-- armed1 == IF ~enabled \/ ~alive \/ knob = "none" \/ ~swIgn THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
-+ armed1 == IF ~enabled \/ ~alive \/ ~swIgn THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
+- armed1 == IF ~enabled \/ ~alive \/ knob = "none" \/ ~wanted1 THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
++ armed1 == IF ~enabled \/ ~alive \/ ~wanted1 THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
 
 mutation the knob goes before the switch and the button
 detects PressIsNeverLost
 - kind == IF stopDue THEN "stop" ELSE IF onDue THEN "ign_on" ELSE IF startDue THEN "start" ELSE IF releaseDue THEN "start_off" ELSE knobKind
 + kind == IF knobKind # "none" THEN knobKind ELSE IF stopDue THEN "stop" ELSE IF onDue THEN "ign_on" ELSE IF startDue THEN "start" ELSE IF releaseDue THEN "start_off" ELSE "none"
 
-mutation the switch at O sends no stop
-detects OffSwitchStops
-- stopDue == can /\ ~swIgn /\ edgeIgn /\ pending # "stop"
+mutation ignition wanted off sends no stop
+detects WantedOffStops
+- stopDue == can /\ ~wanted1 /\ edgeIgn /\ pending # "stop"
 + stopDue == FALSE
 
 mutation commands go out while the edge is not answering
@@ -73,55 +73,55 @@ detects TypeOK
 - FlightOf(kind) == IF kind \in {"open", "idle", "stop"} THEN kind ELSE "other"
 + FlightOf(kind) == kind
 
-mutation the starter button works with the switch at O
+mutation the starter button works with ignition wanted off
 detects QuietWhileOff
-- startDue == can /\ pressStart /\ swIgn
+- startDue == can /\ pressStart /\ wanted1
 + startDue == can /\ pressStart
 
-mutation a stop is sent with the switch at I
-detects StopOnlyFromOffSwitch
-- stopDue == can /\ ~swIgn /\ edgeIgn /\ pending # "stop"
+mutation a stop is sent with ignition wanted on
+detects StopOnlyWhenNotWanted
+- stopDue == can /\ ~wanted1 /\ edgeIgn /\ pending # "stop"
 + stopDue == can /\ edgeIgn /\ pending # "stop"
 
 mutation a stop is sent although the edge reports ignition off
-detects StopOnlyFromOffSwitch
-- stopDue == can /\ ~swIgn /\ edgeIgn /\ pending # "stop"
-+ stopDue == can /\ ~swIgn /\ pending # "stop"
+detects StopOnlyWhenNotWanted
+- stopDue == can /\ ~wanted1 /\ edgeIgn /\ pending # "stop"
++ stopDue == can /\ ~wanted1 /\ pending # "stop"
 
 mutation the stop is sent again before its answer
 detects StopWaitsItsAnswer
-- stopDue == can /\ ~swIgn /\ edgeIgn /\ pending # "stop"
-+ stopDue == can /\ ~swIgn /\ edgeIgn
+- stopDue == can /\ ~wanted1 /\ edgeIgn /\ pending # "stop"
++ stopDue == can /\ ~wanted1 /\ edgeIgn
 
-mutation the knob holds the throttle open with the switch at O
+mutation the knob holds the throttle open with ignition wanted off
 detects OffNeverLeftOpen
-- armed1 == IF ~enabled \/ ~alive \/ knob = "none" \/ ~swIgn THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
+- armed1 == IF ~enabled \/ ~alive \/ knob = "none" \/ ~wanted1 THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
 + armed1 == IF ~enabled \/ ~alive \/ knob = "none" THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
 
-mutation the stop from the switch is not remembered as waiting
-detects OffSwitchStops
+mutation the stop is not remembered as waiting
+detects WantedOffStops
 - /\ pending' = (IF by = "none" THEN pending ELSE IF by = "knob" THEN "knob" ELSE IF kind = "stop" THEN "stop" ELSE "button")
 + /\ pending' = (IF by = "none" THEN pending ELSE IF by = "knob" THEN "knob" ELSE "button")
 
-mutation the switch at I never switches ignition on
-detects OnSwitchTurnsOn
-- onDue == can /\ swIgn /\ ~edgeIgn /\ pending \in {"none", "knob"}
+mutation ignition wanted on never switches ignition on
+detects WantedOnTurnsOn
+- onDue == can /\ wanted1 /\ ~edgeIgn /\ pending \in {"none", "knob"}
 + onDue == FALSE
 
 mutation ignition on is sent although the edge reports it on
-detects OnOnlyFromOnSwitch
-- onDue == can /\ swIgn /\ ~edgeIgn /\ pending \in {"none", "knob"}
-+ onDue == can /\ swIgn /\ pending \in {"none", "knob"}
+detects OnOnlyWhenWanted
+- onDue == can /\ wanted1 /\ ~edgeIgn /\ pending \in {"none", "knob"}
++ onDue == can /\ wanted1 /\ pending \in {"none", "knob"}
 
-mutation ignition on is sent with the switch at O
-detects OnOnlyFromOnSwitch
-- onDue == can /\ swIgn /\ ~edgeIgn /\ pending \in {"none", "knob"}
+mutation ignition on is sent with ignition wanted off
+detects OnOnlyWhenWanted
+- onDue == can /\ wanted1 /\ ~edgeIgn /\ pending \in {"none", "knob"}
 + onDue == can /\ ~edgeIgn /\ pending \in {"none", "knob"}
 
 mutation ignition on is sent again before its answer
 detects OnWaitsItsAnswer
-- onDue == can /\ swIgn /\ ~edgeIgn /\ pending \in {"none", "knob"}
-+ onDue == can /\ swIgn /\ ~edgeIgn
+- onDue == can /\ wanted1 /\ ~edgeIgn /\ pending \in {"none", "knob"}
++ onDue == can /\ wanted1 /\ ~edgeIgn
 
 mutation letting the starter button go leaves the starter cranking
 detects ReleasedButtonEndsCrank
@@ -147,3 +147,48 @@ mutation a held starter button keeps sending start
 detects OnePressOneCommand
 - pressStart == enabled /\ btnStart /\ ~seenStart
 + pressStart == enabled /\ btnStart
+
+mutation a rocker flip to I in the same step overrides a screen stop
+detects ScreenOffWins
+- wanted1 == IF ~enabled \/ offAsked THEN FALSE ELSE IF onAsked THEN TRUE ELSE wanted
++ wanted1 == IF ~enabled THEN FALSE ELSE IF onAsked THEN TRUE ELSE IF offAsked THEN FALSE ELSE wanted
+
+mutation a screen stop is ignored
+detects ScreenOffWins
+- offAsked == screen = "off" \/ (swIgn # seenSw /\ ~swIgn)
++ offAsked == swIgn # seenSw /\ ~swIgn
+
+mutation a rocker flip to O is ignored
+detects RockerOffWins
+- offAsked == screen = "off" \/ (swIgn # seenSw /\ ~swIgn)
++ offAsked == screen = "off"
+
+mutation the rocker resting at I switches ignition back on after a screen stop
+detects OnNeedsAnAsk
+- onAsked == (screen = "on" /\ alive) \/ (swIgn # seenSw /\ swIgn)
++ onAsked == (screen = "on" /\ alive) \/ swIgn
+
+mutation a screen ignition on is kept while the edge is not answering
+detects OnNeedsAnAsk
+- onAsked == (screen = "on" /\ alive) \/ (swIgn # seenSw /\ swIgn)
++ onAsked == screen = "on" \/ (swIgn # seenSw /\ swIgn)
+
+mutation ignition wanted drops by itself after one step
+detects OffNeedsAnAsk
+- wanted1 == IF ~enabled \/ offAsked THEN FALSE ELSE IF onAsked THEN TRUE ELSE wanted
++ wanted1 == IF ~enabled \/ offAsked THEN FALSE ELSE IF onAsked THEN TRUE ELSE FALSE
+
+mutation the rocker at I at power-up does not switch ignition on
+detects RockerOnTurnsWantedOn
+- /\ seenSw' = (IF enabled THEN swIgn ELSE FALSE)
++ /\ seenSw' = swIgn
+
+mutation a rocker flip to I is ignored
+detects RockerOnTurnsWantedOn
+- onAsked == (screen = "on" /\ alive) \/ (swIgn # seenSw /\ swIgn)
++ onAsked == screen = "on" /\ alive
+
+mutation ignition wanted stays on while the inputs are off
+detects OnNeedsAnAsk
+- wanted1 == IF ~enabled \/ offAsked THEN FALSE ELSE IF onAsked THEN TRUE ELSE wanted
++ wanted1 == IF offAsked THEN FALSE ELSE IF onAsked THEN TRUE ELSE wanted

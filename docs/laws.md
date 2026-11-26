@@ -61,36 +61,45 @@ Found by the model before any hardware ran it: a command still waiting for its a
 
 Model: `tla/Operator.tla`. Code: `firmware/core/src/operator_input.cpp`, function `step`, called from `firmware/control/control.ino`.
 
-The model lets every input change to any value between two steps of the control board, lets any waiting command be acknowledged, refused or lost, and lets a command that was replaced before its answer either reach the edge or not.
+The model lets every input change to any value between two steps of the control board, lets any waiting command be acknowledged, refused or lost, and lets a command that was replaced before its answer either reach the edge or not. A key or the browser screen can ask for ignition on or off in any step.
+
+"Ignition wanted" is what the control board remembers of the last ask: a flip of the CDI switch, or `ign on`, `ign off` or `stop` from a key or the screen. "The starter button" in these laws is the physical button or a `start` from a key or the screen that is still being repeated (laws H1 to H3 below).
 
 | Law | Guarantee | Model name |
 |---|---|---|
 | O1 | The starter button sends `start` only for a press that began while the inputs were on. Holding it sends nothing more, and a button already held when the inputs are switched on sends nothing. | `OnePressOneCommand` |
-| O2 | A starter press made while the edge is answering and the CDI switch is at `I` sends `start` in that step, unless that step sends `ign on`. Neither the knob nor a waiting command delays it. | `PressIsNeverLost` |
-| O3 | While the inputs are on, the edge is answering, the CDI switch is at `O` and the edge reports ignition on, a `stop` from the switch is waiting for its answer after every step: it was sent in that step or was already waiting. | `OffSwitchStops` |
+| O2 | A starter press made while the edge is answering and ignition is wanted sends `start` in that step, unless that step sends `ign on`. Neither the knob nor a waiting command delays it. | `PressIsNeverLost` |
+| O3 | While the inputs are on, the edge is answering, ignition is not wanted and the edge reports ignition on, a `stop` is waiting for its answer after every step: it was sent in that step or was already waiting. | `WantedOffStops` |
 | O4 | Nothing is sent while the inputs are off or the edge is not answering. A press made then is not kept for later. | `SilentWhenOff` |
 | O5 | The knob never replaces a switch or button command that is still waiting for its answer. | `KnobNeverPreempts` |
 | O6 | The knob sends an opening only when no command is waiting. | `OpenWaitsItsTurn` |
 | O7 | An opening is sent only while the knob signal is present, in range and above idle. | `OpenNeedsRealOpenSignal` |
-| O8 | An opening is sent only if the knob has been seen at idle since the inputs were switched on, the edge last stopped answering, the knob signal was last missing, and the CDI switch was last at `O`. | `OpenOnlyAfterIdle` |
+| O8 | An opening is sent only if the knob has been seen at idle since the inputs were switched on, the edge last stopped answering, the knob signal was last missing, and ignition was last not wanted. | `OpenOnlyAfterIdle` |
 | O9 | When the knob leaves the open range or its signal disappears while the edge was last told to open, idle is sent in that step unless a switch or button command is waiting or is sent in that step. | `LostKnobClosesThrottle` |
 | O10 | The control board never rests with the edge's throttle open while the knob is not open: either a command is on its way, or the edge is at idle. This holds when a knob command is lost, refused, or replaced by a button command. | `EdgeNeverLeftOpen` |
-| O11 | A `stop` is sent only while the CDI switch is at `O` and the edge reports ignition on. | `StopOnlyFromOffSwitch` |
-| O12 | A `stop` from the switch is not sent again while the previous one is still waiting for its answer. | `StopWaitsItsAnswer` |
-| O13 | With the CDI switch at `O`, nothing is sent except `stop`, `start off` and throttle idle: no `ign on`, no `start`, no opening. | `QuietWhileOff` |
-| O14 | With the CDI switch at `O`, the control board never rests with the edge's throttle open: a command is on its way, or the edge is at idle, whatever the knob reads. | `OffNeverLeftOpen` |
-| O15 | While the inputs are on, the edge is answering, the CDI switch is at `I` and the edge reports ignition off, a switch or button command is waiting for its answer after every step: an `ign on` was sent in that step, or it waits behind the answer to an earlier command. | `OnSwitchTurnsOn` |
-| O16 | An `ign on` is sent only while the CDI switch is at `I` and the edge reports ignition off, and never in place of a switch or button command that is still waiting. | `OnOnlyFromOnSwitch`, `OnWaitsItsAnswer` |
+| O11 | The control board's own `stop` is sent only while ignition is not wanted and the edge reports ignition on. | `StopOnlyWhenNotWanted` |
+| O12 | That `stop` is not sent again while the previous one is still waiting for its answer. | `StopWaitsItsAnswer` |
+| O13 | While ignition is not wanted, nothing is sent except `stop`, `start off` and throttle idle: no `ign on`, no `start`, no opening. | `QuietWhileOff` |
+| O14 | While ignition is not wanted, the control board never rests with the edge's throttle open: a command is on its way, or the edge is at idle, whatever the knob reads. | `OffNeverLeftOpen` |
+| O15 | While the inputs are on, the edge is answering, ignition is wanted and the edge reports ignition off, a switch or button command is waiting for its answer after every step: an `ign on` was sent in that step, or it waits behind the answer to an earlier command. | `WantedOnTurnsOn` |
+| O16 | An `ign on` is sent only while ignition is wanted and the edge reports ignition off, and never in place of a switch or button command that is still waiting. | `OnOnlyWhenWanted`, `OnWaitsItsAnswer` |
 | O17 | While the inputs are on, the edge is answering, the starter button is up and the edge reports it is cranking, a switch or button command is waiting for its answer after every step: a `start off` was sent in that step, or it waits behind the answer to an earlier command. | `ReleasedButtonEndsCrank` |
 | O18 | A `start off` is sent only while the starter button is up and the edge reports cranking, and never in place of a switch or button command that is still waiting. | `ReleaseOnlyWhenUp`, `ReleaseWaitsItsAnswer` |
+| O19 | With the inputs on, the CDI switch found at `I` when the inputs come on, or flipped to `I`, makes ignition wanted in that step, unless the screen asks for off in the same step. Nothing has to be flipped first after power-up. | `RockerOnTurnsWantedOn` |
+| O20 | A flip of the CDI switch to `O` ends ignition wanted in that step, whatever the screen asks in the same step. | `RockerOffWins` |
+| O21 | `ign off` or `stop` from a key or the screen ends ignition wanted in that step, even if the switch is flipped to `I` in the same step. | `ScreenOffWins` |
+| O22 | Ignition becomes wanted only in a step where the switch came to `I`, or a key or the screen asked for on while the edge was answering. It never comes back by itself: not from the switch resting at `I`, and not from an "on" asked while the edge was silent. | `OnNeedsAnAsk` |
+| O23 | Ignition stops being wanted only in a step where the switch was flipped to `O`, a key or the screen asked for off, or the inputs were switched off. | `OffNeedsAnAsk` |
 
-TLC result: 2 of 2 scenarios pass (97,398 states), 12 of 12 reachability checks pass, 30 of 30 planted bugs detected. All eighteen laws are `model-only`.
+TLC result: 2 of 2 scenarios pass (1,416,156 states), 15 of 15 reachability checks pass, 39 of 39 planted bugs detected. All twenty-three laws are `model-only`.
 
 The operator laws changed twice on 2026-11-24, each time on the owner's instruction and each time in the model before the firmware.
 
 First the CDI push button became a rocker switch that stays in position, and the stand's button module became the starter button. A press that toggles cannot describe a switch: after the edge cut ignition by itself, flipping such a switch to `O` would have sent `ign on`. Law O3 was restated to tie `stop` to the position `O`, and O11 to O14 were added.
 
 Then the owner asked for the switch to be plain on and off, and for the starter to follow the button and nothing else. The first switch version sent `ign on` only for a flip to `I` after the switch had been seen at `O`; on the stand that meant flipping it off and on again after every power-up and after every time the edge cut ignition. That requirement was removed: O15 and O16 make `I` mean on, whenever the edge reports ignition off. The price is stated under the open holes: the control board now switches ignition back on after the edge has cut it. O17 and O18 make the button hold-to-crank. Two details came from counter-examples the model checker found while these were being written: a `start off` and an `ign on` due in the same step cannot both be sent, so `ign on` goes first and the `start off` follows its answer; and the knob waits behind a `start off` the same way it waits behind a button command.
+
+On 2026-11-26 the owner asked for the browser dashboard to be joined to the stand with nothing blocking, the physical controls and the screen both live, and a click on the screen meaning the same at the edge as the hardware. Under the laws of 2026-11-24 that could not work: a crank started from the screen was ended at once because the physical button was up (O17), ignition switched on from the screen was stopped at once with the switch at `O` (O3), and a `stop` from the screen lasted only a moment with the switch at `I` (O15). The switch position was replaced by "ignition wanted" in O2, O3, O8 and O11 to O16, and O19 to O23 say how it changes. The price is a guarantee that is gone and is listed under the open holes: the switch resting at `O` no longer proves that a `stop` is being sent. What is gained is that a `stop` from a key or the screen now holds.
 
 Law O10 was added after the first nine, when writing the firmware showed a gap none of them covered: a knob command that got no answer, or that a button command replaced, would have been taken as delivered, and with the knob back at idle the edge could have stayed open. The first version of the model had no lost commands in it, so it could not have shown this. The model was extended with lost, refused and replaced commands, law O10 was added with two planted bugs it rejects, and the firmware was written to that model: the control board forgets what it told the edge whenever a knob command is not confirmed, and sends it again.
 
@@ -108,7 +117,19 @@ There is no separate model. The compiler runs the shipped function for every rea
 | V4 | A higher reading never gives a narrower width, and one more millivolt never changes the width by more than 2 us. | `MoreVoltageNeverLessThrottle` |
 | V5 | The idle level itself still gives the idle width, every reading from the full level up to the broken-wire level gives exactly 2000 us, and the full level is always below the broken-wire level. | `FullLevelGivesFullWidth` |
 
-Result: all five hold at every setting checked, on the host compiler and in the board build. 9 of 9 planted bugs are rejected by the law each names (`firmware/core/knob_voltage.mutations`, run by `scripts/plant_bugs.py`). All five laws are `reproduced`: the check runs the real function, not a model of it.
+Result: all five hold at every setting checked, on the host compiler and in the board build. 9 of 9 planted bugs are rejected by the law each names (`firmware/core/operator_input.mutations`, run by `scripts/plant_bugs.py`). All five laws are `reproduced`: the check runs the real function, not a model of it.
+
+## Screen hold laws
+
+Code: `firmware/core/src/operator_input.h`, function `screen_hold_active`. Proof: `firmware/core/src/operator_input.cpp`, namespace `screen_hold_laws`, checked by the compiler on the shipped function. The control sketch calls it in every loop with the time since the last `start` from a key or the screen, and counts the result as the starter button being held.
+
+| Law | Guarantee | Name in the code |
+|---|---|---|
+| H1 | A `start` that was just received, or repeated less than 800 ms ago, holds the starter. | `FreshHoldCranks` |
+| H2 | A `start` that has not been repeated for 800 ms no longer holds the starter, however long ago it was, and that limit is never above one second. | `UnrefreshedHoldLetsGo` |
+| H3 | Without a `start` nothing holds the starter. | `NoHoldWithoutAsking` |
+
+Result: 4 of 4 planted bugs are rejected by the law each names (same mutations file). All three laws are `reproduced`.
 
 ## Temperature sensor laws
 
@@ -144,11 +165,17 @@ TLC result: 3 of 3 runs pass (397,731 states), 5 of 5 reachability checks pass, 
 - Without the resistor in the `3V3` wire, the top of the knob's travel reads above the broken-wire level, so turning the knob fully up sends idle. A lost ground wire is still caught.
 - A contact that is failing slowly can pass through readings that look like a higher throttle before it reaches the broken-wire level. The first such reading can be sent; the next step sends idle.
 - Disabling the inputs with the throttle open leaves the edge where it is. Laws O9 and O10 apply only while the inputs are on.
-- With the CDI switch at `I`, the control board sends `ign on` again whenever the edge reports ignition off. So an ignition cut made by the edge itself, for overspeed, a lost pulse signal or a lost link, lasts only until the next `ign on` is accepted. The edge still refuses `ign on` while it sees hard overspeed. Only the switch at `O` keeps ignition off.
+- While ignition is wanted, the control board sends `ign on` again whenever the edge reports ignition off. So an ignition cut made by the edge itself, for overspeed, a lost pulse signal or a lost link, lasts only until the next `ign on` is accepted. The edge still refuses `ign on` while it sees hard overspeed. Only a flip to `O`, `ign off` or `stop` keeps ignition off.
 - With the CDI switch at `I` when both boards power up, ignition comes on by itself as soon as the link is up. Nothing has to be flipped first.
+- The CDI switch resting at `O` does not prove ignition is off. After `ign on` from a key or the screen it is on with the switch at `O`, and the switch stops it only by being flipped to `I` and back to `O`. STOP on the screen, `x` in the panel and the stop button at the engine (if wired and enabled) stop it at once.
+- After a `stop` from a key or the screen with the switch at `I`, the switch position and the ignition disagree until the switch is flipped off and on, or ignition is switched on from a key or the screen. Unplugging the control board's USB forgets the `stop`: at the next power-up the switch at `I` means on again (O19).
+- The `stop` and `ign on` that a key or the screen asks for reach the laws only through the control sketch, which hands them to the next step. Two asks typed within one loop of the control board count as the last one only.
+- A `stop` typed on the console is sent to the edge at once by the sketch, whether or not the edge reports ignition on, so it also idles the throttle and ends a starter test with ignition off. That send is outside law O11, which covers the stops the control board decides by itself.
 - The switch laws read the position the board sees, not the position of the rocker. A wire to pin 12 that falls off reads as `O` and stops the engine. A wire that shorts to ground reads as `I` and switches ignition on.
 - Laws O3 and O15 to O18 cover commands only while the inputs are on and the edge is answering. With the inputs off the switch and button do nothing, and with the edge not answering it is the edge's own link timeout that cuts ignition, which also ends a crank.
-- `ign on`, `start` and `start off` typed on the control console or sent from the test panel while the inputs are on are undone or overridden by laws O3, O15 and O17 a moment later. The panel refuses its ignition and crank keys while the inputs are on for that reason.
+- A throttle command from a key or the screen while the inputs are on is sent straight to the edge. The knob does not undo it until the knob moves, the link drops, or a knob command of its own was lost or replaced, in which case the knob sends its own position again. No law covers that mix.
+- The panel program and the dashboard are not covered by any law. They were run against a stand-in for the control board on 2026-11-26, not against the boards: a screen crank whose page went silent got `start off` 0.75 s after the last "held", a command stamped before a STOP was dropped, and requests without the marker header or with a foreign host name were refused. The control firmware of that day had not been flashed or run on the board when this was written.
+- The dashboard's page talks to the panel program over plain HTTP on this computer only. Any program running on this computer can send the same commands; there is no password.
 - A `start off` is sent after the edge reports cranking, so a very short tap cranks for as long as one report takes to arrive, about a tenth of a second, plus the command's own travel.
 - The starter limits are settings the edge accepts over the radio (`edge crank`, `edge rest`, `edge tries`) and keeps. As shipped for the stand they are 30 s, no rest and no lock after failed tries; the lock is removed by clearing the try count before each step, outside the function the safety laws cover. Laws S1 and the rest and lock laws still hold for whatever values are set, and say nothing about which values are sensible for this starter motor. The link is not authenticated, so anyone who can forge frames can change them within their bounds: 1 to 120 s, 0 to 60 s, 0 to 50 tries.
 - The edge's RPM protection is switched off as shipped for the stand (`edge guard off`): the safety step is then given 0 RPM whatever the sensor reads, so the laws that depend on RPM (starter off when the engine runs, no start while turning, overspeed cuts, the lost-signal cut) never act. It was switched off because the three engine speeds are still placeholders and the stand's cranks were being cut short. `edge guard on` restores them once the speeds are set from measurements.
@@ -166,10 +193,10 @@ TLC result: 3 of 3 runs pass (397,731 states), 5 of 5 reachability checks pass, 
 - One pulse per revolution is assumed.
 - The relay module is assumed to switch on when its input is low. Every output pin stays an input until its feature is enabled, so a wrong assumption cannot switch anything at boot.
 - The arm switch in series with the starter relay is physical and outside the firmware.
-- Hold-to-crank in the test tool rests on the keyboard repeating a held key. The tool sends `start off` about 0.7 s after the last repeat, so a tap cranks for about that long, and a tool that dies while the key is held leaves the crank to the 4 s cap of law S1.
+- Hold-to-crank from the panel rests on the keyboard repeating a held key, and from the dashboard on the page repeating "held" five times a second. The panel program sends `start off` about 0.7 s after the last repeat, so a tap cranks for about that long. With the inputs on, a panel program that dies while holding leaves the crank to law H2, 0.8 s. With the inputs off there is no H2: the crank then lasts until the edge's own crank limit.
 - The thermocouple chip ties the probe's negative wire to ground. A probe tip bonded to engine metal that shares the supply negative is reported to read 0 or jump; no law detects that, and a wrong but plausible reading is passed on as valid.
 - The operator model assumes the control board's loop runs at least once between any two changes of its inputs, so no press or link drop is shorter than one loop.
-- Throttle commands typed on the control console while the inputs are on are outside the operator laws.
+- The physical starter button and a `start` from a key or the screen are joined by a plain "or" in the control sketch before the operator step sees them. The laws treat the result as one button.
 - The width computed from the knob is sent to the edge unchanged, as a servo pulse width. The edge clamps it to its own idle and maximum limits.
 - The knob laws assume the control board's ADC reads at least 2800 mV when pin 4 is at 3.3 V, and that the internal pull-up on pin 4 stays on while the pin is read as an analog input. Both are measured on the board, not proven. On 2026-11-24, with the knob wired through three 1 kΩ resistors in series, the knob swept from 0 mV to 2667 mV, and with the wiper wire pulled off pin 4 the board read 3101 to 3147 mV, reported `none` and stayed there until the wire was back. That shows the pull-up acts on the analog pin and that 3.3 V reads above the broken-wire level. The ground wire was not pulled, so a lost ground is still untested on the board.
 - The ADC's reading is assumed to rise with the voltage on the pin. Its error of a few tens of millivolts moves the knob positions for idle and full slightly and nothing else.

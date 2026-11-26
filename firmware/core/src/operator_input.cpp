@@ -139,12 +139,33 @@ static_assert(full_level_gives_full_width_at(EveryLevel{}), "law V5 FullLevelGiv
 
 }
 
+namespace screen_hold_laws {
+
+constexpr uint32_t kLongestAgeMs = UINT32_MAX;
+
+static_assert(screen_hold_active(true, 0), "law H1 FreshHoldCranks");
+static_assert(screen_hold_active(true, kScreenHoldLimitMs - 1), "law H1 FreshHoldCranks");
+static_assert(!screen_hold_active(true, kScreenHoldLimitMs), "law H2 UnrefreshedHoldLetsGo");
+static_assert(!screen_hold_active(true, kLongestAgeMs), "law H2 UnrefreshedHoldLetsGo");
+static_assert(!screen_hold_active(false, 0), "law H3 NoHoldWithoutAsking");
+static_assert(kScreenHoldLimitMs <= 1000, "law H2 UnrefreshedHoldLetsGo");
+
+}
+
 Decision step(State& state, const Settings& settings, const Input& input) {
   const bool can = input.enabled && input.alive;
   const bool press_starter = input.enabled && input.starter_button && !state.seen_starter_button;
 
+  const bool rocker_moved = input.ignition_switch != state.seen_ignition_switch;
+  const bool off_asked = input.screen_ignition == ScreenIgnition::Off ||
+                         (rocker_moved && !input.ignition_switch);
+  const bool on_asked = (input.screen_ignition == ScreenIgnition::On && input.alive) ||
+                        (rocker_moved && input.ignition_switch);
+  const bool wanted1 =
+      (!input.enabled || off_asked) ? false : (on_asked ? true : state.ignition_wanted);
+
   const bool armed1 = (!input.enabled || !input.alive || input.knob == KnobSignal::None ||
-                       !input.ignition_switch)
+                       !wanted1)
                           ? false
                           : (input.knob == KnobSignal::Idle ? true : state.armed);
   const Told told1 = (!can || input.knob_unconfirmed) ? Told::Unknown : state.told;
@@ -161,10 +182,10 @@ Decision step(State& state, const Settings& settings, const Input& input) {
   const Kind knob_kind =
       !can ? Kind::None
            : (open_due ? Kind::ThrottleOpen : (idle_due ? Kind::ThrottleIdle : Kind::None));
-  const bool stop_due = can && !input.ignition_switch && input.edge_ignition &&
-                        input.pending != PendingOwner::SwitchStop;
-  const bool on_due = can && input.ignition_switch && !input.edge_ignition && free_to_send;
-  const bool start_due = can && press_starter && input.ignition_switch;
+  const bool stop_due =
+      can && !wanted1 && input.edge_ignition && input.pending != PendingOwner::SwitchStop;
+  const bool on_due = can && wanted1 && !input.edge_ignition && free_to_send;
+  const bool start_due = can && press_starter && wanted1;
   const bool release_due = can && !input.starter_button && input.edge_cranking && free_to_send;
   const Kind kind =
       stop_due ? Kind::Stop
@@ -174,6 +195,8 @@ Decision step(State& state, const Settings& settings, const Input& input) {
 
   state.seen_starter_button = input.enabled ? input.starter_button : true;
   state.armed = armed1;
+  state.ignition_wanted = wanted1;
+  state.seen_ignition_switch = input.enabled ? input.ignition_switch : false;
   const bool replaced_knob_command =
       (kind == Kind::Start || kind == Kind::StartRelease || kind == Kind::IgnitionOn) &&
       input.pending == PendingOwner::Knob;

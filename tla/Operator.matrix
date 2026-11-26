@@ -1,5 +1,5 @@
 spec Operator.tla
-check INVARIANTS TypeOK OnePressOneCommand PressIsNeverLost OnSwitchTurnsOn OnOnlyFromOnSwitch OnWaitsItsAnswer ReleasedButtonEndsCrank ReleaseOnlyWhenUp ReleaseWaitsItsAnswer OffSwitchStops StopOnlyFromOffSwitch QuietWhileOff StopWaitsItsAnswer OffNeverLeftOpen SilentWhenOff KnobNeverPreempts OpenWaitsItsTurn OpenNeedsRealOpenSignal OpenOnlyAfterIdle LostKnobClosesThrottle EdgeNeverLeftOpen
+check INVARIANTS TypeOK OnePressOneCommand PressIsNeverLost RockerOnTurnsWantedOn RockerOffWins ScreenOffWins OnNeedsAnAsk OffNeedsAnAsk WantedOnTurnsOn OnOnlyWhenWanted OnWaitsItsAnswer ReleasedButtonEndsCrank ReleaseOnlyWhenUp ReleaseWaitsItsAnswer WantedOffStops StopOnlyWhenNotWanted QuietWhileOff StopWaitsItsAnswer OffNeverLeftOpen SilentWhenOff KnobNeverPreempts OpenWaitsItsTurn OpenNeedsRealOpenSignal OpenOnlyAfterIdle LostKnobClosesThrottle EdgeNeverLeftOpen
 reach OpenSent | steady
 reach EdgeOpened | steady
 reach KnobCommandLost | steady
@@ -12,5 +12,8 @@ reach OnWaited | steady
 reach StopWaited | steady
 reach IdleOnLostSignal | steady
 reach KnobWaitedForButton | steady
+reach ScreenTurnedOnWithRockerOff | steady
+reach ScreenStopHeldWithRockerOn | steady
+reach RockerTurnedOnAtEnable | steady
 run steady knob sends each change once | Streams=FALSE
 run streaming knob keeps sending while it turns | Streams=TRUE

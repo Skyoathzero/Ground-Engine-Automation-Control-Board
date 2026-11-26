@@ -16,8 +16,8 @@ for source in "$repo"/firmware/core/src/*.cpp; do
   clang++ -std=c++17 -Wall -Wextra -Werror -fsyntax-only "$source"
 done
 
-echo "== knob voltage laws reject their planted bugs"
-python3 "$repo/scripts/plant_bugs.py" "$repo/firmware/core/knob_voltage.mutations" \
+echo "== knob voltage and screen hold laws reject their planted bugs"
+python3 "$repo/scripts/plant_bugs.py" "$repo/firmware/core/operator_input.mutations" \
   "$repo/firmware/core/src" operator_input.cpp | grep -E "^(MISSED|UNCOVERED|SUMMARY|UNAVAILABLE|FAIL)"
 
 echo "== edge firmware builds"

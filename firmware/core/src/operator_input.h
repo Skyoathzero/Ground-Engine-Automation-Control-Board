@@ -58,15 +58,26 @@ struct State {
   bool seen_starter_button = true;
   bool armed = false;
   Told told = Told::Unknown;
+  bool ignition_wanted = false;
+  bool seen_ignition_switch = false;
   uint16_t sent_width_us = 0;
   uint32_t sent_at_ms = 0;
 };
+
+enum class ScreenIgnition : uint8_t { None, On, Off };
+
+constexpr uint32_t kScreenHoldLimitMs = 800;
+
+constexpr bool screen_hold_active(bool asked, uint32_t age_ms) {
+  return asked && age_ms < kScreenHoldLimitMs;
+}
 
 struct Input {
   uint32_t now_ms = 0;
   bool enabled = false;
   bool alive = false;
   bool ignition_switch = false;
+  ScreenIgnition screen_ignition = ScreenIgnition::None;
   bool starter_button = false;
   KnobSignal knob = KnobSignal::None;
   uint16_t knob_width_us = 0;
