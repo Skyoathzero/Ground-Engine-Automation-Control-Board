@@ -30,15 +30,17 @@ constexpr uint32_t kConsoleBaud = 115200;
 namespace knob_sampling {
 constexpr uint32_t kSampleEveryMs = 5;
 constexpr uint8_t kReadsPerSample = 8;
-constexpr int32_t kSmoothingDivisor = 4;
-constexpr uint8_t kFractionBits = 4;
-constexpr uint16_t kSteadyBandUs = 4;
+constexpr uint8_t kWindowSamples = 20;
+constexpr uint16_t kSteadyBandUs = 10;
 }
 
 struct KnobSampler {
   bool sampled;
   uint16_t fresh_mv;
-  uint32_t smoothed_scaled_mv;
+  uint16_t window_mv[knob_sampling::kWindowSamples];
+  uint8_t window_count;
+  uint8_t window_next;
+  uint32_t window_sum_mv;
   uint32_t sampled_ms;
   uint16_t steady_us;
   bool present;
@@ -363,7 +365,8 @@ void set_inputs_enabled(bool enabled) {
 }
 
 uint16_t knob_smoothed_mv() {
-  return static_cast<uint16_t>(knob_sampler.smoothed_scaled_mv >> knob_sampling::kFractionBits);
+  if (knob_sampler.window_count == 0) return 0;
+  return static_cast<uint16_t>(knob_sampler.window_sum_mv / knob_sampler.window_count);
 }
 
 void sample_knob(uint32_t now_ms) {
@@ -376,13 +379,15 @@ void sample_knob(uint32_t now_ms) {
   }
   const uint32_t fresh_mv =
       min<uint32_t>(sum_mv / knob_sampling::kReadsPerSample, operator_input::kKnobHighestReadingMv);
-  const int32_t fresh_scaled_mv = static_cast<int32_t>(fresh_mv << knob_sampling::kFractionBits);
-  const int32_t smoothed_scaled_mv = static_cast<int32_t>(knob_sampler.smoothed_scaled_mv);
-  knob_sampler.smoothed_scaled_mv =
-      knob_sampler.sampled
-          ? static_cast<uint32_t>(smoothed_scaled_mv + (fresh_scaled_mv - smoothed_scaled_mv) /
-                                                           knob_sampling::kSmoothingDivisor)
-          : static_cast<uint32_t>(fresh_scaled_mv);
+  if (knob_sampler.window_count == knob_sampling::kWindowSamples) {
+    knob_sampler.window_sum_mv -= knob_sampler.window_mv[knob_sampler.window_next];
+  } else {
+    ++knob_sampler.window_count;
+  }
+  knob_sampler.window_mv[knob_sampler.window_next] = static_cast<uint16_t>(fresh_mv);
+  knob_sampler.window_sum_mv += fresh_mv;
+  knob_sampler.window_next =
+      static_cast<uint8_t>((knob_sampler.window_next + 1) % knob_sampling::kWindowSamples);
   knob_sampler.fresh_mv = static_cast<uint16_t>(fresh_mv);
   knob_sampler.sampled_ms = now_ms;
   knob_sampler.sampled = true;
