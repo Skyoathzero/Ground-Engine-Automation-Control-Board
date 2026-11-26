@@ -493,6 +493,10 @@ void ask_ignition(bool on) {
     Serial.println("refused: the edge is not answering");
     return;
   }
+  if (on && !operator_seen.ignition_switch) {
+    Serial.println("refused: the CDI switch is at O, flip it to I first");
+    return;
+  }
   screen_ignition_asked =
       on ? operator_input::ScreenIgnition::On : operator_input::ScreenIgnition::Off;
 }
@@ -573,7 +577,7 @@ void print_status() {
 void print_help() {
   Serial.println("status | help | watch on|off");
   Serial.println("ign on|off | start | start off | stop   (start off lets the starter go and leaves ignition on)");
-  Serial.println("with the inputs on: ign on|off and stop act like the CDI switch and hold until the next ign on or a flip of the switch;");
+  Serial.println("with the inputs on: the CDI switch at O always means off; at I, ign off and stop hold until ign on or a flip of the switch;");
   Serial.println("  start cranks like the button but lets go by itself after 0.8 s, so repeat it while cranking");
   Serial.println("relay check | relay ok   (relay check enables the edge outputs, relay ok keeps them for every power-up)");
   Serial.println("throttle <width_us> | throttle idle");

@@ -31,6 +31,7 @@ export const EngineControlDeck: React.FC<EngineControlDeckProps> = ({
   onSimKnobChange,
 }) => {
   const { interlocks, stand } = snapshot;
+  const rockerHoldsOff = stand !== null && stand.physicalControlsOn && !stand.rockerAtOn;
   const linkedHint = stand?.physicalControlsOn
     ? `Rocker at ${stand.rockerAtOn ? 'I' : 'O'}`
     : 'Physical controls off';
@@ -104,7 +105,7 @@ export const EngineControlDeck: React.FC<EngineControlDeckProps> = ({
           <button
             type="button"
             data-testid="ignition-btn"
-            disabled={!canActuate}
+            disabled={!canActuate || (rockerHoldsOff && !interlocks.ignitionOn)}
             className={interlocks.ignitionOn ? 'step-btn is-ign' : 'step-btn'}
             onClick={onToggleIgnition}
           >
@@ -122,6 +123,8 @@ export const EngineControlDeck: React.FC<EngineControlDeckProps> = ({
               <span className="step-hint">
                 {interlocks.ignitionOn
                   ? 'Tap to stop'
+                  : rockerHoldsOff
+                  ? 'Rocker to I first'
                   : stand !== null
                   ? 'Tap to switch on'
                   : 'Unlock first'}

@@ -157,10 +157,10 @@ Decision step(State& state, const Settings& settings, const Input& input) {
   const bool press_starter = input.enabled && input.starter_button && !state.seen_starter_button;
 
   const bool rocker_moved = input.ignition_switch != state.seen_ignition_switch;
-  const bool off_asked = input.screen_ignition == ScreenIgnition::Off ||
-                         (rocker_moved && !input.ignition_switch);
-  const bool on_asked = (input.screen_ignition == ScreenIgnition::On && input.alive) ||
-                        (rocker_moved && input.ignition_switch);
+  const bool off_asked =
+      input.screen_ignition == ScreenIgnition::Off || !input.ignition_switch;
+  const bool on_asked =
+      (input.screen_ignition == ScreenIgnition::On && input.alive) || rocker_moved;
   const bool wanted1 =
       (!input.enabled || off_asked) ? false : (on_asked ? true : state.ignition_wanted);
 

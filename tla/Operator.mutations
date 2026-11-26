@@ -151,27 +151,32 @@ detects OnePressOneCommand
 mutation a rocker flip to I in the same step overrides a screen stop
 detects ScreenOffWins
 - wanted1 == IF ~enabled \/ offAsked THEN FALSE ELSE IF onAsked THEN TRUE ELSE wanted
-+ wanted1 == IF ~enabled THEN FALSE ELSE IF onAsked THEN TRUE ELSE IF offAsked THEN FALSE ELSE wanted
++ wanted1 == IF ~enabled \/ ~swIgn THEN FALSE ELSE IF onAsked THEN TRUE ELSE IF offAsked THEN FALSE ELSE wanted
 
 mutation a screen stop is ignored
 detects ScreenOffWins
-- offAsked == screen = "off" \/ (swIgn # seenSw /\ ~swIgn)
-+ offAsked == swIgn # seenSw /\ ~swIgn
+- offAsked == screen = "off" \/ ~swIgn
++ offAsked == ~swIgn
 
-mutation a rocker flip to O is ignored
-detects RockerOffWins
-- offAsked == screen = "off" \/ (swIgn # seenSw /\ ~swIgn)
+mutation the rocker at O does not end ignition wanted
+detects RockerOffMeansOff
+- offAsked == screen = "off" \/ ~swIgn
 + offAsked == screen = "off"
+
+mutation the screen switches ignition on with the rocker at O
+detects OffSwitchStops
+- wanted1 == IF ~enabled \/ offAsked THEN FALSE ELSE IF onAsked THEN TRUE ELSE wanted
++ wanted1 == IF ~enabled \/ screen = "off" THEN FALSE ELSE IF onAsked THEN TRUE ELSE IF offAsked THEN FALSE ELSE wanted
 
 mutation the rocker resting at I switches ignition back on after a screen stop
 detects OnNeedsAnAsk
-- onAsked == (screen = "on" /\ alive) \/ (swIgn # seenSw /\ swIgn)
+- onAsked == (screen = "on" /\ alive) \/ swIgn # seenSw
 + onAsked == (screen = "on" /\ alive) \/ swIgn
 
 mutation a screen ignition on is kept while the edge is not answering
 detects OnNeedsAnAsk
-- onAsked == (screen = "on" /\ alive) \/ (swIgn # seenSw /\ swIgn)
-+ onAsked == screen = "on" \/ (swIgn # seenSw /\ swIgn)
+- onAsked == (screen = "on" /\ alive) \/ swIgn # seenSw
++ onAsked == screen = "on" \/ swIgn # seenSw
 
 mutation ignition wanted drops by itself after one step
 detects OffNeedsAnAsk
@@ -185,7 +190,7 @@ detects RockerOnTurnsWantedOn
 
 mutation a rocker flip to I is ignored
 detects RockerOnTurnsWantedOn
-- onAsked == (screen = "on" /\ alive) \/ (swIgn # seenSw /\ swIgn)
+- onAsked == (screen = "on" /\ alive) \/ swIgn # seenSw
 + onAsked == screen = "on" /\ alive
 
 mutation ignition wanted stays on while the inputs are off

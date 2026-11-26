@@ -64,11 +64,11 @@ a key that cannot work says why in one line and the panel carries on.
 
 Relay click test: press e once, then i for relay 2, then hold SPACE for relay 1.
 The keys, the screen in the browser and the physical controls all work at the same time and
-do the same thing at the edge. Ignition follows whoever changed it last: a flip of the CDI
-switch, the i key or the screen button. A STOP holds until the next ignition on. So the switch
-resting at O does not mean ignition is off once a key or the screen has switched it on; the
-ignition line shows what the edge reports. The starter cranks while the button, SPACE or the
-screen button is held. The throttle follows whichever of knob, keys and screen moved last.
+do the same thing at the edge. The CDI switch is the boss of ignition: at O ignition is off
+and neither i nor the screen can switch it on. At I it is on, and i, the screen button or a
+STOP can switch it off; it comes back with i, the screen button, or the switch flipped off
+and on. The starter cranks while the button, SPACE or the screen button is held. The throttle
+follows whichever of knob, keys and screen moved last.
 RPM protection off means the edge shows RPM but does not act on it. Type  edge guard on  to
 make it let the starter go when the engine runs and cut ignition on overspeed or a lost signal.
 The EDGE lines show what the edge reports, not what was sent."""

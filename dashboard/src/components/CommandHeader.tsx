@@ -40,15 +40,12 @@ function standTrouble(stand: StandStatus | null): string | null {
   }
 }
 
-function standNotes(stand: StandStatus | null, ignitionOn: boolean): string[] {
+function standNotes(stand: StandStatus | null): string[] {
   if (stand === null || stand.link !== 'OK') return [];
   const notes: string[] = [];
   if (stand.notice) notes.push(stand.notice);
   if (stand.starterLocked) notes.push('Starter locked: cut the engine board power to reset');
   if (stand.throttleLatched) notes.push('Throttle latched: bring it to idle');
-  if (ignitionOn && stand.physicalControlsOn && !stand.rockerAtOn) {
-    notes.push('Ignition is on from the screen: the rocker is at O');
-  }
   if (!stand.rpmProtectionOn) notes.push('RPM protection off');
   return notes;
 }
@@ -136,7 +133,7 @@ export const CommandHeader: React.FC<CommandHeaderProps> = ({
 
   const watchdogStale = watchdogAgeMs > DEFAULT_THRESHOLDS.watchdogLimitMs;
   const overall = getOverallStatus(snapshot, watchdogStale);
-  const notes = standNotes(snapshot.stand, snapshot.interlocks.ignitionOn);
+  const notes = standNotes(snapshot.stand);
   const outputsOff = snapshot.stand?.link === 'OK' && !snapshot.stand.outputsEnabled;
   const rotorSpinDuration =
     snapshot.rpm > 120 ? Math.max(0.14, 1.4 - (snapshot.rpm / 9000) * 1.2) : 0;

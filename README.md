@@ -64,7 +64,7 @@ The panel program is the only thing that talks to the control board. The page re
 | On the screen | Is | Same as |
 |---|---|---|
 | EMERGENCY STOP, Esc | `stop`: ignition off, starter off, throttle idle. It holds until the next ignition on. | `x` |
-| Ignition tile | ignition on or off | `i`, a flip of the CDI switch |
+| Ignition tile | ignition off, and on again, while the CDI switch is at `I` | `i` |
 | Hold Start tile | cranks while it is held | SPACE, the starter button |
 | Throttle slider | sets the throttle | `+` `-`, the knob |
 | Enable Outputs (shown only when needed) | `relay check` | `e` |
@@ -81,7 +81,7 @@ Card K1 wires a CDI rocker switch, a starter button and a throttle knob to the c
 
 While these inputs are on, the control board merges them with what the keys and the dashboard ask for, and sends the edge one stream of commands.
 
-Ignition follows whoever changed it last. A flip of the CDI switch to `I`, `ign on` from a key or the screen, or the switch already at `I` when the inputs come on, means ignition wanted: the control board sends `ign on` whenever the edge reports ignition off. A flip to `O`, a lost switch wire, `ign off` or `stop` means not wanted: it sends `stop` for as long as the edge reports ignition on, and the starter and the knob do nothing. A flip to `O` and a `stop` always win over an "on" that arrives at the same moment. So a `stop` from the screen holds with the switch still at `I`, until the switch is flipped off and on or ignition is switched on from a key or the screen. And the switch resting at `O` does not prove ignition is off once a key or the screen has switched it on: flip it to `I` and back to `O`, or use STOP.
+The CDI switch is the boss of ignition. At `O`, or with its wire off, ignition is not wanted whatever a key or the screen asks: the control board sends `stop` for as long as the edge reports ignition on, the starter and the knob do nothing, and `ign on` is refused. At `I` ignition is wanted, also right after power-up: the control board sends `ign on` whenever the edge reports ignition off. With the switch at `I`, `ign off` or `stop` from a key or the screen ends that and holds, until `ign on` from a key or the screen, or the switch flipped to `O` and back to `I`.
 
 The starter cranks while the button or a `start` from a key or the screen holds it. A `start` holds for 0.8 s and has to be repeated; the panel program does that while SPACE or the screen tile is held. With nothing holding it, a reported crank is ended with `start off`.
 

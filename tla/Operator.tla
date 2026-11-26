@@ -74,8 +74,8 @@ Step ==
   /\ \E resend \in {FALSE, Streams}, replacedArrived \in BOOLEAN :
        LET can == enabled /\ alive
            pressStart == enabled /\ btnStart /\ ~seenStart
-           offAsked == screen = "off" \/ (swIgn # seenSw /\ ~swIgn)
-           onAsked == (screen = "on" /\ alive) \/ (swIgn # seenSw /\ swIgn)
+           offAsked == screen = "off" \/ ~swIgn
+           onAsked == (screen = "on" /\ alive) \/ swIgn # seenSw
            wanted1 == IF ~enabled \/ offAsked THEN FALSE ELSE IF onAsked THEN TRUE ELSE wanted
            armed1 == IF ~enabled \/ ~alive \/ knob = "none" \/ ~wanted1 THEN FALSE ELSE IF knob = "idle" THEN TRUE ELSE armed
            reported1 == IF ~can \/ unconfirmed THEN "unknown" ELSE reported
@@ -130,14 +130,17 @@ PressIsNeverLost ==
 RockerOnTurnsWantedOn ==
   Stepped /\ enabled /\ roseSw /\ screen # "off" => wanted
 
-RockerOffWins ==
-  Stepped /\ wentOff => ~wanted
+RockerOffMeansOff ==
+  Stepped /\ ~swIgn => ~wanted
+
+OffSwitchStops ==
+  Stepped /\ enabled /\ alive /\ ~swIgn /\ edgeIgn => pending = "stop"
 
 ScreenOffWins ==
   Stepped /\ screen = "off" => ~wanted
 
 OnNeedsAnAsk ==
-  Stepped /\ wanted /\ ~wantedBefore => enabled /\ (roseSw \/ (screen = "on" /\ alive))
+  Stepped /\ wanted /\ ~wantedBefore => enabled /\ swIgn /\ (roseSw \/ (screen = "on" /\ alive))
 
 OffNeedsAnAsk ==
   Stepped /\ ~wanted /\ wantedBefore => ~enabled \/ wentOff \/ screen = "off"
@@ -201,7 +204,7 @@ ReleaseSent == Stepped /\ last.kind = "start_off"
 ReleaseWaited == Stepped /\ ~btnStart /\ edgeCrank /\ last.kind = "none" /\ last.pendingBefore = "button"
 OnWaited == Stepped /\ wanted /\ ~edgeIgn /\ last.kind = "none" /\ last.pendingBefore = "button"
 StopWaited == Stepped /\ ~wanted /\ edgeIgn /\ last.kind # "stop" /\ last.pendingBefore = "stop"
-ScreenTurnedOnWithRockerOff == Stepped /\ wanted /\ ~wantedBefore /\ ~swIgn
+ScreenTurnedBackOn == Stepped /\ wanted /\ ~wantedBefore /\ screen = "on" /\ ~roseSw
 ScreenStopHeldWithRockerOn == Stepped /\ enabled /\ alive /\ swIgn /\ ~wanted /\ ~wantedBefore /\ screen = "none"
 RockerTurnedOnAtEnable == Stepped /\ wanted /\ ~wantedBefore /\ screen = "none" /\ last.kind = "ign_on"
 IdleOnLostSignal == Stepped /\ last.kind = "idle" /\ knob = "none"
