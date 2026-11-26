@@ -28,6 +28,15 @@ echo "== control firmware builds"
 arduino-cli compile --fqbn "$control_board" --library "$repo/firmware/core" \
   --build-path "$build/control" --warnings all "$repo/firmware/control" | tail -n 2
 
+echo "== panel program compiles"
+python3 -m py_compile "$repo/scripts/stand.py" "$repo/scripts/stand_web.py" "$repo/scripts/plant_bugs.py"
+
+echo "== dashboard type-checks and builds"
+if [ ! -d "$repo/dashboard/node_modules" ]; then
+  (cd "$repo/dashboard" && npm ci --ignore-scripts --no-audit --no-fund | tail -n 1)
+fi
+(cd "$repo/dashboard" && npm run build --silent 2>&1 | grep -E "error|built in")
+
 echo "== models"
 for model in EdgeSafety Link Operator Thermo; do
   bash "$skill/scripts/tlc-matrix.sh" "$repo/tla/$model.matrix" | grep -E "^(PASS|FAIL|SUMMARY|UNAVAILABLE)"

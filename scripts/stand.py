@@ -8,6 +8,9 @@ import sys
 import termios
 import time
 import tty
+import webbrowser
+
+import stand_web
 
 PORT_PATTERN = "/dev/cu.usbmodem*"
 BAUD = termios.B115200
@@ -20,11 +23,13 @@ ALERT_WORDS = ("not answering", "no answer", "stopped answering", "refused", "no
 ANSWER_WORDS = ("accepted", "refused", "no answer")
 
 PANEL_TICK_SECONDS = 0.05
-POLL_SECONDS = 0.3
+POLL_SECONDS = 0.2
 FRESH_SECONDS = 1.5
 SCAN_SECONDS = 2.0
 QUEUE_STEP_SECONDS = 2.5
 CRANK_RELEASE_SECONDS = 0.7
+CRANK_REPEAT_SECONDS = 0.25
+NOTICE_SECONDS = 6.0
 THROTTLE_STEP_PERCENT = 5
 THROTTLE_RESYNC_SECONDS = 1.5
 KNOB_VIEW_STEP_MV = 50
@@ -43,8 +48,8 @@ TYPING_LINE = "Enter sends   Esc cancels   Ctrl-C is STOP and quit"
 PANEL_HELP = """One panel for the whole stand. Keys act at once, without Enter. Nothing here waits:
 a key that cannot work says why in one line and the panel carries on.
 
-  i            ignition on, or off if the edge reports it on (relay 2); only with the inputs off
-  hold SPACE   crank while held; let go and the starter stops (relay 1); only with the inputs off
+  i            ignition on, or off if the edge reports it on (relay 2)
+  hold SPACE   crank while held; let go and the starter stops (relay 1)
   + or -       throttle %d percent up or down
   0            throttle to idle
   x            STOP: ignition off, starter off, throttle idle
@@ -56,9 +61,12 @@ a key that cannot work says why in one line and the panel carries on.
   q            STOP, then quit
 
 Relay click test: press e once, then i for relay 2, then hold SPACE for relay 1.
-With the knob, switch and button on (b) the physical controls own the engine: the CDI switch
-is ignition (I on, O stop), the button cranks while it is held, and the i and SPACE keys are
-refused. With the switch at O the button and the knob do nothing.
+The keys, the screen in the browser and the physical controls all work at the same time and
+do the same thing at the edge. Ignition follows whoever changed it last: a flip of the CDI
+switch, the i key or the screen button. A STOP holds until the next ignition on. So the switch
+resting at O does not mean ignition is off once a key or the screen has switched it on; the
+ignition line shows what the edge reports. The starter cranks while the button, SPACE or the
+screen button is held. The throttle follows whichever of knob, keys and screen moved last.
 RPM protection off means the edge shows RPM but does not act on it. Type  edge guard on  to
 make it let the starter go when the engine runs and cut ignition on overspeed or a lost signal.
 The EDGE lines show what the edge reports, not what was sent."""
@@ -249,7 +257,20 @@ def knob_position(inputs):
 
 
 class Panel:
-    def __init__(self, wanted_port, idle_us, max_us):
+    def __init__(self, wanted_port, idle_us, max_us, web_port, keyboard, open_browser):
+        self.keyboard = keyboard
+        self.web_port = web_port
+        self.open_browser = open_browser
+        self.web = None
+        self.shown = {}
+        self.status_count = 0
+        self.said = None
+        self.notice = None
+        self.notice_at = 0.0
+        self.crank_sent_at = 0.0
+        self.stopped_at_ms = 0.0
+        self.turning_seconds = 0.0
+        self.ticked_at = time.time()
         self.wanted_port = wanted_port
         self.idle_us = idle_us
         self.max_us = max_us
@@ -279,6 +300,8 @@ class Panel:
         self.drawn = []
 
     def draw(self, force=False):
+        if self.keyboard is None:
+            return
         lines = [text[:self.width()] for text in self.dashboard()]
         if lines == self.drawn and not force:
             return
@@ -288,6 +311,10 @@ class Panel:
         self.drawn = lines
 
     def say(self, text):
+        self.said = text
+        if text.startswith("  !"):
+            self.notice = text[3:].strip()
+            self.notice_at = time.time()
         self.erase()
         sys.stdout.write(text + "\n")
         self.draw(force=True)
@@ -339,6 +366,101 @@ class Panel:
                 edge.get("temp", "?"), edge.get("tries", "?"), guard),
         ]
 
+    def number(self, section, name, fallback=0):
+        text = self.sections.get(section, {}).get(name, "")
+        return int(text) if text.isdigit() else fallback
+
+    def view(self):
+        now = time.time()
+        edge = self.sections.get("edge", {})
+        inputs = self.sections.get("inputs", {})
+        features = edge.get("features", "").split(",")
+        temp_state, _, celsius = edge.get("temp", "none").partition(":")
+        board = "missing" if self.board is None else ("connected" if self.control_fresh() else "silent")
+        return {
+            "status_count": self.status_count,
+            "board": board,
+            "edge_alive": self.edge_alive(),
+            "edge_heard": bool(edge),
+            "rpm": self.number("edge", "rpm"),
+            "engine": edge.get("engine", "?"),
+            "pulses": self.number("edge", "pulses"),
+            "ignition": edge.get("ign") == "1",
+            "starter": edge.get("starter", "off"),
+            "throttle_us": self.number("edge", "throttle_us", self.idle_us),
+            "throttle_percent": self.reported_percent(),
+            "idle_us": self.idle_us,
+            "max_us": self.max_us,
+            "throttle_latched": edge.get("latch") == "1",
+            "starter_locked": edge.get("locked") == "1",
+            "outputs_enabled": "ign" in features and "starter" in features,
+            "rpm_guard": edge.get("guard") == "1",
+            "temp_state": temp_state,
+            "temp_celsius": float(celsius) if temp_state == "ok" and celsius else None,
+            "inputs_on": self.inputs_on(),
+            "rocker": inputs.get("cdi_switch") == "1",
+            "ignition_wanted": inputs.get("wanted") == "1",
+            "starter_button": inputs.get("starter_button") == "1",
+            "screen_hold": inputs.get("screen_hold") == "1",
+            "knob": inputs.get("knob", "none"),
+            "knob_us": self.number("inputs", "knob_us", self.idle_us),
+            "turning_seconds": round(self.turning_seconds, 1),
+            "notice": self.notice if (now - self.notice_at) < NOTICE_SECONDS else None,
+        }
+
+    def count_turning(self):
+        now = time.time()
+        elapsed = now - self.ticked_at
+        self.ticked_at = now
+        edge = self.sections.get("edge", {})
+        turning = edge.get("ign") == "1" and edge.get("starter") == "off" and self.number("edge", "rpm") > 0
+        if self.edge_alive() and turning:
+            self.turning_seconds += elapsed
+
+    def start_web(self):
+        self.shown = self.view()
+        if self.web_port is None:
+            return
+        try:
+            self.web = stand_web.WebLink(self.web_port, lambda: self.shown)
+        except OSError as problem:
+            self.say("  ! The screen could not start on port %d (%s). The keys still work." % (
+                self.web_port, problem))
+            return
+        self.say("  Screen: %s" % self.web.address)
+        if self.open_browser:
+            webbrowser.open(self.web.address)
+
+    def screen_command(self, command):
+        kind = command.get("type")
+        sent_at_ms = command.get("at")
+        self.said = None
+        if kind == "stop":
+            self.stop()
+        elif type(sent_at_ms) not in (int, float) or sent_at_ms < self.stopped_at_ms:
+            self.say("  ! A screen command from before the last STOP was dropped.")
+        elif kind == "ignition" and isinstance(command.get("on"), bool):
+            self.set_ignition(command["on"])
+        elif kind == "crank" and command.get("held") is True:
+            self.crank()
+        elif kind == "crank":
+            self.release_crank("screen button let go")
+        elif kind == "throttle" and type(command.get("us")) is int:
+            self.set_throttle_us(command["us"])
+        elif kind == "relay_check":
+            self.relay_check()
+        else:
+            self.say("  ! The screen sent a command the panel does not know.")
+        answer = self.said or ""
+        return {"accepted": not answer.startswith("  !"), "reason": answer.strip(" !")}
+
+    def serve_screen(self):
+        self.shown = self.view()
+        if self.web is None:
+            return
+        for command, answer in self.web.waiting_commands():
+            answer.put(self.screen_command(command))
+
     def headline(self):
         if self.board is None:
             return "CONTROL BOARD is not on USB. Plug it in; looking again every %d s." % SCAN_SECONDS
@@ -355,11 +477,13 @@ class Panel:
             return "KNOB  ?"
         if not self.inputs_on():
             return "KNOB, CDI switch and starter button are off: press b"
-        return "KNOB  %s (%s)   armed %s   CDI switch %s   starter button %s" % (
+        return "KNOB  %s (%s)   armed %s   CDI switch %s   ignition wanted %s   starter button %s%s" % (
             inputs.get("knob", "?"), knob_position(inputs),
             "yes" if inputs.get("armed") == "1" else "no",
             self.switch_text(inputs),
-            "DOWN" if inputs.get("starter_button") == "1" else "up")
+            "ON" if inputs.get("wanted") == "1" else "off",
+            "DOWN" if inputs.get("starter_button") == "1" else "up",
+            "   held from keys or screen" if inputs.get("screen_hold") == "1" else "")
 
     def switch_text(self, inputs):
         return "I" if inputs.get("cdi_switch") == "1" else "O"
@@ -433,6 +557,7 @@ class Panel:
         self.sections[tag] = fields
         if tag != "link":
             return
+        self.status_count += 1
         now = time.time()
         self.control_heard_at = now
         if fields.get("alive") == "1":
@@ -480,28 +605,38 @@ class Panel:
         self.queue = []
         self.cranking = False
         self.percent = 0
+        self.stopped_at_ms = time.time() * 1000
         if self.send("stop"):
             self.say("  STOP sent")
 
+    def set_throttle_us(self, width_us):
+        span = self.max_us - self.idle_us
+        width_us = max(self.idle_us, min(self.max_us, width_us))
+        if not self.send("throttle idle" if width_us == self.idle_us else "throttle %d" % width_us):
+            return False
+        self.percent = (width_us - self.idle_us) * 100 // span if span > 0 else 0
+        self.throttle_key_at = time.time()
+        return True
+
     def set_throttle(self, percent):
-        if self.inputs_on() and percent != 0:
-            self.say("  ! The knob is on and owns the throttle. Press b to switch it off, then use + and -.")
-            return
-        width_us = self.idle_us + (self.max_us - self.idle_us) * percent // 100
-        if self.send("throttle idle" if percent == 0 else "throttle %d" % width_us):
-            self.percent = percent
-            self.throttle_key_at = time.time()
+        if self.set_throttle_us(self.idle_us + (self.max_us - self.idle_us) * percent // 100):
             self.say("  throttle %d%% sent" % percent)
+
+    def set_ignition(self, on):
+        if on and not self.edge_alive():
+            self.say("  ! No fresh report from the edge, so ignition on is not sent. STOP is always sent.")
+            return
+        self.send("ign on" if on else "ign off")
 
     def toggle_ignition(self):
         if not self.edge_alive():
             self.say("  ! No fresh report from the edge, so i sends nothing. x sends STOP.")
             return
-        if self.inputs_on():
-            self.say("  ! The CDI switch owns ignition while the inputs are on. Use the switch, or press b first.")
-            return
-        on = self.sections.get("edge", {}).get("ign") == "1"
-        self.send("ign off" if on else "ign on")
+        self.set_ignition(self.sections.get("edge", {}).get("ign") != "1")
+
+    def relay_check(self):
+        if self.send("relay check"):
+            self.say("  relay check sent. No relay should click.")
 
     def toggle_inputs(self):
         if not self.control_fresh() or "inputs" not in self.sections:
@@ -510,17 +645,20 @@ class Panel:
         self.send("disable inputs" if self.inputs_on() else "enable inputs")
 
     def crank(self):
-        if self.inputs_on():
-            if (time.time() - self.space_seen_at) > CRANK_RELEASE_SECONDS:
-                self.say("  ! The starter button owns the starter while the inputs are on. Use the button, or press b first.")
-            self.space_seen_at = time.time()
-            return
         if not self.cranking:
             if not self.send("start"):
                 return
             self.cranking = True
-            self.say("  cranking while SPACE is held")
+            self.crank_sent_at = time.time()
+            self.say("  cranking while it is held")
         self.space_seen_at = time.time()
+
+    def repeat_crank(self):
+        now = time.time()
+        if not self.cranking or not self.inputs_on() or (now - self.crank_sent_at) < CRANK_REPEAT_SECONDS:
+            return
+        if self.send("start"):
+            self.crank_sent_at = now
 
     def press(self, key):
         if key == " ":
@@ -536,8 +674,7 @@ class Panel:
         elif key == "0":
             self.set_throttle(0)
         elif key in ("e", "E"):
-            if self.send("relay check"):
-                self.say("  relay check sent. No relay should click.")
+            self.relay_check()
         elif key in ("s", "S"):
             self.queue = list(SENSOR_SETUP)
             self.queue_sent_at = 0.0
@@ -580,8 +717,11 @@ class Panel:
 
     def tick(self):
         now = time.time()
+        self.serve_screen()
         if self.cranking and (now - self.space_seen_at) > CRANK_RELEASE_SECONDS:
-            self.release_crank("SPACE let go")
+            self.release_crank("let go")
+        self.repeat_crank()
+        self.count_turning()
         if (now - self.throttle_key_at) > THROTTLE_RESYNC_SECONDS and self.edge_alive():
             self.percent = self.reported_percent()
         self.connect()
@@ -603,17 +743,21 @@ class Panel:
             print("The control board was unplugged. The edge stops by itself when it loses the control board.")
 
     def run(self):
-        keyboard = sys.stdin.fileno()
-        keyboard_settings = termios.tcgetattr(keyboard)
-        print(PANEL_HELP % THROTTLE_STEP_PERCENT)
+        keyboard = self.keyboard
+        keyboard_settings = termios.tcgetattr(keyboard) if keyboard is not None else None
+        print(PANEL_HELP % THROTTLE_STEP_PERCENT if keyboard is not None else
+              "No keyboard here, so the stand is run from the screen and the physical controls. Ctrl-C quits.")
         try:
-            tty.setcbreak(keyboard)
+            if keyboard is not None:
+                tty.setcbreak(keyboard)
+            self.start_web()
             while not self.leaving:
-                watched = [keyboard] + ([self.board.descriptor] if self.board is not None else [])
+                watched = ([keyboard] if keyboard is not None else []) + (
+                    [self.board.descriptor] if self.board is not None else [])
                 ready, _, _ = select.select(watched, [], [], PANEL_TICK_SECONDS)
                 if self.board is not None and self.board.descriptor in ready:
                     self.read_board()
-                if keyboard in ready:
+                if keyboard is not None and keyboard in ready:
                     keys = os.read(keyboard, 64).decode("utf-8", "replace")
                     if keys == "":
                         break
@@ -622,7 +766,8 @@ class Panel:
         except KeyboardInterrupt:
             pass
         finally:
-            termios.tcsetattr(keyboard, termios.TCSADRAIN, keyboard_settings)
+            if keyboard_settings is not None:
+                termios.tcsetattr(keyboard, termios.TCSADRAIN, keyboard_settings)
             self.leave()
 
 
@@ -649,8 +794,9 @@ def main():
     parser = argparse.ArgumentParser(
         description="Run the engine stand from one panel, or talk to one of its boards over USB.")
     parser.add_argument("action", nargs="?", default="panel",
-                        choices=["panel", "console", "send", "list"],
+                        choices=["panel", "dashboard", "console", "send", "list"],
                         help="panel: the whole stand on single keys, through the control board (default). "
+                             "dashboard: the panel, and the browser screen built and opened. "
                              "console: type commands to one board and read its replies. "
                              "send: one command. list: show connected boards.")
     parser.add_argument("command", nargs="*", help="words of the command for 'send'")
@@ -661,6 +807,9 @@ def main():
                         help="servo pulse width the panel treats as 0 percent throttle (default 1000)")
     parser.add_argument("--max-us", type=int, default=2000,
                         help="servo pulse width the panel sends for 100 percent throttle (default 2000)")
+    parser.add_argument("--web-port", type=int, default=stand_web.DEFAULT_WEB_PORT,
+                        help="port of the browser screen on this computer (default %d), 0 for no screen"
+                             % stand_web.DEFAULT_WEB_PORT)
     arguments = parser.parse_args()
 
     if arguments.action == "list":
@@ -671,10 +820,16 @@ def main():
             print("%s  %s" % (path, role))
         return
 
-    if arguments.action == "panel" and arguments.board == "control":
-        if not sys.stdin.isatty():
-            sys.exit("The panel needs a terminal. For one command use: stand.py send <command>")
-        Panel(arguments.port, arguments.idle_us, arguments.max_us).run()
+    if arguments.action in ("panel", "dashboard") and arguments.board == "control":
+        with_screen = arguments.action == "dashboard"
+        keyboard = sys.stdin.fileno() if sys.stdin.isatty() else None
+        if keyboard is None and not with_screen:
+            sys.exit("The panel needs a terminal. For the browser screen use: stand.py dashboard. "
+                     "For one command use: stand.py send <command>")
+        if with_screen:
+            stand_web.build_dashboard()
+        Panel(arguments.port, arguments.idle_us, arguments.max_us, arguments.web_port or None,
+              keyboard, with_screen).run()
         return
 
     board = Board(choose_port(arguments.port, arguments.board))

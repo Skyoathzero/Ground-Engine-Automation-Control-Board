@@ -30,12 +30,13 @@ Use `firmware/control` in place of `firmware/edge` for the remote board. A board
 
 ```shell
 python3 scripts/stand.py                         # the panel: the whole stand on one screen
+python3 scripts/stand.py dashboard               # the panel, and the dashboard built and opened in the browser
 python3 scripts/stand.py send ign on             # one command
 python3 scripts/stand.py list                    # which boards are plugged in
 python3 scripts/stand.py console --board edge    # plain console on the edge board, when it is on USB
 ```
 
-It finds the board by itself and needs nothing installed beyond Python 3.
+It finds the board by itself and needs nothing installed beyond Python 3. The dashboard also needs Node.js, once, to be built.
 
 The panel shows what the edge reports (ignition, starter, throttle, RPM, pulse count, temperature) and the control board's knob and buttons, and takes single keys:
 
@@ -47,18 +48,44 @@ The panel shows what the edge reports (ignition, starter, throttle, RPM, pulse c
 | `x` | STOP: ignition off, starter off, throttle idle |
 | `e` | enable the edge's outputs (`relay check`) |
 | `s` | switch the edge's RPM and temperature reading on by radio, and save them |
-| `b` | knob, CDI switch and starter button on or off |
+| `b` | knob, CDI switch and starter button on or off (leave them on; off is for bench tests) |
 | `:` | type any board command |
 | `?` | the key list and the relay wiring checks |
 | `q` | STOP, then quit |
 
-Nothing in the panel waits. With the edge silent it says so on the top line and keeps running; with the control board unplugged it looks for it every two seconds and carries on when it is back. A key that cannot work says why in one line. `i` acts only on a fresh report from the edge, so it cannot get out of step with the relay. The `i`, SPACE and throttle keys are refused while the switch, button and knob are on, so the keyboard and the physical controls never both drive the engine. A relay that does not move while the panel shows it on is a wiring fault, not a radio or program fault; `?` prints what to measure.
+Nothing in the panel waits. With the edge silent it says so on the top line and keeps running; with the control board unplugged it looks for it every two seconds and carries on when it is back. A key that cannot work says why in one line. `i` acts only on a fresh report from the edge, so it cannot get out of step with the relay. The keys, the dashboard and the physical controls all work at the same time and do the same thing at the edge; the next two sections say how they are merged. A relay that does not move while the panel shows it on is a wiring fault, not a radio or program fault; `?` prints what to measure.
+
+## Dashboard in the browser
+
+`dashboard/` is the screen from `cloudydog67/drone-test` (copied at its commit `62ed64f`), connected to the stand. `python3 scripts/stand.py dashboard` builds it when its sources changed, starts the panel and opens `http://127.0.0.1:8765/`. The plain panel serves the same page whenever it runs.
+
+The panel program is the only thing that talks to the control board. The page reads `/state` from it a few times a second and posts commands to `/command`; both answer only to this computer. The page starts in Live when the panel program answers and in Demo (its built-in simulator) when it does not. EMERGENCY STOP and the Esc key send a real `stop` in both.
+
+| On the screen | Is | Same as |
+|---|---|---|
+| EMERGENCY STOP, Esc | `stop`: ignition off, starter off, throttle idle. It holds until the next ignition on. | `x` |
+| Ignition tile | ignition on or off | `i`, a flip of the CDI switch |
+| Hold Start tile | cranks while it is held | SPACE, the starter button |
+| Throttle slider | sets the throttle | `+` `-`, the knob |
+| Enable Outputs (shown only when needed) | `relay check` | `e` |
+
+Everything on the screen shows what the edge reports, so a flip of the rocker, a press of the starter button or a turn of the knob shows up there as well. Speed, fuel, wind and GPS say "Not fitted": the stand has no such sensors, and the page shows no invented numbers in Live. With the RPM protection off the page says so and calls a moving engine "Turning", because the edge does not judge the engine as running then.
+
+The starter cannot be left cranking by a stuck page or a dead program: the page repeats "held" five times a second, the panel program lets go 0.7 s after the last one, and the control board lets go 0.8 s after the panel program's last repeat.
+
+The packages the dashboard came with stay: React, Vite and TypeScript to build the page, recharts for the graph, lucide-react for the icons. Rewriting the page without them would be a rewrite of the dashboard. `clsx` was replaced by four lines of our own.
 
 ## Buttons and knob on the control board
 
 Card K1 wires a CDI rocker switch, a starter button and a throttle knob to the control board: pin `12` CDI switch, pin `13` starter button, pin `4` knob. They are off at power-up unless saved as on. On the stand's two-button module both buttons come out on its `D3` pin, so the module is the one starter button.
 
-While these inputs are on, the physical controls own the engine. The CDI switch at `I` means ignition on: the control board sends `ign on` whenever the edge reports ignition off, including right after power-up. At `O`, or with its wire off, it sends `stop` for as long as the edge reports ignition on, and the starter button and the knob do nothing. The starter button is hold-to-crank: a press sends `start`, and with the button up a reported crank is ended with `start off`.
+While these inputs are on, the control board merges them with what the keys and the dashboard ask for, and sends the edge one stream of commands.
+
+Ignition follows whoever changed it last. A flip of the CDI switch to `I`, `ign on` from a key or the screen, or the switch already at `I` when the inputs come on, means ignition wanted: the control board sends `ign on` whenever the edge reports ignition off. A flip to `O`, a lost switch wire, `ign off` or `stop` means not wanted: it sends `stop` for as long as the edge reports ignition on, and the starter and the knob do nothing. A flip to `O` and a `stop` always win over an "on" that arrives at the same moment. So a `stop` from the screen holds with the switch still at `I`, until the switch is flipped off and on or ignition is switched on from a key or the screen. And the switch resting at `O` does not prove ignition is off once a key or the screen has switched it on: flip it to `I` and back to `O`, or use STOP.
+
+The starter cranks while the button or a `start` from a key or the screen holds it. A `start` holds for 0.8 s and has to be repeated; the panel program does that while SPACE or the screen tile is held. With nothing holding it, a reported crank is ended with `start off`.
+
+The throttle follows whichever moved last: the knob sends its position when it moves, and a throttle command from a key or the screen stays until the knob moves again.
 
 The starter limits and the RPM protection live in the edge and are set by radio:
 
@@ -83,7 +110,7 @@ save               # keep the inputs on at every power-up
 
 Set `knob full` a little below what `knob_mv` shows with the knob turned all the way up. With a 3.3 kΩ resistor that is about 2400 mV, so the default of 2200 fits. A resistor from 3.3 kΩ to 10 kΩ works: read `knob_mv` and set it. Below 3.3 kΩ the top of the knob can reach the broken-wire level.
 
-The knob opens the throttle only after it has been at idle with the CDI switch at `I`, and sends idle when its reading is in the broken-wire range. The rules are laws O1 to O18 and V1 to V5 in `docs/laws.md`.
+The knob opens the throttle only after it has been at idle with ignition wanted, and sends idle when its reading is in the broken-wire range. The rules are laws O1 to O23, V1 to V5 and H1 to H3 in `docs/laws.md`.
 
 ## Temperature sensor on the edge board
 

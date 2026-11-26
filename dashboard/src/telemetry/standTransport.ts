@@ -1,0 +1,351 @@
+import {
+  DEFAULT_THRESHOLDS,
+  type CommandAck,
+  type EnginePhase,
+  type EspTelemetryTransport,
+  type StandLink,
+  type TelemetryCommand,
+  type TelemetrySnapshot,
+  type TemperatureFault,
+} from './telemetryTypes';
+
+const STATE_PATH = '/state';
+const COMMAND_PATH = '/command';
+const COMMAND_HEADER = 'X-Stand';
+const POLL_INTERVAL_MS = 150;
+const STATE_TIMEOUT_MS = 1000;
+const ORDER_TIMEOUT_MS = 700;
+const CRANK_BEAT_MS = 200;
+const THROTTLE_ECHO_HOLD_MS = 900;
+const WIDE_OPEN_PERCENT = 85;
+const IDLE_PERCENT = 8;
+const DEFAULT_IDLE_US = 1000;
+const DEFAULT_MAX_US = 2000;
+
+interface StandView {
+  status_count: number;
+  board: 'connected' | 'silent' | 'missing';
+  edge_alive: boolean;
+  edge_heard: boolean;
+  rpm: number;
+  engine: string;
+  pulses: number;
+  ignition: boolean;
+  starter: string;
+  throttle_us: number;
+  throttle_percent: number;
+  idle_us: number;
+  max_us: number;
+  throttle_latched: boolean;
+  starter_locked: boolean;
+  outputs_enabled: boolean;
+  rpm_guard: boolean;
+  temp_state: string;
+  temp_celsius: number | null;
+  inputs_on: boolean;
+  rocker: boolean;
+  ignition_wanted: boolean;
+  starter_button: boolean;
+  screen_hold: boolean;
+  knob: string;
+  knob_us: number;
+  turning_seconds: number;
+  notice: string | null;
+}
+
+type StandOrder =
+  | { type: 'stop' }
+  | { type: 'ignition'; on: boolean }
+  | { type: 'crank'; held: boolean }
+  | { type: 'throttle'; us: number }
+  | { type: 'relay_check' };
+
+const ACCEPTED: CommandAck = { accepted: true, reason: 'Sent' };
+
+async function readStand(): Promise<StandView | null> {
+  try {
+    const response = await fetch(STATE_PATH, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(STATE_TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+    const view = (await response.json()) as Partial<StandView>;
+    return typeof view.status_count === 'number' ? (view as StandView) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function postOrder(order: StandOrder): Promise<void> {
+  try {
+    await fetch(COMMAND_PATH, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', [COMMAND_HEADER]: '1' },
+      body: JSON.stringify({ ...order, at: Date.now() }),
+      keepalive: true,
+      signal: AbortSignal.timeout(ORDER_TIMEOUT_MS),
+    });
+  } catch {
+    return;
+  }
+}
+
+export function stopStandNow(): void {
+  void postOrder({ type: 'stop' });
+}
+
+export async function standIsReachable(): Promise<boolean> {
+  return (await readStand()) !== null;
+}
+
+function linkOf(view: StandView | null): StandLink {
+  if (view === null) return 'PANEL_STOPPED';
+  if (view.board === 'missing') return 'BOARD_UNPLUGGED';
+  if (view.board === 'silent') return 'BOARD_SILENT';
+  return view.edge_alive ? 'OK' : 'EDGE_SILENT';
+}
+
+function phaseOf(view: StandView): EnginePhase {
+  if (view.starter !== 'off') return 'CRANKING';
+  const caught = view.engine === 'running' || view.engine === 'overspeed';
+  if (caught && view.ignition) {
+    if (view.throttle_percent >= WIDE_OPEN_PERCENT) return 'WOT';
+    return view.throttle_percent <= IDLE_PERCENT ? 'IDLE' : 'RUNNING';
+  }
+  return view.rpm > 0 ? 'TURNING' : 'STOPPED';
+}
+
+function temperatureFaultOf(view: StandView): TemperatureFault {
+  if (view.temp_state === 'open') return 'OPEN_PROBE';
+  if (view.temp_state !== 'ok' || view.temp_celsius === null) return 'NO_READING';
+  if (view.temp_celsius >= DEFAULT_THRESHOLDS.tempCritC) return 'OVERHEAT';
+  return view.temp_celsius >= DEFAULT_THRESHOLDS.tempWarnC ? 'WARN_HIGH' : 'NOMINAL';
+}
+
+export class StandTransport implements EspTelemetryTransport {
+  readonly source = 'ESP32' as const;
+
+  private onSnapshot: ((snapshot: TelemetrySnapshot) => void) | null = null;
+  private pollTimer: number | null = null;
+  private crankTimer: number | null = null;
+  private polling = false;
+  private sending = false;
+  private orders: StandOrder[] = [];
+  private lastView: StandView | null = null;
+  private lastHeardMs = performance.now();
+  private peakRpm = 0;
+  private echoThrottleUs = 0;
+  private echoThrottleUntilMs = 0;
+  private lastTemperatureC: number | null = null;
+  private lastTemperatureMs = 0;
+  private temperatureTrendCPerSec = 0;
+
+  private readonly letGoWhenHidden = () => {
+    if (document.hidden) this.endCrank();
+  };
+  private readonly letGoOnBlur = () => this.endCrank();
+
+  start(onSnapshot: (snapshot: TelemetrySnapshot) => void): void {
+    this.stop();
+    this.onSnapshot = onSnapshot;
+    this.lastView = null;
+    onSnapshot(this.toSnapshot(null));
+    this.pollTimer = window.setInterval(() => void this.poll(), POLL_INTERVAL_MS);
+    document.addEventListener('visibilitychange', this.letGoWhenHidden);
+    window.addEventListener('blur', this.letGoOnBlur);
+    void this.poll();
+  }
+
+  stop(): void {
+    this.endCrank();
+    if (this.pollTimer !== null) {
+      window.clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+    document.removeEventListener('visibilitychange', this.letGoWhenHidden);
+    window.removeEventListener('blur', this.letGoOnBlur);
+    this.onSnapshot = null;
+  }
+
+  sendCommand(command: TelemetryCommand): CommandAck {
+    switch (command.type) {
+      case 'ESTOP':
+        this.orders = [];
+        if (this.crankTimer !== null) {
+          window.clearInterval(this.crankTimer);
+          this.crankTimer = null;
+        }
+        this.echoThrottleUntilMs = 0;
+        stopStandNow();
+        return { accepted: true, reason: 'Stop sent' };
+
+      case 'CLEAR_ESTOP':
+      case 'SET_ARMED':
+        return { accepted: true, reason: 'The stand needs no unlock' };
+
+      case 'SET_IGNITION':
+        this.queue({ type: 'ignition', on: command.on });
+        return ACCEPTED;
+
+      case 'SET_STARTER':
+        if (command.active) this.beginCrank();
+        else this.endCrank();
+        return ACCEPTED;
+
+      case 'SET_THROTTLE_US':
+        this.echoThrottleUs = Math.round(command.microseconds);
+        this.echoThrottleUntilMs = performance.now() + THROTTLE_ECHO_HOLD_MS;
+        this.orders = this.orders.filter((order) => order.type !== 'throttle');
+        this.queue({ type: 'throttle', us: this.echoThrottleUs });
+        return ACCEPTED;
+
+      case 'ENABLE_OUTPUTS':
+        this.queue({ type: 'relay_check' });
+        return ACCEPTED;
+
+      case 'RESET_PEAK_RPM':
+        this.peakRpm = this.lastView?.rpm ?? 0;
+        return { accepted: true, reason: 'Peak RPM reset' };
+
+      case 'SET_THROTTLE_AUTHORITY':
+        return { accepted: false, reason: 'The knob and the screen both work' };
+
+      case 'SET_SIM_KNOB_US':
+        return { accepted: false, reason: 'Turn the real knob' };
+
+      case 'RAW_SERIAL':
+        return { accepted: false, reason: 'Type board commands in the terminal panel' };
+    }
+  }
+
+  private beginCrank(): void {
+    if (this.crankTimer !== null) return;
+    this.queue({ type: 'crank', held: true });
+    this.crankTimer = window.setInterval(() => {
+      const beatWaiting = this.orders.some((order) => order.type === 'crank' && order.held);
+      if (!beatWaiting) this.queue({ type: 'crank', held: true });
+    }, CRANK_BEAT_MS);
+  }
+
+  private endCrank(): void {
+    if (this.crankTimer === null) return;
+    window.clearInterval(this.crankTimer);
+    this.crankTimer = null;
+    this.orders = this.orders.filter((order) => order.type !== 'crank');
+    this.queue({ type: 'crank', held: false });
+  }
+
+  private queue(order: StandOrder): void {
+    this.orders.push(order);
+    void this.sendWaitingOrders();
+  }
+
+  private async sendWaitingOrders(): Promise<void> {
+    if (this.sending) return;
+    this.sending = true;
+    while (this.orders.length > 0) {
+      const next = this.orders.shift();
+      if (next) await postOrder(next);
+    }
+    this.sending = false;
+  }
+
+  private async poll(): Promise<void> {
+    if (this.polling) return;
+    this.polling = true;
+    const view = await readStand();
+    this.polling = false;
+    if (view !== null) {
+      this.lastView = view;
+      this.lastHeardMs = performance.now();
+    }
+    this.onSnapshot?.(this.toSnapshot(view));
+  }
+
+  private trackTemperature(celsius: number | null): void {
+    const now = performance.now();
+    if (celsius === null) {
+      this.lastTemperatureC = null;
+      this.temperatureTrendCPerSec = 0;
+      return;
+    }
+    const elapsedSeconds = (now - this.lastTemperatureMs) / 1000;
+    if (this.lastTemperatureC !== null && elapsedSeconds >= 1) {
+      this.temperatureTrendCPerSec = (celsius - this.lastTemperatureC) / elapsedSeconds;
+    }
+    if (this.lastTemperatureC === null || elapsedSeconds >= 1) {
+      this.lastTemperatureC = celsius;
+      this.lastTemperatureMs = now;
+    }
+  }
+
+  private toSnapshot(fresh: StandView | null): TelemetrySnapshot {
+    const view = fresh ?? this.lastView;
+    const link = linkOf(fresh);
+    const linked = link === 'OK';
+    const idleUs = view?.idle_us ?? DEFAULT_IDLE_US;
+    const maxUs = view?.max_us ?? DEFAULT_MAX_US;
+    const edgeKnown = view !== null && view.edge_heard;
+    const echoing = performance.now() < this.echoThrottleUntilMs;
+    const throttleUs = echoing ? this.echoThrottleUs : view?.throttle_us ?? idleUs;
+    const throttlePercent = echoing
+      ? Math.max(0, Math.min(100, ((throttleUs - idleUs) / Math.max(1, maxUs - idleUs)) * 100))
+      : view?.throttle_percent ?? 0;
+    const rpm = edgeKnown ? view.rpm : 0;
+    const temperatureFault: TemperatureFault = edgeKnown ? temperatureFaultOf(view) : 'NO_READING';
+    const temperatureC =
+      edgeKnown && view.temp_state === 'ok' ? view.temp_celsius : null;
+    this.peakRpm = Math.max(this.peakRpm, rpm);
+    this.trackTemperature(temperatureC);
+
+    return {
+      timestampMs: Date.now(),
+      source: 'ESP32',
+      stand: {
+        link,
+        physicalControlsOn: view?.inputs_on ?? false,
+        rockerAtOn: view?.rocker ?? false,
+        ignitionWanted: view?.ignition_wanted ?? false,
+        starterButtonDown: view?.starter_button ?? false,
+        outputsEnabled: view?.outputs_enabled ?? false,
+        rpmProtectionOn: view?.rpm_guard ?? false,
+        rpmPulses: view?.pulses ?? 0,
+        throttleLatched: view?.throttle_latched ?? false,
+        starterLocked: view?.starter_locked ?? false,
+        notice: fresh?.notice ?? null,
+      },
+      heartbeatMs: Math.round(performance.now() - this.lastHeardMs),
+      enginePhase: edgeKnown ? phaseOf(view) : 'STOPPED',
+      runTimeSeconds: view?.turning_seconds ?? 0,
+      speedKmh: null,
+      speedKnots: null,
+      rpm,
+      rawRpm: rpm,
+      hallRpm: rpm,
+      peakRpm: this.peakRpm,
+      temperatureC,
+      temperatureTrendCPerSec: this.temperatureTrendCPerSec,
+      temperatureFault,
+      throttlePercent,
+      throttleUs,
+      knobUs: view !== null && view.inputs_on && view.knob !== 'none' ? view.knob_us : idleUs,
+      knobIdleUs: idleUs,
+      throttleMaxUs: maxUs,
+      throttleAuthority: 'HW_KNOB',
+      fuelPercent: null,
+      windSpeedKmh: null,
+      windDirectionDegrees: null,
+      gps: null,
+      interlocks: {
+        edgeLinkOnline: linked,
+        knobAtIdle: view === null || view.throttle_us <= idleUs,
+        armed: linked,
+        ignitionOn: edgeKnown && view.ignition,
+        starterCranking: edgeKnown && view.starter !== 'off',
+        estopLatched: false,
+        buttonACdi: view?.rocker ? 'DOWN' : 'up',
+        buttonBStarter: view?.starter_button ? 'DOWN' : 'up',
+      },
+    };
+  }
+}
