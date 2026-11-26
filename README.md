@@ -49,6 +49,7 @@ The panel shows what the edge reports (ignition, starter, throttle, RPM, pulse c
 | `e` | enable the edge's outputs (`relay check`) |
 | `s` | switch the edge's RPM and temperature reading on by radio, and save them |
 | `b` | knob, CDI switch and starter button on or off (leave them on; off is for bench tests) |
+| `d` | open the dashboard in the browser; its address is always on the panel's third line |
 | `:` | type any board command |
 | `?` | the key list and the relay wiring checks |
 | `q` | STOP, then quit |

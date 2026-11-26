@@ -10,6 +10,7 @@ import time
 import tty
 import webbrowser
 
+import stand_view
 import stand_web
 
 PORT_PATTERN = "/dev/cu.usbmodem*"
@@ -32,20 +33,15 @@ CRANK_REPEAT_SECONDS = 0.25
 NOTICE_SECONDS = 6.0
 THROTTLE_STEP_PERCENT = 5
 THROTTLE_RESYNC_SECONDS = 1.5
-KNOB_VIEW_STEP_MV = 50
-PANEL_WIDTH = 100
+PANEL_WIDTH = 92
 SENSOR_SETUP = ("edge rpm sensor", "edge enable rpm", "edge enable temp", "edge save")
 ESCAPE = "\x1b"
 BACKSPACE_KEYS = ("\x7f", "\b")
 CLEAR_LINE_KEY = "\x15"
 
-KEY_LINES = (
-    "i ignition   hold SPACE crank   + - throttle   0 idle   x STOP",
-    "e enable outputs   s sensors on   b knob+switch+button   : type a command   ? help   q STOP+quit",
-)
 OLD_FIRMWARE_NOTE = ("The control board runs firmware from before the keys and the screen were merged with "
                      "the physical controls. Flash firmware/control first. STOP still works.")
-TYPING_LINE = "Enter sends   Esc cancels   Ctrl-C is STOP and quit"
+STARTING_LINE = "Engine stand panel. Keys act at once, without Enter. ? shows the help, q stops and quits."
 
 PANEL_HELP = """One panel for the whole stand. Keys act at once, without Enter. Nothing here waits:
 a key that cannot work says why in one line and the panel carries on.
@@ -58,6 +54,7 @@ a key that cannot work says why in one line and the panel carries on.
   e            enable the edge's outputs (relay check). No relay should click.
   s            switch the edge's RPM and temperature reading on by radio, and keep them on
   b            knob, CDI switch and starter button on, or off if they are on
+  d            open the dashboard in the browser
   :            type any board command, for example  relay ok  or  edge crank 30  or  edge guard on
   ?            this text and the relay wiring checks
   q            STOP, then quit
@@ -248,19 +245,11 @@ def show(lines):
         print(marked(text))
 
 
-def knob_position(inputs):
-    millivolts = inputs.get("knob_mv", "")
-    if not millivolts.isdigit():
-        return "%s us" % inputs.get("knob_us", "?")
-    rounded = (int(millivolts) // KNOB_VIEW_STEP_MV) * KNOB_VIEW_STEP_MV
-    if inputs.get("knob") == "none":
-        return "%d mV, BROKEN WIRE range: check the three knob wires" % rounded
-    return "%d mV, %s us" % (rounded, inputs.get("knob_us", "?"))
-
-
 class Panel:
     def __init__(self, wanted_port, idle_us, max_us, web_port, keyboard, open_browser):
         self.keyboard = keyboard
+        coloured = keyboard is not None and "NO_COLOR" not in os.environ and os.environ.get("TERM") != "dumb"
+        self.paint = stand_view.Painter(coloured)
         self.web_port = web_port
         self.open_browser = open_browser
         self.web = None
@@ -304,7 +293,8 @@ class Panel:
     def draw(self, force=False):
         if self.keyboard is None:
             return
-        lines = [text[:self.width()] for text in self.dashboard()]
+        address = self.web.address if self.web is not None else None
+        lines = stand_view.render(self.view(), address, self.typing, self.paint, self.width())
         if lines == self.drawn and not force:
             return
         self.erase()
@@ -314,11 +304,12 @@ class Panel:
 
     def say(self, text):
         self.said = text
-        if text.startswith("  !"):
+        alert = text.startswith("  !")
+        if alert:
             self.notice = text[3:].strip()
             self.notice_at = time.time()
         self.erase()
-        sys.stdout.write(text + "\n")
+        sys.stdout.write((self.paint(text, "red") if alert else text) + "\n")
         self.draw(force=True)
 
     def note(self, text):
@@ -345,31 +336,6 @@ class Panel:
         if not width.isdigit() or span <= 0:
             return 0
         return max(0, min(100, (int(width) - self.idle_us) * 100 // span))
-
-    def edge_lines(self):
-        edge = self.sections.get("edge", {})
-        if not edge:
-            return ["  no report from the edge yet", ""]
-        features = edge.get("features", "").split(",")
-        outputs = "outputs enabled" if "ign" in features and "starter" in features \
-            else "OUTPUTS NOT ENABLED: press e"
-        flags = ""
-        if edge.get("latch") == "1":
-            flags += "   THROTTLE LATCHED: press 0"
-        if edge.get("locked") == "1":
-            flags += "   STARTER LOCKED: cut the edge's power to reset"
-        if edge.get("rest_s", "0.0") not in ("0.0", "0"):
-            flags += "   starter resting %s s" % edge.get("rest_s")
-        guard = "" if edge.get("guard") == "1" else "   RPM protection off"
-        prefix = "  " if self.edge_alive() else "  last report: "
-        return [
-            "%signition %s   starter %s   throttle %d%% (%s us)   %s%s" % (
-                prefix, "ON" if edge.get("ign") == "1" else "off", edge.get("starter", "?"),
-                self.reported_percent(), edge.get("throttle_us", "?"), outputs, flags),
-            "%srpm %s (%s)   pulses %s   temp %s   starter tries %s%s" % (
-                prefix, edge.get("rpm", "?"), edge.get("engine", "?"), edge.get("pulses", "?"),
-                edge.get("temp", "?"), edge.get("tries", "?"), guard),
-        ]
 
     def number(self, section, name, fallback=0):
         text = self.sections.get(section, {}).get(name, "")
@@ -409,6 +375,13 @@ class Panel:
             "screen_hold": inputs.get("screen_hold") == "1",
             "knob": inputs.get("knob", "none"),
             "knob_us": self.number("inputs", "knob_us", self.idle_us),
+            "knob_mv": self.number("inputs", "knob_mv"),
+            "knob_armed": inputs.get("armed") == "1",
+            "tries": self.number("edge", "tries"),
+            "rest_seconds": float(edge.get("rest_s", "0")) if edge.get("rest_s", "0").replace(".", "").isdigit() else 0.0,
+            "board_path": self.board.path if self.board is not None else "",
+            "edge_silent_seconds": int(now - self.edge_silent_since),
+            "firmware_old": self.firmware_is_old(),
             "turning_seconds": round(self.turning_seconds, 1),
             "notice": OLD_FIRMWARE_NOTE if self.firmware_is_old() else (
                 self.notice if (now - self.notice_at) < NOTICE_SECONDS else None),
@@ -437,9 +410,16 @@ class Panel:
             self.say("  ! The screen could not start: ports %d to %d are all in use. The keys still work." % (
                 self.web_port, self.web_port + stand_web.PORTS_TO_TRY - 1))
             return
-        self.say("  Screen: %s" % self.web.address)
+        self.say("  Dashboard: %s" % self.web.address)
         if self.open_browser:
             webbrowser.open(self.web.address)
+
+    def open_dashboard(self):
+        if self.web is None:
+            self.say("  ! The dashboard is not running, so there is nothing to open.")
+            return
+        webbrowser.open(self.web.address)
+        self.say("  Dashboard opened in the browser: %s" % self.web.address)
 
     def screen_command(self, command):
         kind = command.get("type")
@@ -470,38 +450,6 @@ class Panel:
             return
         for command, answer in self.web.waiting_commands():
             answer.put(self.screen_command(command))
-
-    def headline(self):
-        if self.board is None:
-            return "CONTROL BOARD is not on USB. Plug it in; looking again every %d s." % SCAN_SECONDS
-        if not self.control_fresh():
-            return "CONTROL BOARD on %s is not replying." % self.board.path
-        if not self.edge_alive():
-            return "EDGE NOT ANSWERING for %d s. Is it powered, and within a few metres?" % (
-                time.time() - self.edge_silent_since)
-        return "CONTROL BOARD FIRMWARE IS OLD: flash firmware/control" if self.firmware_is_old() \
-            else "EDGE answering"
-
-    def knob_line(self):
-        inputs = self.sections.get("inputs")
-        if not self.control_fresh() or inputs is None:
-            return "KNOB  ?"
-        if not self.inputs_on():
-            return "KNOB, CDI switch and starter button are off: press b"
-        return "KNOB  %s (%s)   armed %s   CDI switch %s   ignition wanted %s   starter button %s%s" % (
-            inputs.get("knob", "?"), knob_position(inputs),
-            "yes" if inputs.get("armed") == "1" else "no",
-            self.switch_text(inputs),
-            "ON" if inputs.get("wanted") == "1" else "off",
-            "DOWN" if inputs.get("starter_button") == "1" else "up",
-            "   held from keys or screen" if inputs.get("screen_hold") == "1" else "")
-
-    def switch_text(self, inputs):
-        return "I" if inputs.get("cdi_switch") == "1" else "O"
-
-    def dashboard(self):
-        bottom = ["> " + self.typing + "_", TYPING_LINE] if self.typing is not None else list(KEY_LINES)
-        return ["-" * self.width(), self.headline()] + self.edge_lines() + [self.knob_line()] + bottom
 
     def drop_board(self, reason):
         if self.board is not None:
@@ -700,6 +648,8 @@ class Panel:
             self.say("  switching the edge's RPM and temperature reading on")
         elif key in ("b", "B"):
             self.toggle_inputs()
+        elif key in ("d", "D"):
+            self.open_dashboard()
         elif key in (":", "\n", "\r"):
             self.release_crank("typing a command")
             self.typing = ""
@@ -764,7 +714,7 @@ class Panel:
     def run(self):
         keyboard = self.keyboard
         keyboard_settings = termios.tcgetattr(keyboard) if keyboard is not None else None
-        print(PANEL_HELP % THROTTLE_STEP_PERCENT if keyboard is not None else
+        print(STARTING_LINE if keyboard is not None else
               "No keyboard here, so the stand is run from the screen and the physical controls. Ctrl-C quits.")
         try:
             if keyboard is not None:

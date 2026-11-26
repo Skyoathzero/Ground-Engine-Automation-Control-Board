@@ -29,7 +29,8 @@ arduino-cli compile --fqbn "$control_board" --library "$repo/firmware/core" \
   --build-path "$build/control" --warnings all "$repo/firmware/control" | tail -n 2
 
 echo "== panel program compiles"
-python3 -m py_compile "$repo/scripts/stand.py" "$repo/scripts/stand_web.py" "$repo/scripts/plant_bugs.py"
+python3 -m py_compile "$repo/scripts/stand.py" "$repo/scripts/stand_web.py" "$repo/scripts/stand_view.py" \
+  "$repo/scripts/plant_bugs.py"
 
 echo "== dashboard type-checks and builds"
 if [ ! -d "$repo/dashboard/node_modules" ]; then
