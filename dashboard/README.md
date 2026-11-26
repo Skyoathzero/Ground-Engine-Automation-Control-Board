@@ -17,7 +17,7 @@ Single-screen, high-legibility Ground Control Station UI for a twin-cylinder gas
 python3 scripts/stand.py dashboard
 ```
 
-That builds this page when its sources changed, starts the stand's panel program and opens `http://127.0.0.1:8765/`. The panel program is the only thing that talks to the control board over USB. The page reads `/state` from it and posts to `/command`.
+That builds this page when its sources changed, starts the stand's panel program and opens `http://127.0.0.1:8791/`. The panel program is the only thing that talks to the control board over USB. The page reads `/state` from it and posts to `/command`.
 
 The page starts in **Live** when the panel program answers, and in **Demo** (the built-in simulator) when it does not. EMERGENCY STOP and Esc send a real stop in both.
 
@@ -30,7 +30,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` serves the page with hot reload on port 5173 and passes `/state` and `/command` on to a panel program running on port 8765, so the page can be changed while it shows the real stand. Without a panel program it stays in Demo.
+`npm run dev` serves the page with hot reload on port 5173 and passes `/state` and `/command` on to a panel program running on port 8791, so the page can be changed while it shows the real stand. Without a panel program it stays in Demo.
 
 ## Where the stand connects
 

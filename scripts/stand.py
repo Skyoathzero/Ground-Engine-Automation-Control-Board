@@ -427,11 +427,15 @@ class Panel:
         self.shown = self.view()
         if self.web_port is None:
             return
-        try:
-            self.web = stand_web.WebLink(self.web_port, lambda: self.shown)
-        except OSError as problem:
-            self.say("  ! The screen could not start on port %d (%s). The keys still work." % (
-                self.web_port, problem))
+        for port in range(self.web_port, self.web_port + stand_web.PORTS_TO_TRY):
+            try:
+                self.web = stand_web.WebLink(port, lambda: self.shown)
+                break
+            except OSError:
+                continue
+        if self.web is None:
+            self.say("  ! The screen could not start: ports %d to %d are all in use. The keys still work." % (
+                self.web_port, self.web_port + stand_web.PORTS_TO_TRY - 1))
             return
         self.say("  Screen: %s" % self.web.address)
         if self.open_browser:
@@ -823,7 +827,8 @@ def main():
     parser.add_argument("--max-us", type=int, default=2000,
                         help="servo pulse width the panel sends for 100 percent throttle (default 2000)")
     parser.add_argument("--web-port", type=int, default=stand_web.DEFAULT_WEB_PORT,
-                        help="port of the browser screen on this computer (default %d), 0 for no screen"
+                        help="port of the browser screen on this computer (default %d, the next free one "
+                             "is taken if it is in use), 0 for no screen"
                              % stand_web.DEFAULT_WEB_PORT)
     arguments = parser.parse_args()
 

@@ -57,7 +57,7 @@ Nothing in the panel waits. With the edge silent it says so on the top line and 
 
 ## Dashboard in the browser
 
-`dashboard/` is the screen from `cloudydog67/drone-test` (copied at its commit `62ed64f`), connected to the stand. `python3 scripts/stand.py dashboard` builds it when its sources changed, starts the panel and opens `http://127.0.0.1:8765/`. The plain panel serves the same page whenever it runs.
+`dashboard/` is the screen from `cloudydog67/drone-test` (copied at its commit `62ed64f`), connected to the stand. `python3 scripts/stand.py dashboard` builds it when its sources changed, starts the panel and opens `http://127.0.0.1:8791/`. The plain panel serves the same page whenever it runs.
 
 The panel program is the only thing that talks to the control board. The page reads `/state` from it a few times a second and posts commands to `/command`; both answer only to this computer. The page starts in Live when the panel program answers and in Demo (its built-in simulator) when it does not. EMERGENCY STOP and the Esc key send a real `stop` in both.
 
