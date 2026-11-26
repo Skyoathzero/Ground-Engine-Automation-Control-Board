@@ -31,6 +31,9 @@ QUEUE_STEP_SECONDS = 2.5
 CRANK_RELEASE_SECONDS = 0.7
 CRANK_REPEAT_SECONDS = 0.25
 NOTICE_SECONDS = 6.0
+LOG_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs")
+LOGGED_FIELDS = ("board", "edge_alive", "ignition", "starter", "rocker", "ignition_wanted", "starter_button",
+                 "screen_hold", "knob", "outputs_enabled", "starter_locked", "throttle_latched", "firmware_old")
 THROTTLE_STEP_PERCENT = 5
 THROTTLE_RESYNC_SECONDS = 1.5
 PANEL_WIDTH = 92
@@ -248,6 +251,8 @@ def show(lines):
 class Panel:
     def __init__(self, wanted_port, idle_us, max_us, web_port, keyboard, open_browser):
         self.keyboard = keyboard
+        self.log = self.open_log()
+        self.logged = {}
         coloured = keyboard is not None and "NO_COLOR" not in os.environ and os.environ.get("TERM") != "dumb"
         self.paint = stand_view.Painter(coloured)
         self.web_port = web_port
@@ -282,6 +287,30 @@ class Panel:
         self.drawn = []
         self.leaving = False
 
+    def open_log(self):
+        try:
+            os.makedirs(LOG_DIR, exist_ok=True)
+            return open(os.path.join(LOG_DIR, time.strftime("stand-%Y%m%d.log")), "a")
+        except OSError:
+            return None
+
+    def record(self, text):
+        if self.log is None:
+            return
+        now = time.time()
+        self.log.write("%s.%03d %s\n" % (time.strftime("%H:%M:%S", time.localtime(now)), int(now * 1000) % 1000, text))
+        self.log.flush()
+
+    def record_changes(self, view):
+        changed = ["%s=%s" % (name, view[name]) for name in LOGGED_FIELDS if view[name] != self.logged.get(name)]
+        if view["edge_alive"] and view["pulses"] < self.logged.get("pulses", 0):
+            changed.append("EDGE RESTARTED: its pulse count fell from %d to %d" % (self.logged["pulses"], view["pulses"]))
+        if changed:
+            self.record("state  " + "  ".join(changed) + "   (rpm %d, throttle %d us, tries %d, rest %.1f s)" % (
+                view["rpm"], view["throttle_us"], view["tries"], view["rest_seconds"]))
+        self.logged = {name: view[name] for name in LOGGED_FIELDS}
+        self.logged["pulses"] = view["pulses"] if view["edge_alive"] else self.logged.get("pulses", 0)
+
     def width(self):
         return max(40, min(PANEL_WIDTH, shutil.get_terminal_size((PANEL_WIDTH, 24)).columns - 1))
 
@@ -304,6 +333,7 @@ class Panel:
 
     def say(self, text):
         self.said = text
+        self.record("panel  " + text.strip())
         alert = text.startswith("  !")
         if alert:
             self.notice = text[3:].strip()
@@ -446,6 +476,7 @@ class Panel:
 
     def serve_screen(self):
         self.shown = self.view()
+        self.record_changes(self.shown)
         if self.web is None:
             return
         for command, answer in self.web.waiting_commands():
@@ -471,6 +502,7 @@ class Panel:
         except OSError:
             self.drop_board("The control board was unplugged. Not sent: %s" % command)
             return False
+        self.record("sent   " + command)
         self.last_note = None
         return True
 
@@ -507,6 +539,7 @@ class Panel:
             if text == "[edge] nothing heard yet":
                 self.sections.pop("edge", None)
                 return
+            self.record("board  " + text)
             if self.queue and self.queue_sent_at and any(word in text for word in ANSWER_WORDS):
                 self.queue.pop(0)
                 self.queue_sent_at = 0.0
