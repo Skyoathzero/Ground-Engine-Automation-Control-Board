@@ -43,6 +43,8 @@ KEY_LINES = (
     "i ignition   hold SPACE crank   + - throttle   0 idle   x STOP",
     "e enable outputs   s sensors on   b knob+switch+button   : type a command   ? help   q STOP+quit",
 )
+OLD_FIRMWARE_NOTE = ("The control board runs firmware from before the keys and the screen were merged with "
+                     "the physical controls. Flash firmware/control first. STOP still works.")
 TYPING_LINE = "Enter sends   Esc cancels   Ctrl-C is STOP and quit"
 
 PANEL_HELP = """One panel for the whole stand. Keys act at once, without Enter. Nothing here waits:
@@ -334,6 +336,9 @@ class Panel:
     def inputs_on(self):
         return self.sections.get("inputs", {}).get("enabled") == "1"
 
+    def firmware_is_old(self):
+        return self.inputs_on() and "wanted" not in self.sections.get("inputs", {})
+
     def reported_percent(self):
         width = self.sections.get("edge", {}).get("throttle_us", "")
         span = self.max_us - self.idle_us
@@ -405,7 +410,8 @@ class Panel:
             "knob": inputs.get("knob", "none"),
             "knob_us": self.number("inputs", "knob_us", self.idle_us),
             "turning_seconds": round(self.turning_seconds, 1),
-            "notice": self.notice if (now - self.notice_at) < NOTICE_SECONDS else None,
+            "notice": OLD_FIRMWARE_NOTE if self.firmware_is_old() else (
+                self.notice if (now - self.notice_at) < NOTICE_SECONDS else None),
         }
 
     def count_turning(self):
@@ -469,7 +475,8 @@ class Panel:
         if not self.edge_alive():
             return "EDGE NOT ANSWERING for %d s. Is it powered, and within a few metres?" % (
                 time.time() - self.edge_silent_since)
-        return "EDGE answering"
+        return "CONTROL BOARD FIRMWARE IS OLD: flash firmware/control" if self.firmware_is_old() \
+            else "EDGE answering"
 
     def knob_line(self):
         inputs = self.sections.get("inputs")
@@ -623,6 +630,9 @@ class Panel:
             self.say("  throttle %d%% sent" % percent)
 
     def set_ignition(self, on):
+        if on and self.firmware_is_old():
+            self.say("  ! " + OLD_FIRMWARE_NOTE)
+            return
         if on and not self.edge_alive():
             self.say("  ! No fresh report from the edge, so ignition on is not sent. STOP is always sent.")
             return
@@ -645,6 +655,11 @@ class Panel:
         self.send("disable inputs" if self.inputs_on() else "enable inputs")
 
     def crank(self):
+        if self.firmware_is_old():
+            if (time.time() - self.space_seen_at) > CRANK_RELEASE_SECONDS:
+                self.say("  ! " + OLD_FIRMWARE_NOTE)
+            self.space_seen_at = time.time()
+            return
         if not self.cranking:
             if not self.send("start"):
                 return
