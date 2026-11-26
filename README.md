@@ -77,7 +77,7 @@ The packages the dashboard came with stay: React, Vite and TypeScript to build t
 
 ## Buttons and knob on the control board
 
-Card K1 wires a CDI rocker switch, a starter button and a throttle knob to the control board: pin `12` CDI switch, pin `13` starter button, pin `4` knob. They are off at power-up unless saved as on. On the stand's two-button module both buttons come out on its `D3` pin, so the module is the one starter button.
+Card K1 wires a CDI rocker switch, a starter button and a throttle knob to the control board: pin `12` CDI switch, pin `13` starter button, pin `4` knob. They are off at power-up unless saved as on. The starter button is a three-pin button module: the two pins that a beeper joins only while the button is pressed go to pin `13` and `G`, and the third pin stays empty.
 
 While these inputs are on, the control board merges them with what the keys and the dashboard ask for, and sends the edge one stream of commands.
 

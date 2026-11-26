@@ -69,7 +69,7 @@
   <div class="box stop">
     <b class="lead">Not covered: running the engine.</b> This manual ends with the first crank with the spark plugs out. Starting the engine stays locked until the load on the propeller hub and the way the engine is stopped by hand are settled.
   </div>
-  <div class="meta">Firmware revision 803ec96 · 21 November 2026</div>
+  <div class="meta">Firmware revision d80c33c · 21 November 2026</div>
 </section>
 
 <section class="chapter">
@@ -4967,7 +4967,7 @@
   <article class="card">
     <header><span class="num">K1</span><h4>CDI switch, starter button and throttle knob to the control ESP32</h4><span class="tag">at the computer · edge outputs not needed</span></header>
     <div class="body">
-      <svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 480" role="img" aria-label="Control ESP32-S3: 3V3 through a 3.3 kOhm resistor to potentiometer board screw 1 (end), potentiometer board screw 2 (wiper) to GPIO4, and potentiometer board screw 3 (end) to a ground pin. Button module D3 to GPIO13, which is the starter button, and button module GND to ESP32-S3 GND. CDI rocker switch: one switched terminal to GPIO12, the other to the same ground.">
+      <svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 480" role="img" aria-label="Control ESP32-S3: 3V3 through a 3.3 kOhm resistor to potentiometer board screw 1 (end), potentiometer board screw 2 (wiper) to GPIO4, and potentiometer board screw 3 (end) to a ground pin. Starter button module with three pins: the two pins that the beeper joins only while the button is pressed go to GPIO13 and to ESP32-S3 GND, the third pin stays empty. CDI rocker switch: one switched terminal to GPIO12, the other to the same ground.">
 <rect x="0" y="0" width="680" height="480" rx="8" fill="#e9e5de"/>
 <g transform="translate(144.00 44.00) scale(1.3300)">
   <defs>
@@ -5688,64 +5688,21 @@
   </g>
 </g>
 <g transform="translate(310.00 250.00) scale(1.1500)">
-<rect x="2" y="2" width="116" height="114" rx="4" fill="#1b1d21" stroke="#6a6f78" stroke-width="1"/>
-<circle cx="10" cy="16" r="3.2" fill="#1b1d21" stroke="#c9ccd1" stroke-width="1.2"/>
-<text x="16" y="18.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5">RST</text>
-<rect x="105.5" y="11.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
-<circle cx="110" cy="16" r="2.6" fill="#d9b24a" stroke="#8a6b1c" stroke-width="0.6"/>
-<text x="103" y="18.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5" text-anchor="end">TX</text>
-<circle cx="10" cy="28" r="3.2" fill="#1b1d21" stroke="#c9ccd1" stroke-width="1.2"/>
-<text x="16" y="30.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5">A0</text>
-<rect x="105.5" y="23.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
-<circle cx="110" cy="28" r="2.6" fill="#d9b24a" stroke="#8a6b1c" stroke-width="0.6"/>
-<text x="103" y="30.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5" text-anchor="end">RX</text>
-<circle cx="10" cy="40" r="3.2" fill="#1b1d21" stroke="#c9ccd1" stroke-width="1.2"/>
-<text x="16" y="42.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5">D0</text>
-<rect x="105.5" y="35.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
-<circle cx="110" cy="40" r="2.6" fill="#d9b24a" stroke="#8a6b1c" stroke-width="0.6"/>
-<text x="103" y="42.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5" text-anchor="end">D1</text>
-<circle cx="10" cy="52" r="3.2" fill="#1b1d21" stroke="#c9ccd1" stroke-width="1.2"/>
-<text x="16" y="54.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5">D5</text>
-<rect x="105.5" y="47.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
-<circle cx="110" cy="52" r="2.6" fill="#d9b24a" stroke="#8a6b1c" stroke-width="0.6"/>
-<text x="103" y="54.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5" text-anchor="end">D2</text>
-<circle cx="10" cy="64" r="3.2" fill="#1b1d21" stroke="#c9ccd1" stroke-width="1.2"/>
-<text x="16" y="66.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5">D6</text>
-<rect x="105.5" y="59.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
+<rect x="10" y="26" width="84" height="76" rx="4" fill="#1f4fa3" stroke="#12306a" stroke-width="1"/>
+<rect x="15" y="31" width="74" height="66" rx="2" fill="none" stroke="#e8edf7" stroke-width="0.8"/>
+<rect x="24" y="38" width="48" height="48" rx="3" fill="#15171a" stroke="#3a3d42" stroke-width="0.8"/>
+<circle cx="48" cy="62" r="21" fill="#2f86d6" stroke="#1a5c9c" stroke-width="1.2"/>
+<circle cx="48" cy="62" r="15" fill="#3f97e6" stroke="#2a78c2" stroke-width="0.8"/>
+<rect x="84" y="62.5" width="22" height="3" fill="#c9ccd1" stroke="#8d9299" stroke-width="0.4"/>
+<rect x="80" y="59.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
 <circle cx="110" cy="64" r="2.6" fill="#d9b24a" stroke="#8a6b1c" stroke-width="0.6"/>
-<text x="103" y="66.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5" text-anchor="end">D3</text>
-<circle cx="10" cy="76" r="3.2" fill="#1b1d21" stroke="#c9ccd1" stroke-width="1.2"/>
-<text x="16" y="78.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5">D7</text>
-<rect x="105.5" y="71.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
+<rect x="84" y="74.5" width="22" height="3" fill="#c9ccd1" stroke="#8d9299" stroke-width="0.4"/>
+<rect x="80" y="71.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
 <circle cx="110" cy="76" r="2.6" fill="#d9b24a" stroke="#8a6b1c" stroke-width="0.6"/>
-<text x="103" y="78.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5" text-anchor="end">D4</text>
-<circle cx="10" cy="88" r="3.2" fill="#1b1d21" stroke="#c9ccd1" stroke-width="1.2"/>
-<text x="16" y="90.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5">D8</text>
-<rect x="105.5" y="83.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
+<rect x="84" y="86.5" width="22" height="3" fill="#c9ccd1" stroke="#8d9299" stroke-width="0.4"/>
+<rect x="80" y="83.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
 <circle cx="110" cy="88" r="2.6" fill="#d9b24a" stroke="#8a6b1c" stroke-width="0.6"/>
-<text x="103" y="90.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5" text-anchor="end">GND</text>
-<circle cx="10" cy="100" r="3.2" fill="#1b1d21" stroke="#c9ccd1" stroke-width="1.2"/>
-<text x="16" y="102.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5">3V3</text>
-<rect x="105.5" y="95.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
-<circle cx="110" cy="100" r="2.6" fill="#d9b24a" stroke="#8a6b1c" stroke-width="0.6"/>
-<text x="103" y="102.7" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#f2f3f5" text-anchor="end">5V</text>
-<rect x="38" y="12" width="44" height="44" rx="2" fill="#0f1012" stroke="#3a3d42" stroke-width="0.8"/>
-<rect x="41" y="15" width="38" height="38" rx="2" fill="#c8ccd2" stroke="#8d9299" stroke-width="0.8"/>
-<circle cx="46" cy="20" r="1.6" fill="#22252a"/>
-<circle cx="74" cy="20" r="1.6" fill="#22252a"/>
-<circle cx="46" cy="48" r="1.6" fill="#22252a"/>
-<circle cx="74" cy="48" r="1.6" fill="#22252a"/>
-<circle cx="60" cy="34" r="13.5" fill="#f39a1e" stroke="#b96c08" stroke-width="1"/>
-<text x="60" y="39.0" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#3a2203" text-anchor="middle">A</text>
-<rect x="38" y="66" width="44" height="44" rx="2" fill="#0f1012" stroke="#3a3d42" stroke-width="0.8"/>
-<rect x="41" y="69" width="38" height="38" rx="2" fill="#c8ccd2" stroke="#8d9299" stroke-width="0.8"/>
-<circle cx="46" cy="74" r="1.6" fill="#22252a"/>
-<circle cx="74" cy="74" r="1.6" fill="#22252a"/>
-<circle cx="46" cy="102" r="1.6" fill="#22252a"/>
-<circle cx="74" cy="102" r="1.6" fill="#22252a"/>
-<circle cx="60" cy="88" r="13.5" fill="#f39a1e" stroke="#b96c08" stroke-width="1"/>
-<text x="60" y="93.0" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#3a2203" text-anchor="middle">B</text>
-<text x="60" y="63.5" font-family="Helvetica, Arial, sans-serif" font-size="7" fill="#f2f3f5" text-anchor="middle">BUTTON</text>
+<text x="52" y="113" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#5b6470" text-anchor="middle">button module, 3 pins</text>
 </g>
 <g transform="translate(524.85 463.90) rotate(180) scale(0.9000)">
   <g transform="translate(2.9094,2.341) scale(1.567652)">
@@ -5839,28 +5796,31 @@
 <path d="M155.0 355.0 L175.0 405.0" stroke="#b07a00" stroke-width="1.1" fill="none"/>
 <rect x="57.8" y="395.5" width="234.4" height="19.0" rx="9.5" fill="#fff1c2" stroke="#b07a00" stroke-width="1.1"/>
 <text x="175.0" y="409.0" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#1c1a17">wiper screw ? check with the meter</text>
-<path d="M436.5 323.6 L588.5 303.6" stroke="#2a2622" stroke-width="1.1" fill="none"/>
-<rect x="533.1" y="293.6" width="110.8" height="20.0" rx="10.0" fill="#ffffff" stroke="#2a2622" stroke-width="1.1"/>
-<text x="588.5" y="307.9" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#1c1a17">starter button</text>
-<path d="M436.5 351.2 L554.5 365.2" stroke="#2a2622" stroke-width="1.1" fill="none"/>
-<rect x="538.7" y="355.2" width="31.6" height="20.0" rx="10.0" fill="#ffffff" stroke="#2a2622" stroke-width="1.1"/>
-<text x="554.5" y="369.5" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#1c1a17">GND</text>
+<path d="M436.5 323.6 L588.5 287.6" stroke="#2a2622" stroke-width="1.1" fill="none"/>
+<rect x="533.1" y="277.6" width="110.8" height="20.0" rx="10.0" fill="#ffffff" stroke="#2a2622" stroke-width="1.1"/>
+<text x="588.5" y="291.9" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#1c1a17">starter button</text>
+<path d="M436.5 351.2 L554.5 379.2" stroke="#2a2622" stroke-width="1.1" fill="none"/>
+<rect x="545.9" y="369.2" width="17.2" height="20.0" rx="10.0" fill="#ffffff" stroke="#2a2622" stroke-width="1.1"/>
+<text x="554.5" y="383.5" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#1c1a17">G</text>
 <path d="M439.1 182.3 L369.1 234.3" stroke="#2a2622" stroke-width="1.1" fill="none"/>
 <rect x="342.5" y="224.3" width="53.2" height="20.0" rx="10.0" fill="#ffffff" stroke="#2a2622" stroke-width="1.1"/>
 <text x="369.1" y="238.6" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#1c1a17">GPIO12</text>
 <path d="M497.9 436.4 L593.9 440.4" stroke="#2a2622" stroke-width="1.1" fill="none"/>
 <rect x="552.9" y="430.4" width="82.0" height="20.0" rx="10.0" fill="#ffffff" stroke="#2a2622" stroke-width="1.1"/>
 <text x="593.9" y="444.8" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#1c1a17">CDI switch</text>
+<path d="M436.5 337.4 L560.5 337.4" stroke="#b07a00" stroke-width="1.1" fill="none"/>
+<rect x="473.0" y="327.9" width="175.0" height="19.0" rx="9.5" fill="#fff1c2" stroke="#b07a00" stroke-width="1.1"/>
+<text x="560.5" y="341.4" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#1c1a17">which 2 pins? beeper test</text>
 <text x="252" y="20" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#6d665d">ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.</text>
-<text x="24" y="434" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#6d665d">Both buttons come out on D3: one starter button.</text>
+<text x="24" y="434" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#6d665d">Button: use the two pins that beep only while it is pressed. The third pin stays empty.</text>
 <text x="24" y="450" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#6d665d">Wiper: the screw that changes against both others when the knob turns.</text>
 <text x="24" y="466" text-anchor="start" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#6d665d">Throttle runs backwards: swap the two end wires.</text>
 </svg>
       <div class="steps">
         <span class="who build">Mechanic builds</span>
-        <ol><li><label><input type="checkbox"><span>On this button module both buttons come out on <code>D3</code>, so the module is one button: the starter button.</span></label></li><li><label><input type="checkbox"><span>Button module <code>GND</code> to ESP32 <code>G</code>.</span></label></li><li><label><input type="checkbox"><span>Button module <code>D3</code> to ESP32 <code>GPIO13</code>. This is the starter button.</span></label></li><li><label><input type="checkbox"><span>CDI rocker switch: with the beeper, find the two terminals that beep only at <code>I</code>. The third terminal is for its lamp and stays empty.</span></label></li><li><label><input type="checkbox"><span>One of those two terminals to ESP32 <code>GPIO12</code>, the other to ESP32 <code>G</code>.</span></label></li><li><label><input type="checkbox"><span>Meter on ohms across the knob board's screws, two at a time, while turning the knob. The pair that stays near 10 kΩ are the two ends. The third screw is the wiper: screw <span class="blank"></span>.</span></label></li><li><label><input type="checkbox"><span>One end screw through a 3.3 kΩ resistor to ESP32 <code>3V3</code>, never to 5 V.</span></label></li><li><label><input type="checkbox"><span>Wiper screw to ESP32 <code>GPIO4</code>.</span></label></li><li><label><input type="checkbox"><span>The other end screw to ESP32 <code>G</code>.</span></label></li></ol>
+        <ol><li><label><input type="checkbox"><span>Starter button module, three pins: with the beeper, find the two pins that beep only while the button is pressed. Pins: <span class="blank"></span> and <span class="blank"></span>.</span></label></li><li><label><input type="checkbox"><span>One of those two pins to ESP32 <code>GPIO13</code>, the other to ESP32 <code>G</code>.</span></label></li><li><label><input type="checkbox"><span>The third pin stays empty, even if it is marked <code>VCC</code>. Nothing on this module goes to <code>3V3</code> or <code>5V</code>.</span></label></li><li><label><input type="checkbox"><span>CDI rocker switch: with the beeper, find the two terminals that beep only at <code>I</code>. The third terminal is for its lamp and stays empty.</span></label></li><li><label><input type="checkbox"><span>One of those two terminals to ESP32 <code>GPIO12</code>, the other to ESP32 <code>G</code>.</span></label></li><li><label><input type="checkbox"><span>Meter on ohms across the knob board's screws, two at a time, while turning the knob. The pair that stays near 10 kΩ are the two ends. The third screw is the wiper: screw <span class="blank"></span>.</span></label></li><li><label><input type="checkbox"><span>One end screw through a 3.3 kΩ resistor to ESP32 <code>3V3</code>, never to 5 V.</span></label></li><li><label><input type="checkbox"><span>Wiper screw to ESP32 <code>GPIO4</code>.</span></label></li><li><label><input type="checkbox"><span>The other end screw to ESP32 <code>G</code>.</span></label></li></ol>
         <span class="who test">You test</span>
-        <ol><li><label><input type="checkbox"><span>Run <code>python3 scripts/stand.py</code> and press <code>b</code>: the <code>KNOB</code> line shows the knob, the CDI switch and the starter button.</span></label></li><li><label><input type="checkbox"><span>Flip the rocker: <code>CDI switch</code> changes between <code>O</code> and <code>I</code>.</span></label></li><li><label><input type="checkbox"><span>Press either button on the module: <code>starter button</code> changes to <code>DOWN</code> and back to <code>up</code>.</span></label></li><li><label><input type="checkbox"><span>With the edge answering: rocker to <code>I</code>: the panel shows <code>ignition ON</code>. Rocker to <code>O</code>: <code>ignition off</code>.</span></label></li><li><label><input type="checkbox"><span>Rocker at <code>I</code>, pull the wire off <code>GPIO12</code>: <code>ignition off</code>. Put it back: ignition comes back on.</span></label></li><li><label><input type="checkbox"><span>Rocker at <code>I</code>, hold the button: relay 1 stays on while it is held and lets go when you let go.</span></label></li><li><label><input type="checkbox"><span>Rocker at <code>O</code>: the starter button and the knob do nothing.</span></label></li><li><label><input type="checkbox"><span>Rocker still at <code>O</code>, press <code>i</code> in the panel: <code>ignition ON</code>. The keys and the browser screen switch ignition too. Press <code>x</code>: <code>ignition off</code>, and it stays off.</span></label></li><li><label><input type="checkbox"><span>Turn the knob end to end. Lowest reading: <span class="blank"></span> mV, it must be under 150. Highest: <span class="blank"></span> mV, it must be between 2000 and 2700.</span></label></li><li><label><input type="checkbox"><span>If the reading falls when you turn the knob up, swap the two end wires.</span></label></li><li><label><input type="checkbox"><span>Press <code>:</code> and type <code>knob full</code> with the hundred just below the highest reading. Highest 2480: <code>knob full 2400</code>.</span></label></li><li><label><input type="checkbox"><span>Pull the wiper wire off the ESP32: the panel shows <code>BROKEN WIRE</code>. Put it back. Do the same with the ground wire.</span></label></li><li><label><input type="checkbox"><span>With the edge answering and the knob at its lowest: the panel shows <code>armed yes</code>.</span></label></li><li><label><input type="checkbox"><span>Press <code>:</code> and type <code>save</code> to keep the inputs on and the full setting at every power-up.</span></label></li></ol>
+        <ol><li><label><input type="checkbox"><span>Run <code>python3 scripts/stand.py</code> and press <code>b</code>: the <code>KNOB</code> line shows the knob, the CDI switch and the starter button.</span></label></li><li><label><input type="checkbox"><span>Flip the rocker: <code>CDI switch</code> changes between <code>O</code> and <code>I</code>.</span></label></li><li><label><input type="checkbox"><span>Rocker at <code>O</code>. The button untouched: <code>starter button</code> shows <code>up</code>. If it shows <code>DOWN</code>, the wrong two pins are wired: stop and redo the beeper test.</span></label></li><li><label><input type="checkbox"><span>Press the button: <code>starter button</code> changes to <code>DOWN</code>, and back to <code>up</code> when you let go.</span></label></li><li><label><input type="checkbox"><span>With the edge answering: rocker to <code>I</code>: the panel shows <code>ignition ON</code>. Rocker to <code>O</code>: <code>ignition off</code>.</span></label></li><li><label><input type="checkbox"><span>Rocker at <code>I</code>, pull the wire off <code>GPIO12</code>: <code>ignition off</code>. Put it back: ignition comes back on.</span></label></li><li><label><input type="checkbox"><span>Rocker at <code>I</code>, hold the button: relay 1 stays on while it is held and lets go when you let go.</span></label></li><li><label><input type="checkbox"><span>Rocker at <code>O</code>: the starter button and the knob do nothing.</span></label></li><li><label><input type="checkbox"><span>Rocker still at <code>O</code>, press <code>i</code> in the panel: <code>ignition ON</code>. The keys and the browser screen switch ignition too. Press <code>x</code>: <code>ignition off</code>, and it stays off.</span></label></li><li><label><input type="checkbox"><span>Turn the knob end to end. Lowest reading: <span class="blank"></span> mV, it must be under 150. Highest: <span class="blank"></span> mV, it must be between 2000 and 2700.</span></label></li><li><label><input type="checkbox"><span>If the reading falls when you turn the knob up, swap the two end wires.</span></label></li><li><label><input type="checkbox"><span>Press <code>:</code> and type <code>knob full</code> with the hundred just below the highest reading. Highest 2480: <code>knob full 2400</code>.</span></label></li><li><label><input type="checkbox"><span>Pull the wiper wire off the ESP32: the panel shows <code>BROKEN WIRE</code>. Put it back. Do the same with the ground wire.</span></label></li><li><label><input type="checkbox"><span>With the edge answering and the knob at its lowest: the panel shows <code>armed yes</code>.</span></label></li><li><label><input type="checkbox"><span>Press <code>:</code> and type <code>save</code> to keep the inputs on and the full setting at every power-up.</span></label></li></ol>
         <p class="pass"><b>Pass</b> the rocker switches ignition on and off, the starter runs only while the button is held and only with ignition on, and each pulled knob wire shows <code>BROKEN WIRE</code>.</p>
         <p class="stop"><b>Stop if</b> ignition comes on by itself with the rocker at <code>O</code>, the starter keeps running after the button is let go, or the knob shows <code>open</code> with a wire pulled off.</p>
       </div>

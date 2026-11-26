@@ -20,7 +20,8 @@ PICTURE_WORDS = {
     "All six screws stay empty.": "Keenam sekrup tetap kosong.",
     "The thick motor cable is not touched.": "Kabel motor yang tebal tidak disentuh.",
     "No power bank: the battery feeds everything.": "Tanpa power bank: semua dari aki.",
-    "Both buttons come out on D3: one starter button.": "Kedua tombol keluar di D3: satu tombol starter.",
+    "Button: use the two pins that beep only while it is pressed. The third pin stays empty.": "Tombol: pakai dua pin yang bunyi hanya saat ditekan. Pin ketiga dibiarkan kosong.",
+    "which 2 pins? beeper test": "2 pin yang mana? tes buzzer",
     "Wiper: the screw that changes against both others when the knob turns.":
         "Wiper: sekrup yang nilainya berubah terhadap dua sekrup lain saat knob diputar.",
     "Throttle runs backwards: swap the two end wires.": "Gas terbalik: tukar dua kabel ujung.",
@@ -97,11 +98,11 @@ EDGE_PINS = [
 ]
 
 CONTROL_PINS = [
-    ("`13`", "Tombol starter (modul tombol `D3`)", "K1"),
+    ("`13`", "Tombol starter (modul tombol, pin pertama hasil tes buzzer)", "K1"),
     ("`12`", "Saklar CDI, terminal pertama", "K1"),
     ("`4`", "Knob gas, sekrup wiper", "K1"),
     ("`3V3`", "Knob gas, sekrup ujung, lewat resistor 3,3 kΩ", "K1"),
-    ("`G`", "Modul tombol `GND`, saklar CDI terminal kedua, knob gas sekrup ujung lainnya", "K1"),
+    ("`G`", "Modul tombol pin kedua hasil tes buzzer, saklar CDI terminal kedua, knob gas sekrup ujung lainnya", "K1"),
 ]
 
 CARDS = [
@@ -129,9 +130,9 @@ CARDS = [
     {
         "id": "K1", "layout": "K1", "title": "Saklar CDI, tombol starter dan knob gas ke ESP32 kontrol", "tag": "di meja komputer",
         "build": [
-            "Di modul ini kedua tombol keluar di `D3`: modul = satu tombol starter.",
-            "Modul tombol `GND` → ESP32 `G`.",
-            "Modul tombol `D3` → ESP32 `13`. Ini tombol starter.",
+            "Modul tombol starter 3 pin: buzzer, cari dua pin yang bunyi hanya saat tombol ditekan. Pin: [blank] dan [blank].",
+            "Pin pertama → ESP32 `13`. Pin kedua → ESP32 `G`.",
+            "Pin ketiga dibiarkan kosong, walau bertulisan `VCC`. Modul ini tidak disambung ke `3V3` atau `5V`.",
             "Saklar CDI: buzzer, cari dua terminal yang bunyi hanya di posisi `I`. Terminal ketiga (lampu) dibiarkan kosong.",
             "Terminal pertama → ESP32 `12`. Terminal kedua → ESP32 `G`.",
             "Ohmmeter di sekrup papan knob, dua-dua, sambil knob diputar. Pasangan yang tetap sekitar 10 kΩ = dua ujung. Sekrup ketiga = wiper: sekrup [blank].",

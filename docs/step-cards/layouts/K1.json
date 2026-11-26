@@ -2,7 +2,7 @@
  "id": "K1",
  "width": 680,
  "height": 480,
- "describe": "Control ESP32-S3: 3V3 through a 3.3 kOhm resistor to potentiometer board screw 1 (end), potentiometer board screw 2 (wiper) to GPIO4, and potentiometer board screw 3 (end) to a ground pin. Button module D3 to GPIO13, which is the starter button, and button module GND to ESP32-S3 GND. CDI rocker switch: one switched terminal to GPIO12, the other to the same ground.",
+ "describe": "Control ESP32-S3: 3V3 through a 3.3 kOhm resistor to potentiometer board screw 1 (end), potentiometer board screw 2 (wiper) to GPIO4, and potentiometer board screw 3 (end) to a ground pin. Starter button module with three pins: the two pins that the beeper joins only while the button is pressed go to GPIO13 and to ESP32-S3 GND, the third pin stays empty. CDI rocker switch: one switched terminal to GPIO12, the other to the same ground.",
  "parts": [
   {
    "ref": "esp",
@@ -28,7 +28,7 @@
   },
   {
    "ref": "btn",
-   "part": "buttons2",
+   "part": "button3",
    "x": 310,
    "y": 250,
    "scale": 1.15
@@ -109,7 +109,7 @@
   },
   {
    "from": "esp.GPIO13",
-   "to": "btn.D3",
+   "to": "btn.P1",
    "color": "green",
    "via": [
     [
@@ -120,7 +120,7 @@
   },
   {
    "from": "esp.GND",
-   "to": "btn.GND",
+   "to": "btn.P3",
    "color": "black",
    "via": [
     [
@@ -244,16 +244,16 @@
    "tone": "warn"
   },
   {
-   "at": "btn.D3",
+   "at": "btn.P1",
    "text": "starter button",
    "dx": 152,
-   "dy": -20
+   "dy": -36
   },
   {
-   "at": "btn.GND",
-   "text": "GND",
+   "at": "btn.P3",
+   "text": "G",
    "dx": 118,
-   "dy": 14
+   "dy": 28
   },
   {
    "at": "esp.GPIO12",
@@ -266,6 +266,14 @@
    "text": "CDI switch",
    "dx": 96,
    "dy": 4
+  },
+  {
+   "at": "btn.P2",
+   "text": "which 2 pins? beeper test",
+   "dx": 124,
+   "dy": 0,
+   "size": 11,
+   "tone": "warn"
   }
  ],
  "labels": [
@@ -279,7 +287,7 @@
   {
    "x": 24,
    "y": 434,
-   "text": "Both buttons come out on D3: one starter button.",
+   "text": "Button: use the two pins that beep only while it is pressed. The third pin stays empty.",
    "size": 12,
    "muted": true
   },

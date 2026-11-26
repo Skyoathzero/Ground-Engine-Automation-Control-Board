@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 118">
+<rect x="10" y="26" width="84" height="76" rx="4" fill="#1f4fa3" stroke="#12306a" stroke-width="1"/>
+<rect x="15" y="31" width="74" height="66" rx="2" fill="none" stroke="#e8edf7" stroke-width="0.8"/>
+<rect x="24" y="38" width="48" height="48" rx="3" fill="#15171a" stroke="#3a3d42" stroke-width="0.8"/>
+<circle cx="48" cy="62" r="21" fill="#2f86d6" stroke="#1a5c9c" stroke-width="1.2"/>
+<circle cx="48" cy="62" r="15" fill="#3f97e6" stroke="#2a78c2" stroke-width="0.8"/>
+<rect x="84" y="62.5" width="22" height="3" fill="#c9ccd1" stroke="#8d9299" stroke-width="0.4"/>
+<rect x="80" y="59.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
+<circle cx="110" cy="64" r="2.6" fill="#d9b24a" stroke="#8a6b1c" stroke-width="0.6"/>
+<rect x="84" y="74.5" width="22" height="3" fill="#c9ccd1" stroke="#8d9299" stroke-width="0.4"/>
+<rect x="80" y="71.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
+<circle cx="110" cy="76" r="2.6" fill="#d9b24a" stroke="#8a6b1c" stroke-width="0.6"/>
+<rect x="84" y="86.5" width="22" height="3" fill="#c9ccd1" stroke="#8d9299" stroke-width="0.4"/>
+<rect x="80" y="83.5" width="9" height="9" rx="1" fill="#2b2e33" stroke="#0c0d0f" stroke-width="0.6"/>
+<circle cx="110" cy="88" r="2.6" fill="#d9b24a" stroke="#8a6b1c" stroke-width="0.6"/>
+<text x="52" y="113" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#5b6470" text-anchor="middle">button module, 3 pins</text>
+</svg>
