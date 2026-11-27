@@ -125,34 +125,49 @@ save               # keep temp on at every power-up
 
 On the control board, the `[edge]` telemetry line ends with `temp=<state>` (or `temp=ok:<deg>`, for example `temp=ok:153.25`, `temp=open`). The telemetry frame size changed to carry the temperature fields, so both the edge and control boards must be flashed together.
 
-## Supply voltage, wind and fuel sensors on the edge board
+## Supply voltage, wind, fuel scale and fuel flow sensors on the edge board
 
-Four additional monitoring-only readings wire to five pins on the edge board. Cards V1, W1 and F1 in `docs/step-cards/build-monitoring.html` show the wiring and the test for each; the laws they obey are in `docs/laws.md` under "Stand sensor laws".
+Five additional monitoring-only readings wire to six pins on the edge board. Cards V1, W1 and F1 in `docs/step-cards/build-monitoring.html` show the wiring and the test for voltage, wind and the fuel scale; the laws all five obey are in `docs/laws.md` under "Stand sensor laws".
 
 | Reading | Edge pin | Wiring |
 |---|---|---|
 | CDI supply voltage | GPIO2 | 0–25 V 5:1 divider module: screw `VCC` to the positive lead being measured, header `S` to GPIO2, header `-` to an ESP32 `G`, header `+` and screw `GND` left empty |
 | Servo supply voltage | GPIO3 | Same 0–25 V 5:1 divider module: screw `VCC` to the positive lead being measured, header `S` to GPIO3, header `-` to an ESP32 `G`, header `+` and screw `GND` left empty |
 | Wind speed | GPIO14 | Pulse anemometer: `VCC` to `3V3`, `GND` to `G`, signal to GPIO14 |
+| Fuel flow | GPIO15 | Pulse (hall) flow sensor in the fuel hose: red to `3V3` (never 5 V or 12 V), black to `G`, signal (usually yellow) to GPIO15 |
 | Fuel mass (HX711) | GPIO16, GPIO17 | HX711 amplifier: `VCC` to `3V3`, `GND` to `G`, `DT` to GPIO16, `SCK` to GPIO17 |
 
-These readings are for monitoring only: nothing acts on them and they never change ignition, starter or throttle behaviour. All three features (`volts`, `wind`, `fuel`) start disabled at power-up with their pins left as plain inputs until enabled and saved. Because the telemetry frame grew to carry these readings, both the edge and control boards must be flashed from the same commit. If the CDI voltage divider is tapped after the ignition relay, CDI voltage reads `0 V` while ignition is off.
+These readings are for monitoring only: nothing acts on them and they never change ignition, starter or throttle behaviour. All four features (`volts`, `wind`, `fuel`, `flow`) start disabled at power-up with their pins left as plain inputs until enabled and saved. The tank scale (`fuel`) is optional and the flow sensor (`flow`) does not need it. Because the telemetry frame grew to carry these readings, both the edge and control boards must be flashed from the same commit. If the CDI voltage divider is tapped after the ignition relay, CDI voltage reads `0 V` while ignition is off.
 
 Commands from the control board console (or on the edge console without the `edge` prefix):
 
 ```
-edge enable volts              # enable both CDI and servo voltage channels
-edge enable wind               # enable the pulse anemometer on GPIO14
-edge enable fuel               # enable the HX711 load cell on GPIO16/17
-edge disable volts|wind|fuel   # disable a feature and release its pins
-edge wind factor <1..65535>    # tenth of a millimetre of wind per pulse (default 875)
-edge fuel empty                # store the empty-tank scale count
-edge fuel weight <grams>       # calibrate counts per kilogram with a known weight on the empty tank
-edge fuel full                 # store the current mass as 100% tank level
-edge save                      # keep the enabled monitoring features for every power-up
+edge enable volts                   # enable both CDI and servo voltage channels
+edge enable wind                    # enable the pulse anemometer on GPIO14
+edge enable fuel                    # enable the HX711 load cell on GPIO16/17
+edge enable flow                    # enable the pulse fuel flow sensor on GPIO15
+edge disable volts|wind|fuel|flow   # disable a feature and release its pins
+edge wind factor <1..65535>         # tenth of a millimetre of wind per pulse (default 875)
+edge fuel empty                     # store the empty-tank scale count
+edge fuel weight <grams>            # calibrate counts per kilogram with a known weight on the empty tank
+edge fuel full                      # store the current mass as 100% tank level
+edge flow factor <1..65535>         # pulses per litre from the seller's sheet (up to 10000000 on the edge console)
+edge flow zero                      # reset the used-fuel pulse counter to zero
+edge flow measured <1..65535>       # calibrate pulses per litre from the millilitres run through since flow zero
+edge save                           # keep the enabled monitoring features for every power-up
 ```
 
-Calibrate the fuel scale in this order:
+Calibrate the fuel flow sensor by measuring a known volume:
+
+1. `edge enable flow`
+2. `edge flow zero`
+3. Run a known volume such as 200 mL through the sensor into a measuring cup
+4. `edge flow measured 200`
+5. `edge save`
+
+Or set the factor directly from the seller's sheet with `edge flow factor <pulses per litre>` and `edge save`.
+
+Calibrate the optional fuel scale in this order:
 
 1. `edge enable fuel`
 2. Place the empty tank on the scale and run `edge fuel empty`
