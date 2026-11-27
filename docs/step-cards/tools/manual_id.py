@@ -403,11 +403,11 @@ def body():
   <div class="steps rules"><ol>%s</ol></div>
   %s
   %s
-  <div class="meta">Revisi %s · 21 November 2026</div>
+  <div class="meta">Revisi %s · 27 November 2026</div>
 </section>
 <section class="chapter">
   <h2>Rangkaian lengkap</h2>
-  <div class="figure tall">%s<p class="caption">Semua kartu jadi satu. Garis putus-putus sudah terpasang di mesin. Papan kontrol ada di kartu K1.</p></div>
+  <div class="figure tall">%s<p class="caption">Kartu relay, servo, RPM dan tombol stop jadi satu. Garis putus-putus sudah terpasang di mesin. Papan kontrol ada di kartu K1. Sensor suhu, tegangan, angin dan timbangan bensin ada di kartu T1, V1, W1 dan F1.</p></div>
 </section>
 %s
 """ % (rules, pin_table("Pin ESP32 edge (di mesin)", EDGE_PINS), pin_table("Pin ESP32 kontrol (di meja)", CONTROL_PINS),

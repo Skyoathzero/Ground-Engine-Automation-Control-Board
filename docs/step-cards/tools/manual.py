@@ -111,7 +111,7 @@ def body():
   <div class="box stop">
     <b class="lead">Not covered: running the engine.</b> This manual ends with the first crank with the spark plugs out. Starting the engine stays locked until the load on the propeller hub and the way the engine is stopped by hand are settled.
   </div>
-  <div class="meta">Firmware revision %(rev)s · 21 November 2026</div>
+  <div class="meta">Firmware revision %(rev)s · 27 November 2026</div>
 </section>
 
 <section class="chapter">
@@ -301,7 +301,7 @@ def body():
 </section>
 """ % {
         "rev": git_revision(),
-        "full": figure("FULL", "MFULL", "The whole circuit. Dashed wires are already on the engine."),
+        "full": figure("FULL", "MFULL", "The relay, servo, RPM and stop button circuit. Dashed wires are already on the engine. The temperature, voltage, wind and fuel sensors are on cards T1, V1, W1 and F1."),
         "p1": figure("P1", "MP1", "Option B: the battery feeds the relay module directly and the ESP32 through the step-down."),
         "cards": '<section class="chapter"><h2>4 · Build and test cards</h2><p>One card per page. Order: R1, K1, X1, S1, N2, T1, R2, R3, then V1, W1, F1. Card N1 is a fallback for N2.</p></section>' + cards_in_order(),
     }
