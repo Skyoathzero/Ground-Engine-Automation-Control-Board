@@ -8,7 +8,7 @@ namespace peerlink {
 constexpr uint16_t kMagic = 0xE617;
 constexpr uint8_t kVersion = 1;
 constexpr size_t kControlFrameSize = 25;
-constexpr size_t kTelemetryFrameSize = 52;
+constexpr size_t kTelemetryFrameSize = 57;
 constexpr size_t kMaxFrameSize = 64;
 static_assert(kControlFrameSize <= kMaxFrameSize, "");
 static_assert(kTelemetryFrameSize <= kMaxFrameSize, "");
@@ -30,6 +30,9 @@ enum BoardCommand : uint8_t {
   BoardFuelWeight = 111,
   BoardFuelFull = 112,
   BoardWindFactor = 113,
+  BoardFlowFactor = 114,
+  BoardFlowZero = 115,
+  BoardFlowMeasured = 116,
 };
 
 enum TelemetryFlag : uint8_t {
@@ -87,6 +90,9 @@ struct TelemetryFrame {
   uint16_t wind_cm_s = 0;
   uint16_t fuel_grams = 0;
   uint8_t fuel_percent = 0;
+  uint8_t flow_state = 0;
+  uint16_t flow_ml_min = 0;
+  uint16_t flow_used_ml = 0;
 };
 
 uint16_t crc16(const uint8_t* bytes, size_t length);

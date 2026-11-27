@@ -108,6 +108,9 @@ size_t encode(const TelemetryFrame& frame, uint8_t* out) {
   writer.u16(frame.wind_cm_s);
   writer.u16(frame.fuel_grams);
   writer.u8(frame.fuel_percent);
+  writer.u8(frame.flow_state);
+  writer.u16(frame.flow_ml_min);
+  writer.u16(frame.flow_used_ml);
   writer.u16(crc16(out, writer.at));
   return writer.at;
 }
@@ -161,6 +164,9 @@ bool decode(const uint8_t* bytes, size_t length, TelemetryFrame& frame) {
   frame.wind_cm_s = reader.u16();
   frame.fuel_grams = reader.u16();
   frame.fuel_percent = reader.u8();
+  frame.flow_state = reader.u8();
+  frame.flow_ml_min = reader.u16();
+  frame.flow_used_ml = reader.u16();
   return true;
 }
 

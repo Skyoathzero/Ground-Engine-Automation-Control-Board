@@ -27,6 +27,7 @@ constexpr uint8_t kTempCs = 11;
 constexpr uint8_t kTempSck = 12;
 constexpr uint8_t kTempSo = 13;
 constexpr uint8_t kWindPulse = 14;
+constexpr uint8_t kFlowPulse = 15;
 constexpr uint8_t kScaleData = 16;
 constexpr uint8_t kScaleClock = 17;
 constexpr uint8_t kServo = 18;
@@ -51,6 +52,8 @@ constexpr uint32_t kVoltsEveryMs = 100;
 constexpr uint8_t kVoltsReadsPerSample = 8;
 constexpr uint32_t kWindMinGapUs = 500;
 constexpr uint32_t kWindWindowMs = 1000;
+constexpr uint32_t kFlowMinGapUs = 500;
+constexpr uint32_t kFlowWindowMs = 5000;
 constexpr uint32_t kScalePollEveryMs = 20;
 constexpr uint32_t kScaleHalfClockUs = 1;
 }
@@ -68,13 +71,15 @@ enum class Feature : uint8_t {
   Volts,
   Wind,
   Fuel,
+  Flow,
   Count
 };
 
 constexpr size_t kFeatureCount = static_cast<size_t>(Feature::Count);
 const char* const kFeatureNames[kFeatureCount] = {"ign",    "starter", "servo", "rpm",
                                                   "button", "knob",    "led",   "link",
-                                                  "temp",   "volts",   "wind",  "fuel"};
+                                                  "temp",   "volts",   "wind",  "fuel",
+                                                  "flow"};
 
 enum class LogTag : uint8_t { Safety, Link, Rpm, Knob, Count };
 
@@ -93,6 +98,14 @@ struct PulseChannel {
 };
 
 struct WindCounter {
+  bool seen_edge = false;
+  uint32_t last_edge_us = 0;
+  uint32_t window_pulses = 0;
+  uint32_t total_pulses = 0;
+  portMUX_TYPE guard = portMUX_INITIALIZER_UNLOCKED;
+};
+
+struct FlowCounter {
   bool seen_edge = false;
   uint32_t last_edge_us = 0;
   uint32_t window_pulses = 0;
@@ -129,6 +142,11 @@ WindCounter wind_counter;
 uint32_t wind_window_ms = 0;
 uint16_t wind_tenth_mm_per_pulse = wind_speed::kCupSensorTenthMmPerPulse;
 wind_speed::Reading wind_reading = wind_speed::kWindOff;
+FlowCounter flow_counter;
+uint32_t flow_window_ms = 0;
+uint32_t flow_last_window_pulses = 0;
+uint32_t flow_last_elapsed_ms = 0;
+uint32_t flow_pulses_per_litre = 0;
 FuelSampler fuel_sampler;
 fuel_scale::Calibration fuel_calibration;
 uint16_t fuel_full_grams = 0;
@@ -234,6 +252,39 @@ uint32_t wind_total_pulses() {
   const uint32_t total = wind_counter.total_pulses;
   portEXIT_CRITICAL(&wind_counter.guard);
   return total;
+}
+
+void IRAM_ATTR on_flow_edge() {
+  const uint32_t now_us = micros();
+  portENTER_CRITICAL_ISR(&flow_counter.guard);
+  if (!flow_counter.seen_edge || (now_us - flow_counter.last_edge_us) >= timing::kFlowMinGapUs) {
+    flow_counter.seen_edge = true;
+    flow_counter.last_edge_us = now_us;
+    flow_counter.window_pulses = flow_counter.window_pulses + 1;
+    flow_counter.total_pulses = flow_counter.total_pulses + 1;
+  }
+  portEXIT_CRITICAL_ISR(&flow_counter.guard);
+}
+
+void clear_flow_counter() {
+  portENTER_CRITICAL(&flow_counter.guard);
+  flow_counter.seen_edge = false;
+  flow_counter.last_edge_us = 0;
+  flow_counter.window_pulses = 0;
+  flow_counter.total_pulses = 0;
+  portEXIT_CRITICAL(&flow_counter.guard);
+}
+
+uint32_t flow_total_pulses() {
+  portENTER_CRITICAL(&flow_counter.guard);
+  const uint32_t total = flow_counter.total_pulses;
+  portEXIT_CRITICAL(&flow_counter.guard);
+  return total;
+}
+
+fuel_flow::Reading current_flow_reading() {
+  return fuel_flow::interpret(enabled(Feature::Flow), flow_last_window_pulses,
+                              flow_last_elapsed_ms, flow_total_pulses(), flow_pulses_per_litre);
 }
 
 supply_voltage::Reading cdi_reading() {
@@ -483,6 +534,52 @@ engine::Verdict set_fuel_full(bool verbose) {
   return engine::Verdict::Accepted;
 }
 
+engine::Verdict set_flow_factor(uint32_t pulses_per_litre, bool verbose) {
+  if (pulses_per_litre == 0 || pulses_per_litre > fuel_flow::kHighestPulsesPerLitre) {
+    if (verbose) Serial.println("usage: flow factor <1..10000000>");
+    return engine::Verdict::RefusedUnknown;
+  }
+  flow_pulses_per_litre = pulses_per_litre;
+  settings_store.putUInt("flow_ppl", flow_pulses_per_litre);
+  if (verbose) {
+    Serial.printf("flow factor: saved %lu\n",
+                  static_cast<unsigned long>(flow_pulses_per_litre));
+  }
+  return engine::Verdict::Accepted;
+}
+
+engine::Verdict zero_flow_used(bool verbose) {
+  portENTER_CRITICAL(&flow_counter.guard);
+  flow_counter.total_pulses = 0;
+  portEXIT_CRITICAL(&flow_counter.guard);
+  if (verbose) Serial.println("flow zero: used count cleared");
+  return engine::Verdict::Accepted;
+}
+
+engine::Verdict set_flow_measured(uint32_t millilitres, bool verbose) {
+  if (millilitres == 0 || millilitres > UINT16_MAX) {
+    if (verbose) Serial.println("flow measured: millilitres must be 1..65535");
+    return engine::Verdict::RefusedUnknown;
+  }
+  if (!enabled(Feature::Flow)) {
+    if (verbose) Serial.println("flow measured: enable flow first");
+    return engine::Verdict::RefusedFeatureOff;
+  }
+  const uint32_t per_litre =
+      fuel_flow::pulses_per_litre_from(flow_total_pulses(), millilitres);
+  if (per_litre == 0) {
+    if (verbose) Serial.println("flow measured: no pulses counted or result out of range");
+    return engine::Verdict::RefusedUnknown;
+  }
+  flow_pulses_per_litre = per_litre;
+  settings_store.putUInt("flow_ppl", flow_pulses_per_litre);
+  if (verbose) {
+    Serial.printf("flow measured: saved per_litre=%lu\n",
+                  static_cast<unsigned long>(flow_pulses_per_litre));
+  }
+  return engine::Verdict::Accepted;
+}
+
 engine::Decision run_safety(const engine::Command& command) {
   if (starter_tries == starter_setting::kTriesUnlimited) {
     safety_state.attempts = 0;
@@ -650,6 +747,14 @@ bool enable_feature(Feature feature) {
       pinMode(pins::kScaleClock, OUTPUT);
       digitalWrite(pins::kScaleClock, LOW);
       break;
+    case Feature::Flow:
+      clear_flow_counter();
+      flow_window_ms = millis();
+      flow_last_window_pulses = 0;
+      flow_last_elapsed_ms = 0;
+      pinMode(pins::kFlowPulse, INPUT_PULLUP);
+      attachInterrupt(digitalPinToInterrupt(pins::kFlowPulse), on_flow_edge, FALLING);
+      break;
     case Feature::Count: return false;
   }
   feature_enabled[static_cast<size_t>(feature)] = true;
@@ -703,6 +808,13 @@ void disable_feature(Feature feature) {
       release_pin(pins::kScaleData);
       release_pin(pins::kScaleClock);
       fuel_sampler = FuelSampler{};
+      break;
+    case Feature::Flow:
+      detachInterrupt(digitalPinToInterrupt(pins::kFlowPulse));
+      release_pin(pins::kFlowPulse);
+      clear_flow_counter();
+      flow_last_window_pulses = 0;
+      flow_last_elapsed_ms = 0;
       break;
     case Feature::Count: return;
   }
@@ -840,19 +952,25 @@ void print_status() {
                 static_cast<long>(current_count), static_cast<long>(fuel_calibration.empty_count),
                 static_cast<long>(fuel_calibration.counts_per_kilogram), fuel_full_grams,
                 pins::kScaleData, pins::kScaleClock);
+  const fuel_flow::Reading flow = current_flow_reading();
+  Serial.printf("[flow] enabled=%d state=%s ml_min=%u used_ml=%u pulses=%lu per_litre=%lu pin=%u\n",
+                enabled(Feature::Flow), fuel_flow::state_text(flow.state), flow.ml_per_min,
+                flow.used_ml, static_cast<unsigned long>(flow_total_pulses()),
+                static_cast<unsigned long>(flow_pulses_per_litre), pins::kFlowPulse);
 }
 
 void print_help() {
   Serial.println(
-      "status | help | save   (save keeps rpm, button, knob, led, link, temp, volts, wind and fuel for power-up)");
+      "status | help | save   (save keeps rpm, button, knob, led, link, temp, volts, wind, fuel and flow for power-up)");
   Serial.println(
-      "enable <ign|starter|servo|rpm|button|knob|led|link|temp|volts|wind|fuel> | disable <same>");
+      "enable <ign|starter|servo|rpm|button|knob|led|link|temp|volts|wind|fuel|flow> | disable <same>");
   Serial.println("ign on|off | starter on|off | start | start off | stop");
   Serial.println("throttle <width_us> | throttle idle");
   Serial.println("limit idle|max <width_us> | limit caught|soft|hard <rpm>");
   Serial.println("pulse <hz>   (0 stops the test pulse)");
   Serial.println("rpm source plug|sensor");
   Serial.println("fuel empty | fuel weight <grams> | fuel full");
+  Serial.println("flow factor <1..10000000> | flow zero | flow measured <1..65535>");
   Serial.println("wind factor <1..65535>   (tenth of a millimetre of wind per pulse)");
   Serial.println("relay level low|high | relay check | relay ok");
   Serial.println("  after relay ok, ign, starter and servo are enabled at every power-up");
@@ -929,6 +1047,9 @@ void load_settings() {
   fuel_calibration.empty_count = settings_store.getInt("fuel_empty", 0);
   fuel_calibration.counts_per_kilogram = settings_store.getInt("fuel_per_kg", 0);
   fuel_full_grams = settings_store.getUShort("fuel_full_g", 0);
+  const uint32_t saved_flow_ppl = settings_store.getUInt("flow_ppl", 0);
+  flow_pulses_per_litre =
+      saved_flow_ppl <= fuel_flow::kHighestPulsesPerLitre ? saved_flow_ppl : 0;
   peer_known = settings_store.getBytes("peer", peer_mac, sizeof(peer_mac)) == sizeof(peer_mac);
 }
 
@@ -947,7 +1068,7 @@ constexpr uint16_t kRestorableFeatures =
     (1u << static_cast<uint8_t>(Feature::Knob)) | (1u << static_cast<uint8_t>(Feature::Led)) |
     (1u << static_cast<uint8_t>(Feature::Link)) | (1u << static_cast<uint8_t>(Feature::Temp)) |
     (1u << static_cast<uint8_t>(Feature::Volts)) | (1u << static_cast<uint8_t>(Feature::Wind)) |
-    (1u << static_cast<uint8_t>(Feature::Fuel));
+    (1u << static_cast<uint8_t>(Feature::Fuel)) | (1u << static_cast<uint8_t>(Feature::Flow));
 
 uint16_t restorable_feature_bits() {
   uint16_t bits = 0;
@@ -960,7 +1081,7 @@ uint16_t restorable_feature_bits() {
 bool remote_may_switch(Feature feature) {
   return feature == Feature::Rpm || feature == Feature::Button || feature == Feature::Led ||
          feature == Feature::Temp || feature == Feature::Volts || feature == Feature::Wind ||
-         feature == Feature::Fuel;
+         feature == Feature::Fuel || feature == Feature::Flow;
 }
 
 engine::Verdict switch_feature_remotely(uint16_t index, bool on) {
@@ -981,6 +1102,7 @@ void save_boot_profile() {
   settings_store.putBool("boot_volts", enabled(Feature::Volts));
   settings_store.putBool("boot_wind", enabled(Feature::Wind));
   settings_store.putBool("boot_fuel", enabled(Feature::Fuel));
+  settings_store.putBool("boot_flow", enabled(Feature::Flow));
   Serial.print("save: at power-up this board will enable ");
   bool any = false;
   for (size_t index = 0; index < kFeatureCount; ++index) {
@@ -1006,6 +1128,9 @@ void restore_boot_profile() {
   }
   if (settings_store.getBool("boot_fuel", false)) {
     bits = static_cast<uint16_t>(bits | (1u << static_cast<uint8_t>(Feature::Fuel)));
+  }
+  if (settings_store.getBool("boot_flow", false)) {
+    bits = static_cast<uint16_t>(bits | (1u << static_cast<uint8_t>(Feature::Flow)));
   }
   bits = static_cast<uint16_t>(bits & kRestorableFeatures);
   for (size_t index = 0; index < kFeatureCount; ++index) {
@@ -1099,7 +1224,7 @@ void handle_line(char* line) {
     Feature feature;
     if (!find_feature(second, feature)) {
       Serial.println(
-          "usage: enable|disable <ign|starter|servo|rpm|button|knob|led|link|temp|volts|wind|fuel>");
+          "usage: enable|disable <ign|starter|servo|rpm|button|knob|led|link|temp|volts|wind|fuel|flow>");
       return;
     }
     if (strcmp(first, "enable") == 0) {
@@ -1192,6 +1317,33 @@ void handle_line(char* line) {
       return;
     }
     Serial.println("usage: wind factor <1..65535>");
+    return;
+  }
+
+  if (strcmp(first, "flow") == 0) {
+    if (second != nullptr && strcmp(second, "zero") == 0) {
+      zero_flow_used(true);
+      return;
+    }
+    if (second != nullptr && strcmp(second, "factor") == 0) {
+      uint32_t per_litre = 0;
+      if (!parse_number(third, per_litre)) {
+        Serial.println("usage: flow factor <1..10000000>");
+        return;
+      }
+      set_flow_factor(per_litre, true);
+      return;
+    }
+    if (second != nullptr && strcmp(second, "measured") == 0) {
+      uint32_t millilitres = 0;
+      if (!parse_number(third, millilitres)) {
+        Serial.println("usage: flow measured <1..65535>");
+        return;
+      }
+      set_flow_measured(millilitres, true);
+      return;
+    }
+    Serial.println("usage: flow factor <1..10000000> | flow zero | flow measured <1..65535>");
     return;
   }
 
@@ -1327,6 +1479,12 @@ void drain_radio() {
           verdict = set_fuel_full(false);
         } else if (frame.kind == peerlink::BoardWindFactor) {
           verdict = set_wind_factor(frame.value, false);
+        } else if (frame.kind == peerlink::BoardFlowFactor) {
+          verdict = set_flow_factor(frame.value, false);
+        } else if (frame.kind == peerlink::BoardFlowZero) {
+          verdict = zero_flow_used(false);
+        } else if (frame.kind == peerlink::BoardFlowMeasured) {
+          verdict = set_flow_measured(frame.value, false);
         } else if (command.kind != engine::CommandKind::None) {
           verdict = submit(command);
         }
@@ -1432,6 +1590,20 @@ void sample_wind() {
   wind_reading = wind_speed::interpret(true, pulses, elapsed_ms, wind_tenth_mm_per_pulse);
 }
 
+void sample_flow() {
+  if (!enabled(Feature::Flow)) return;
+  const uint32_t now_ms = millis();
+  const uint32_t elapsed_ms = now_ms - flow_window_ms;
+  if (elapsed_ms < timing::kFlowWindowMs) return;
+  portENTER_CRITICAL(&flow_counter.guard);
+  const uint32_t pulses = flow_counter.window_pulses;
+  flow_counter.window_pulses = 0;
+  portEXIT_CRITICAL(&flow_counter.guard);
+  flow_window_ms = now_ms;
+  flow_last_window_pulses = pulses;
+  flow_last_elapsed_ms = elapsed_ms;
+}
+
 uint8_t clock_hx711_bit() {
   portENTER_CRITICAL(&hx711_guard);
   digitalWrite(pins::kScaleClock, HIGH);
@@ -1529,6 +1701,10 @@ void send_telemetry() {
   frame.fuel_percent = fuel.state == fuel_scale::State::Ok
                            ? fuel_scale::percent_of_full(fuel.grams, fuel_full_grams)
                            : fuel_scale::kNoPercent;
+  const fuel_flow::Reading flow = current_flow_reading();
+  frame.flow_state = static_cast<uint8_t>(flow.state);
+  frame.flow_ml_min = flow.ml_per_min;
+  frame.flow_used_ml = flow.used_ml;
 
   uint8_t bytes[peerlink::kMaxFrameSize];
   const size_t length = peerlink::encode(frame, bytes);
@@ -1587,6 +1763,7 @@ void loop() {
   sample_volts();
   sample_wind();
   sample_fuel();
+  sample_flow();
   send_telemetry();
   blink_pulse_led();
   log_rpm();

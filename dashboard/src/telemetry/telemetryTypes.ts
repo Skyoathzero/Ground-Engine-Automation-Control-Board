@@ -25,6 +25,8 @@ export type ThrottleAuthority = 'HW_KNOB' | 'SW_OVERRIDE';
 
 export type FuelState = 'OFF' | 'NO_READING' | 'UNCALIBRATED' | 'OK';
 
+export type FuelFlowSensorState = 'OFF' | 'UNCALIBRATED' | 'OK';
+
 export interface GpsTelemetry {
   fix: GpsFixMode;
   satellites: number;
@@ -95,6 +97,9 @@ export interface TelemetrySnapshot {
   fuelState: FuelState;
   fuelFlowLitresPerHour: number | null;
   fuelFlowGramsPerMinute: number | null;
+  fuelFlowSensorState: FuelFlowSensorState;
+  fuelFlowSensorMlPerMin: number | null;
+  fuelUsedMillilitres: number | null;
   windSpeedKmh: number | null;
   windDirectionDegrees: number | null;
   gps: GpsTelemetry | null;
@@ -200,6 +205,9 @@ export const INITIAL_TELEMETRY_SNAPSHOT: TelemetrySnapshot = {
   fuelState: 'OK',
   fuelFlowLitresPerHour: 0,
   fuelFlowGramsPerMinute: 0,
+  fuelFlowSensorState: 'OK',
+  fuelFlowSensorMlPerMin: 0,
+  fuelUsedMillilitres: 0,
   windSpeedKmh: 12.4,
   windDirectionDegrees: 315,
   gps: {

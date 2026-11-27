@@ -3,6 +3,7 @@ import {
   type CommandAck,
   type EnginePhase,
   type EspTelemetryTransport,
+  type FuelFlowSensorState,
   type FuelState,
   type StandLink,
   type TelemetryCommand,
@@ -90,6 +91,10 @@ interface StandView {
   fuel_percent: number | null;
   fuel_flow_g_min: number | null;
   fuel_flow_l_h: number | null;
+  flow_state: 'off' | 'uncalibrated' | 'ok';
+  flow_ml_min: number | null;
+  flow_used_ml: number | null;
+  flow_l_h: number | null;
   inputs_on: boolean;
   rocker: boolean;
   ignition_wanted: boolean;
@@ -174,6 +179,12 @@ function fuelStateOf(view: StandView): FuelState {
   if (view.fuel_state === 'ok') return 'OK';
   if (view.fuel_state === 'silent') return 'NO_READING';
   if (view.fuel_state === 'uncalibrated') return 'UNCALIBRATED';
+  return 'OFF';
+}
+
+function flowSensorStateOf(view: StandView): FuelFlowSensorState {
+  if (view.flow_state === 'ok') return 'OK';
+  if (view.flow_state === 'uncalibrated') return 'UNCALIBRATED';
   return 'OFF';
 }
 
@@ -380,11 +391,20 @@ export class StandTransport implements EspTelemetryTransport {
       edgeKnown && view.wind_state === 'ok' && view.wind_m_s !== null && view.wind_m_s !== undefined
         ? view.wind_m_s * 3.6
         : null;
+    const fuelFlowSensorState: FuelFlowSensorState = edgeKnown ? flowSensorStateOf(view) : 'OFF';
+    const fuelFlowSensorMlPerMin =
+      fuelFlowSensorState === 'OK' ? (view?.flow_ml_min ?? null) : null;
+    const fuelUsedMillilitres =
+      fuelFlowSensorState === 'OK' ? (view?.flow_used_ml ?? null) : null;
+    const sensorFlowLitresPerHour =
+      fuelFlowSensorState === 'OK' ? (view?.flow_l_h ?? null) : null;
     const fuelState: FuelState = edgeKnown ? fuelStateOf(view) : 'OFF';
     const fuelGrams = fuelState === 'OK' ? (view?.fuel_grams ?? null) : null;
     const fuelPercent = fuelState === 'OK' ? (view?.fuel_percent ?? null) : null;
     const fuelFlowGramsPerMinute = fuelState === 'OK' ? (view?.fuel_flow_g_min ?? null) : null;
-    const fuelFlowLitresPerHour = fuelState === 'OK' ? (view?.fuel_flow_l_h ?? null) : null;
+    const scaleFlowLitresPerHour = fuelState === 'OK' ? (view?.fuel_flow_l_h ?? null) : null;
+    const fuelFlowLitresPerHour =
+      fuelFlowSensorState === 'OK' ? sensorFlowLitresPerHour : scaleFlowLitresPerHour;
     this.peakRpm = Math.max(this.peakRpm, rpm);
     this.trackTemperature(temperatureC);
 
@@ -433,6 +453,9 @@ export class StandTransport implements EspTelemetryTransport {
       fuelState,
       fuelFlowLitresPerHour,
       fuelFlowGramsPerMinute,
+      fuelFlowSensorState,
+      fuelFlowSensorMlPerMin,
+      fuelUsedMillilitres,
       windSpeedKmh,
       windDirectionDegrees: null,
       gps: null,
