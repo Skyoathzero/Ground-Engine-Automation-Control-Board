@@ -40,6 +40,7 @@ export class SimulatedEspTransport implements EspTelemetryTransport {
   private servoLowWindow: TimedVoltage[] = [];
   private fuelPercent = 86;
   private fuelFlowGramsPerMinute = 0;
+  private fuelUsedMillilitres = 0;
   private windSpeedKmh = 12.4;
   private windDirectionDegrees = 315;
   private windPhase = 0;
@@ -229,6 +230,8 @@ export class SimulatedEspTransport implements EspTelemetryTransport {
 
       const burnPerSec = 0.012 + (throttlePct / 100) * 0.065;
       this.fuelPercent = Math.max(0, this.fuelPercent - burnPerSec * dt);
+      const burnedGrams = (burnPerSec / 100) * SIM_FUEL_FULL_GRAMS * dt;
+      this.fuelUsedMillilitres += (burnedGrams / SIM_FUEL_GRAMS_PER_LITRE) * 1000;
       this.fuelFlowGramsPerMinute = (burnPerSec / 100) * SIM_FUEL_FULL_GRAMS * 60;
     } else {
       this.engineRunning = false;
@@ -316,8 +319,11 @@ export class SimulatedEspTransport implements EspTelemetryTransport {
         : this.servoVolts;
     const fuelGrams = Math.round((this.fuelPercent / 100) * SIM_FUEL_FULL_GRAMS);
     const fuelFlowGramsPerMinute = Math.round(this.fuelFlowGramsPerMinute * 10) / 10;
-    const fuelFlowLitresPerHour =
-      Math.round(((this.fuelFlowGramsPerMinute * 60) / SIM_FUEL_GRAMS_PER_LITRE) * 100) / 100;
+    const fuelFlowSensorMlPerMin = Math.round(
+      (this.fuelFlowGramsPerMinute / SIM_FUEL_GRAMS_PER_LITRE) * 1000
+    );
+    const fuelUsedMillilitres = Math.round(this.fuelUsedMillilitres);
+    const fuelFlowLitresPerHour = Math.round(((fuelFlowSensorMlPerMin * 60) / 1000) * 100) / 100;
 
     return {
       timestampMs: Date.now(),
@@ -352,6 +358,9 @@ export class SimulatedEspTransport implements EspTelemetryTransport {
       fuelState: 'OK',
       fuelFlowLitresPerHour,
       fuelFlowGramsPerMinute,
+      fuelFlowSensorState: 'OK',
+      fuelFlowSensorMlPerMin,
+      fuelUsedMillilitres,
       windSpeedKmh: Math.round(this.windSpeedKmh * 10) / 10,
       windDirectionDegrees: this.windDirectionDegrees,
       gps: {
