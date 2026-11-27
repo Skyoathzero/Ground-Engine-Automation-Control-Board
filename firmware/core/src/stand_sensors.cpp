@@ -239,6 +239,104 @@ const char* state_text(State state) {
 
 }
 
+namespace fuel_flow {
+
+namespace laws {
+
+constexpr uint32_t kRoundSensor = 1000;
+constexpr uint32_t kSmallHallSensor = 5880;
+constexpr uint32_t kFiveSecondsMs = 5000;
+constexpr uint32_t kOneMinuteMs = 60000;
+constexpr uint32_t kMostPulsesTried = 7000;
+constexpr uint32_t kMostPulsesCounted = 0xFFFFFFFFu;
+
+constexpr bool same(const Reading& reading, State state, uint16_t ml_per_min, uint16_t used_ml) {
+  return reading.state == state && reading.ml_per_min == ml_per_min && reading.used_ml == used_ml;
+}
+
+constexpr bool more_pulses_never_less_flow(uint32_t pulses_per_litre) {
+  for (uint32_t pulses = 1; pulses <= kMostPulsesTried; ++pulses) {
+    if (ml_per_minute(pulses, kFiveSecondsMs, pulses_per_litre) <
+        ml_per_minute(pulses - 1, kFiveSecondsMs, pulses_per_litre)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+constexpr bool used_fuel_never_goes_down(uint32_t pulses_per_litre) {
+  constexpr uint32_t kPulseStep = 997;
+  uint16_t before = 0;
+  for (uint64_t pulses = 0; pulses <= 200000000u; pulses += kPulseStep * 1000) {
+    const uint16_t now = millilitres_used(static_cast<uint32_t>(pulses), pulses_per_litre);
+    if (now < before) return false;
+    before = now;
+  }
+  return true;
+}
+
+static_assert(same(interpret(false, 50, kFiveSecondsMs, 500, kRoundSensor), State::Off, 0, 0),
+              "law Q1 SwitchedOffFlowIsNotAReading");
+static_assert(same(interpret(true, 0, kFiveSecondsMs, 0, kRoundSensor), State::Ok, 0, 0),
+              "law Q2 NoPulsesIsNoFlow");
+static_assert(same(interpret(true, 0, kFiveSecondsMs, 0, kSmallHallSensor), State::Ok, 0, 0),
+              "law Q2 NoPulsesIsNoFlow");
+static_assert(ml_per_minute(50, kOneMinuteMs, kRoundSensor) == 50,
+              "law Q3 KnownSensorReadsItsFlow");
+static_assert(ml_per_minute(5, kFiveSecondsMs, kRoundSensor) == 60,
+              "law Q3 KnownSensorReadsItsFlow");
+static_assert(ml_per_minute(98, 1000, kSmallHallSensor) == 1000,
+              "law Q3 KnownSensorReadsItsFlow");
+static_assert(same(interpret(true, 5, kFiveSecondsMs, 500, kRoundSensor), State::Ok, 60, 500),
+              "law Q3 KnownSensorReadsItsFlow");
+static_assert(more_pulses_never_less_flow(kRoundSensor), "law Q4 MorePulsesNeverLessFlow");
+static_assert(more_pulses_never_less_flow(kSmallHallSensor), "law Q4 MorePulsesNeverLessFlow");
+static_assert(ml_per_minute(kMostPulsesCounted, 1, 1) == kHighestMlPerMin,
+              "law Q5 FlowNeverWraps");
+static_assert(ml_per_minute(6000, kFiveSecondsMs, kRoundSensor) == kHighestMlPerMin,
+              "law Q5 FlowNeverWraps");
+static_assert(same(interpret(true, 50, kFiveSecondsMs, 500, 0), State::Uncalibrated, 0, 0),
+              "law Q6 NoFactorNoFlow");
+static_assert(ml_per_minute(50, kFiveSecondsMs, 0) == 0, "law Q6 NoFactorNoFlow");
+static_assert(millilitres_used(500, 0) == 0, "law Q6 NoFactorNoFlow");
+static_assert(ml_per_minute(50, 0, kRoundSensor) == 0, "law Q7 NoTimeNoFlow");
+static_assert(millilitres_used(1000, kRoundSensor) == 1000, "law Q8 UsedFuelCountsEveryPulse");
+static_assert(millilitres_used(5880, kSmallHallSensor) == 1000,
+              "law Q8 UsedFuelCountsEveryPulse");
+static_assert(millilitres_used(2940, kSmallHallSensor) == 500, "law Q8 UsedFuelCountsEveryPulse");
+static_assert(millilitres_used(0, kSmallHallSensor) == 0, "law Q8 UsedFuelCountsEveryPulse");
+static_assert(used_fuel_never_goes_down(kRoundSensor), "law Q8 UsedFuelCountsEveryPulse");
+static_assert(used_fuel_never_goes_down(kSmallHallSensor), "law Q8 UsedFuelCountsEveryPulse");
+static_assert(millilitres_used(kMostPulsesCounted, 1) == kHighestUsedMl,
+              "law Q8 UsedFuelCountsEveryPulse");
+static_assert(pulses_per_litre_from(1176, 200) == kSmallHallSensor,
+              "law Q9 MeasuredVolumeSetsTheFactor");
+static_assert(millilitres_used(1176, pulses_per_litre_from(1176, 200)) == 200,
+              "law Q9 MeasuredVolumeSetsTheFactor");
+static_assert(pulses_per_litre_from(0, 200) == 0, "law Q9 MeasuredVolumeSetsTheFactor");
+static_assert(pulses_per_litre_from(1176, 0) == 0, "law Q9 MeasuredVolumeSetsTheFactor");
+static_assert(pulses_per_litre_from(kMostPulsesCounted, 1) == 0,
+              "law Q9 MeasuredVolumeSetsTheFactor");
+static_assert(state_of(static_cast<uint8_t>(State::Off)) == State::Off &&
+                  state_of(static_cast<uint8_t>(State::Ok)) == State::Ok &&
+                  state_of(static_cast<uint8_t>(State::Uncalibrated)) == State::Uncalibrated,
+              "law Q10 FlowStateSurvivesTheFrame");
+static_assert(state_of(3) == State::Off && state_of(255) == State::Off,
+              "law Q10 FlowStateSurvivesTheFrame");
+
+}
+
+const char* state_text(State state) {
+  switch (state) {
+    case State::Off: return "off";
+    case State::Ok: return "ok";
+    case State::Uncalibrated: return "uncalibrated";
+  }
+  return "?";
+}
+
+}
+
 namespace sensor_states {
 
 namespace laws {

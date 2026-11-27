@@ -142,6 +142,65 @@ const char* state_text(State state);
 
 }
 
+namespace fuel_flow {
+
+constexpr uint16_t kHighestMlPerMin = 65535;
+constexpr uint16_t kHighestUsedMl = 65535;
+constexpr uint32_t kHighestPulsesPerLitre = 10000000;
+constexpr uint64_t kMlPerLitre = 1000;
+constexpr uint64_t kMsPerMinute = 60000;
+
+enum class State : uint8_t { Off, Ok, Uncalibrated };
+
+struct Reading {
+  State state = State::Off;
+  uint16_t ml_per_min = 0;
+  uint16_t used_ml = 0;
+};
+
+constexpr Reading kFlowOff{State::Off, 0, 0};
+constexpr Reading kFlowUncalibrated{State::Uncalibrated, 0, 0};
+
+constexpr uint16_t ml_per_minute(uint32_t pulses, uint32_t elapsed_ms, uint32_t pulses_per_litre) {
+  if (pulses_per_litre == 0 || elapsed_ms == 0) return 0;
+  const uint64_t litres_times_ms = static_cast<uint64_t>(pulses) * kMlPerLitre * kMsPerMinute;
+  const uint64_t ml_per_min = litres_times_ms / elapsed_ms / pulses_per_litre;
+  if (ml_per_min > kHighestMlPerMin) return kHighestMlPerMin;
+  return static_cast<uint16_t>(ml_per_min);
+}
+
+constexpr uint16_t millilitres_used(uint32_t total_pulses, uint32_t pulses_per_litre) {
+  if (pulses_per_litre == 0) return 0;
+  const uint64_t used_ml = static_cast<uint64_t>(total_pulses) * kMlPerLitre / pulses_per_litre;
+  if (used_ml > kHighestUsedMl) return kHighestUsedMl;
+  return static_cast<uint16_t>(used_ml);
+}
+
+constexpr uint32_t pulses_per_litre_from(uint32_t pulses, uint32_t measured_ml) {
+  if (measured_ml == 0) return 0;
+  const uint64_t per_litre = static_cast<uint64_t>(pulses) * kMlPerLitre / measured_ml;
+  if (per_litre > kHighestPulsesPerLitre) return 0;
+  return static_cast<uint32_t>(per_litre);
+}
+
+constexpr Reading interpret(bool enabled, uint32_t window_pulses, uint32_t elapsed_ms,
+                            uint32_t total_pulses, uint32_t pulses_per_litre) {
+  if (!enabled) return kFlowOff;
+  if (pulses_per_litre == 0) return kFlowUncalibrated;
+  return Reading{State::Ok, ml_per_minute(window_pulses, elapsed_ms, pulses_per_litre),
+                 millilitres_used(total_pulses, pulses_per_litre)};
+}
+
+constexpr State state_of(uint8_t byte) {
+  if (byte == static_cast<uint8_t>(State::Ok)) return State::Ok;
+  if (byte == static_cast<uint8_t>(State::Uncalibrated)) return State::Uncalibrated;
+  return State::Off;
+}
+
+const char* state_text(State state);
+
+}
+
 namespace sensor_states {
 
 constexpr uint8_t kTwoBits = 0x03u;

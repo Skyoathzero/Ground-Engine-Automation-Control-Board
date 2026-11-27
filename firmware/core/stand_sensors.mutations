@@ -147,3 +147,68 @@ mutation unknown state bits read as over range
 detects UnknownBitsReadAsOff
 - return supply_voltage::State::Off;
 + return supply_voltage::State::Over;
+
+mutation fuel flow that is switched off shows as zero flow
+detects SwitchedOffFlowIsNotAReading
+- if (!enabled) return kFlowOff;
++ if (!enabled) return Reading{State::Ok, 0, 0};
+
+mutation a still sensor shows a flow
+detects NoPulsesIsNoFlow
+- const uint64_t litres_times_ms = static_cast<uint64_t>(pulses) * kMlPerLitre * kMsPerMinute;
++ const uint64_t litres_times_ms = (static_cast<uint64_t>(pulses) + 1) * kMlPerLitre * kMsPerMinute;
+
+mutation the flow is given per second instead of per minute
+detects KnownSensorReadsItsFlow
+- constexpr uint64_t kMsPerMinute = 60000;
++ constexpr uint64_t kMsPerMinute = 1000;
+
+mutation the counting time is left out of the flow
+detects KnownSensorReadsItsFlow
+- const uint64_t ml_per_min = litres_times_ms / elapsed_ms / pulses_per_litre;
++ const uint64_t ml_per_min = litres_times_ms / kMsPerMinute / pulses_per_litre;
+
+mutation a flow too large for the frame drops to zero
+detects MorePulsesNeverLessFlow
+- if (ml_per_min > kHighestMlPerMin) return kHighestMlPerMin;
++ if (ml_per_min > kHighestMlPerMin) return 0;
+
+mutation a flow too large for the frame wraps round
+detects FlowNeverWraps
+- if (ml_per_min > kHighestMlPerMin) return kHighestMlPerMin;
++ if (ml_per_min > kHighestMlPerMin) return static_cast<uint16_t>(ml_per_min);
+
+mutation a sensor with no factor set reads as zero flow
+detects NoFactorNoFlow
+- if (pulses_per_litre == 0) return kFlowUncalibrated;
++ if (pulses_per_litre == 0) return Reading{State::Ok, 0, 0};
+
+mutation a flow with no counting time reads as full scale
+detects NoTimeNoFlow
+- if (pulses_per_litre == 0 || elapsed_ms == 0) return 0;
++ if (pulses_per_litre == 0 || elapsed_ms == 0) return kHighestMlPerMin;
+
+mutation the fuel used is counted in litres
+detects UsedFuelCountsEveryPulse
+- const uint64_t used_ml = static_cast<uint64_t>(total_pulses) * kMlPerLitre / pulses_per_litre;
++ const uint64_t used_ml = static_cast<uint64_t>(total_pulses) / pulses_per_litre;
+
+mutation the fuel used wraps back to zero on a long run
+detects UsedFuelCountsEveryPulse
+- if (used_ml > kHighestUsedMl) return kHighestUsedMl;
++ if (used_ml > kHighestUsedMl) return static_cast<uint16_t>(used_ml);
+
+mutation the measured volume is taken as litres when setting the factor
+detects MeasuredVolumeSetsTheFactor
+- const uint64_t per_litre = static_cast<uint64_t>(pulses) * kMlPerLitre / measured_ml;
++ const uint64_t per_litre = static_cast<uint64_t>(pulses) / measured_ml;
+
+mutation a factor beyond the sensor range is stored cut short
+detects MeasuredVolumeSetsTheFactor
+- if (per_litre > kHighestPulsesPerLitre) return 0;
++ if (per_litre > kHighestPulsesPerLitre) return kHighestPulsesPerLitre;
+
+mutation an unknown flow state byte reads as a valid flow
+detects FlowStateSurvivesTheFrame
+- return State::Off;
++ return State::Ok;
