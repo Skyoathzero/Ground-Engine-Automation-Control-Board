@@ -20,6 +20,10 @@ echo "== knob voltage and screen hold laws reject their planted bugs"
 python3 "$repo/scripts/plant_bugs.py" "$repo/firmware/core/operator_input.mutations" \
   "$repo/firmware/core/src" operator_input.cpp | grep -E "^(MISSED|UNCOVERED|SUMMARY|UNAVAILABLE|FAIL)"
 
+echo "== voltage, wind and fuel scale laws reject their planted bugs"
+python3 "$repo/scripts/plant_bugs.py" "$repo/firmware/core/stand_sensors.mutations" \
+  "$repo/firmware/core/src" stand_sensors.cpp | grep -E "^(MISSED|UNCOVERED|SUMMARY|UNAVAILABLE|FAIL)"
+
 echo "== edge firmware builds"
 arduino-cli compile --fqbn "$edge_board" --library "$repo/firmware/core" \
   --build-path "$build/edge" --warnings all "$repo/firmware/edge" | tail -n 2

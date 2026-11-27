@@ -1,0 +1,149 @@
+mutation a voltage reading that is switched off shows as a measured zero
+detects SwitchedOffRailIsNotAReading
+- if (!enabled) return kRailOff;
++ if (!enabled) return Reading{State::Ok, 0};
+
+mutation the divider is taken as four to one
+detects RailIsFiveTimesThePin
+- return Reading{State::Ok, static_cast<uint16_t>(pin_millivolts * kDividerRatio)};
++ return Reading{State::Ok, static_cast<uint16_t>(pin_millivolts * 4)};
+
+mutation the divider ratio constant is changed
+detects RailIsFiveTimesThePin
+- constexpr uint32_t kDividerRatio = 5;
++ constexpr uint32_t kDividerRatio = 6;
+
+mutation a pin at the top of its range is shown as a voltage
+detects TopOfRangeIsNotAReading
+- if (pin_millivolts >= kPinCeilingMv) return kRailOver;
++ if (pin_millivolts > kPinLimitMv) return kRailOver;
+
+mutation a rail at zero volts is reported as over range
+detects DeadRailReadsZero
+- if (pin_millivolts >= kPinCeilingMv) return kRailOver;
++ if (pin_millivolts == 0 || pin_millivolts >= kPinCeilingMv) return kRailOver;
+
+mutation the ceiling is set below a charging battery
+detects ChargingBatteryFits
+- constexpr uint32_t kPinCeilingMv = 3000;
++ constexpr uint32_t kPinCeilingMv = 2900;
+
+mutation the ceiling is set above what the pin may see
+detects ChargingBatteryFits
+- constexpr uint32_t kPinCeilingMv = 3000;
++ constexpr uint32_t kPinCeilingMv = 3400;
+
+mutation wind that is switched off shows as still air
+detects SwitchedOffWindIsNotAReading
+- if (!enabled) return kWindOff;
++ if (!enabled) return kWindStill;
+
+mutation still air shows a speed
+detects StillAirIsZero
+- const uint64_t tenth_mm = static_cast<uint64_t>(pulses) * tenth_mm_per_pulse;
++ const uint64_t tenth_mm = (static_cast<uint64_t>(pulses) + 1) * tenth_mm_per_pulse;
+
+mutation the wind speed is ten times too high
+detects TwentyPulsesASecondIsTheCupSensorsSpeed
+- constexpr uint64_t kTenthMmPerSToCmPerS = 100;
++ constexpr uint64_t kTenthMmPerSToCmPerS = 10;
+
+mutation the counting time is left out of the wind speed
+detects TwentyPulsesASecondIsTheCupSensorsSpeed
+- const uint64_t cm_per_s = tenth_mm * kMsPerSecond / elapsed_ms / kTenthMmPerSToCmPerS;
++ const uint64_t cm_per_s = tenth_mm / kTenthMmPerSToCmPerS;
+
+mutation a gale drops to still air
+detects MorePulsesNeverSlower
+- if (cm_per_s > kHighestCmPerS) return Reading{State::Ok, kHighestCmPerS};
++ if (cm_per_s > kHighestCmPerS) return kWindStill;
+
+mutation a wind speed too large for the frame wraps round
+detects SpeedNeverWraps
+- if (cm_per_s > kHighestCmPerS) return Reading{State::Ok, kHighestCmPerS};
++ if (cm_per_s > kHighestCmPerS) return Reading{State::Ok, static_cast<uint16_t>(cm_per_s)};
+
+mutation a wind reading with no counting time reads as switched off
+detects NoTimeNoSpeed
+- if (elapsed_ms == 0) return kWindStill;
++ if (elapsed_ms == 0) return kWindOff;
+
+mutation the sign bit of the scale chip is ignored
+detects SignBitMeansBelowZero
+- if ((kept & kRawSignBit) != 0) return static_cast<int32_t>(kept) - kRawSpan;
++ if ((kept & kRawSignBit) != 0) return static_cast<int32_t>(kept);
+
+mutation the empty tank reading is not taken off
+detects EmptyTankReadsZero
+- const int64_t above_empty = static_cast<int64_t>(count) - calibration.empty_count;
++ const int64_t above_empty = static_cast<int64_t>(count);
+
+mutation the scale reports kilograms as grams
+detects KnownWeightReadsItself
+- const int64_t grams = above_empty * kGramsPerKilogram / calibration.counts_per_kilogram;
++ const int64_t grams = above_empty / calibration.counts_per_kilogram;
+
+mutation a tank lighter than empty wraps round to a huge weight
+detects LighterThanEmptyIsZero
+- if (grams <= 0) return 0;
++ if (grams == 0) return 0;
+
+mutation a weight too large for the frame drops to zero
+detects MassNeverWraps
+- if (grams > kHighestGrams) return kHighestGrams;
++ if (grams > kHighestGrams) return 0;
+
+mutation a scale that is switched off reads as a silent chip
+detects SwitchedOffScaleIsNotAReading
+- if (!enabled) return kScaleOff;
++ if (!enabled) return kScaleSilent;
+
+mutation an old scale sample is shown for ever
+detects SilentChipIsNotAWeight
+- if (!sample.taken || (now_ms - sample.taken_ms) > kSilentAfterMs) return kScaleSilent;
++ if (!sample.taken) return kScaleSilent;
+
+mutation a sample exactly at the age limit is thrown away
+detects SilentChipIsNotAWeight
+- if (!sample.taken || (now_ms - sample.taken_ms) > kSilentAfterMs) return kScaleSilent;
++ if (!sample.taken || (now_ms - sample.taken_ms) >= kSilentAfterMs) return kScaleSilent;
+
+mutation a chip railed low is taken as a weight
+detects SilentChipIsNotAWeight
+- return kept == kRawRailedHigh || kept == kRawRailedLow;
++ return kept == kRawRailedHigh;
+
+mutation an uncalibrated scale reads as a silent chip
+detects NoCalibrationNoWeight
+- if (calibration.counts_per_kilogram == 0) return kScaleUncalibrated;
++ if (calibration.counts_per_kilogram == 0) return kScaleSilent;
+
+mutation the known weight is taken as kilograms when setting the scale
+detects KnownWeightSetsTheScale
+- return static_cast<int32_t>(above_empty * kGramsPerKilogram / loaded_grams);
++ return static_cast<int32_t>(above_empty / loaded_grams);
+
+mutation a tank above its full mark shows more than a hundred percent
+detects PercentStaysWithinTheTank
+- if (grams >= full_grams) return kFullPercent;
++ if (grams > 2 * full_grams) return kFullPercent;
+
+mutation a tank with no full mark shows as empty
+detects PercentStaysWithinTheTank
+- if (full_grams == 0) return kNoPercent;
++ if (full_grams == 0) return 0;
+
+mutation the servo voltage state overwrites the CDI voltage state
+detects StatesSurviveThePacking
+- constexpr uint8_t kServoShift = 2;
++ constexpr uint8_t kServoShift = 0;
+
+mutation the fuel state is packed over the wind state
+detects StatesSurviveThePacking
+- constexpr uint8_t kFuelShift = 6;
++ constexpr uint8_t kFuelShift = 4;
+
+mutation unknown state bits read as over range
+detects UnknownBitsReadAsOff
+- return supply_voltage::State::Off;
++ return supply_voltage::State::Over;
