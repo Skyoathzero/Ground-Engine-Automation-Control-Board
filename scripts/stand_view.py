@@ -93,6 +93,17 @@ def format_wind(state, speed_m_s, paint, stale):
     return paint("off", "dim")
 
 
+def format_flow(view, paint, stale):
+    state = view["flow_state"]
+    if state == "uncalibrated":
+        return paint("not calibrated", "yellow", *stale)
+    if (state == "ok" and view["flow_ml_min"] is not None and view["flow_l_h"] is not None
+            and view["flow_used_ml"] is not None):
+        return paint("%d mL/min  %.2f L/h   used %d mL" % (
+            view["flow_ml_min"], view["flow_l_h"], view["flow_used_ml"]), *stale)
+    return paint("off", "dim")
+
+
 def format_fuel(view, paint, stale):
     state = view["fuel_state"]
     if state == "off":
@@ -137,7 +148,8 @@ def engine_rows(view, paint):
             field(paint, "cdi V", format_volts(view["cdi_volts_state"], view["cdi_volts"], paint, stale)),
             field(paint, "servo V", format_volts(view["servo_volts_state"], view["servo_volts"], paint, stale)),
             field(paint, "wind", format_wind(view["wind_state"], view["wind_m_s"], paint, stale))),
-        row(paint, "", paint(pad("fuel", LABEL_WIDTH), "dim"), format_fuel(view, paint, stale)),
+        row(paint, "", paint(pad("flow", LABEL_WIDTH), "dim"), format_flow(view, paint, stale)),
+        row(paint, "", paint(pad("scale", LABEL_WIDTH), "dim"), format_fuel(view, paint, stale)),
     ]
 
 

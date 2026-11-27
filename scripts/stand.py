@@ -35,8 +35,10 @@ LOG_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 LOGGED_FIELDS = ("board", "edge_alive", "ignition", "starter", "rocker", "ignition_wanted", "starter_button",
                  "screen_hold", "knob", "outputs_enabled", "starter_locked", "throttle_latched", "firmware_old",
                  "cdi_volts_state", "cdi_volts", "servo_volts_state", "servo_volts",
-                 "wind_state", "wind_m_s", "fuel_state", "fuel_grams")
-LOGGED_STEPS = {"cdi_volts": 0.5, "servo_volts": 0.5, "wind_m_s": 1.0, "fuel_grams": 10}
+                 "wind_state", "wind_m_s", "fuel_state", "fuel_grams",
+                 "flow_state", "flow_ml_min", "flow_used_ml")
+LOGGED_STEPS = {"cdi_volts": 0.5, "servo_volts": 0.5, "wind_m_s": 1.0, "fuel_grams": 10,
+                "flow_ml_min": 10, "flow_used_ml": 50}
 FUEL_GRAMS_PER_LITRE = 740.0
 FUEL_FLOW_WINDOW_SECONDS = 30.0
 FUEL_FLOW_MIN_SECONDS = 10.0
@@ -147,6 +149,18 @@ def parse_fuel(text):
     if state in ("silent", "uncalibrated"):
         return (state, None, None)
     return ("off", None, None)
+
+
+def parse_flow(text):
+    parts = text.split(":")
+    state = parts[0]
+    if state == "ok" and len(parts) >= 3 and parts[1].isdigit() and parts[2].isdigit():
+        ml_min = int(parts[1])
+        used_ml = int(parts[2])
+        return ("ok", ml_min, used_ml, round(ml_min * 60.0 / 1000.0, 3))
+    if state == "uncalibrated":
+        return ("uncalibrated", None, None, None)
+    return ("off", None, None, None)
 
 
 def logged_values(view, logged):
@@ -466,6 +480,7 @@ class Panel:
         wind_state, wind_m_s = parse_wind(edge.get("wind_cms", "off"))
         fuel_state, fuel_grams, fuel_percent = parse_fuel(edge.get("fuel_g", "off"))
         fuel_flow_g_min, fuel_flow_l_h = self.fuel_flow(fuel_state, now)
+        flow_state, flow_ml_min, flow_used_ml, flow_l_h = parse_flow(edge.get("flow_ml", "off"))
         board = "missing" if self.board is None else ("connected" if self.control_fresh() else "silent")
         return {
             "status_count": self.status_count,
@@ -498,6 +513,10 @@ class Panel:
             "fuel_percent": fuel_percent,
             "fuel_flow_g_min": fuel_flow_g_min,
             "fuel_flow_l_h": fuel_flow_l_h,
+            "flow_state": flow_state,
+            "flow_ml_min": flow_ml_min,
+            "flow_used_ml": flow_used_ml,
+            "flow_l_h": flow_l_h,
             "inputs_on": self.inputs_on(),
             "rocker": inputs.get("cdi_switch") == "1",
             "ignition_wanted": inputs.get("wanted") == "1",
