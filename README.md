@@ -127,7 +127,7 @@ On the control board, the `[edge]` telemetry line ends with `temp=<state>` (or `
 
 ## Supply voltage, wind and fuel sensors on the edge board
 
-Four additional monitoring-only readings wire to five pins on the edge board:
+Four additional monitoring-only readings wire to five pins on the edge board. Cards V1, W1 and F1 in `docs/step-cards/build-monitoring.html` show the wiring and the test for each; the laws they obey are in `docs/laws.md` under "Stand sensor laws".
 
 | Reading | Edge pin | Wiring |
 |---|---|---|
