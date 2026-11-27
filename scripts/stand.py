@@ -33,7 +33,12 @@ CRANK_REPEAT_SECONDS = 0.25
 NOTICE_SECONDS = 6.0
 LOG_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs")
 LOGGED_FIELDS = ("board", "edge_alive", "ignition", "starter", "rocker", "ignition_wanted", "starter_button",
-                 "screen_hold", "knob", "outputs_enabled", "starter_locked", "throttle_latched", "firmware_old")
+                 "screen_hold", "knob", "outputs_enabled", "starter_locked", "throttle_latched", "firmware_old",
+                 "cdi_volts_state", "cdi_volts", "servo_volts_state", "servo_volts",
+                 "wind_state", "wind_m_s", "fuel_state", "fuel_grams")
+FUEL_GRAMS_PER_LITRE = 740.0
+FUEL_FLOW_WINDOW_SECONDS = 30.0
+FUEL_FLOW_MIN_SECONDS = 10.0
 THROTTLE_STEP_PERCENT = 5
 THROTTLE_RESYNC_SECONDS = 1.5
 PANEL_WIDTH = 92
@@ -113,6 +118,47 @@ def status_fields(text):
     tag, rest = text[1:].split("]", 1)
     fields = dict(word.split("=", 1) for word in rest.split() if "=" in word)
     return (tag, fields) if fields else None
+
+
+def parse_volts(text):
+    state, _, millivolts = text.partition(":")
+    if state == "ok" and millivolts.isdigit():
+        return ("ok", int(millivolts) / 1000.0)
+    if state == "over":
+        return ("over", None)
+    return ("off", None)
+
+
+def parse_wind(text):
+    state, _, cm_s = text.partition(":")
+    if state == "ok" and cm_s.isdigit():
+        return ("ok", int(cm_s) / 100.0)
+    return ("off", None)
+
+
+def parse_fuel(text):
+    parts = text.split(":")
+    state = parts[0]
+    if state == "ok" and len(parts) >= 2 and parts[1].isdigit():
+        grams = int(parts[1])
+        percent = int(parts[2]) if len(parts) >= 3 and parts[2].isdigit() else None
+        return ("ok", grams, percent)
+    if state in ("silent", "uncalibrated"):
+        return (state, None, None)
+    return ("off", None, None)
+
+
+def logged_values(view):
+    values = {name: view[name] for name in LOGGED_FIELDS}
+    if values["cdi_volts"] is not None:
+        values["cdi_volts"] = round(values["cdi_volts"] * 2.0) / 2.0
+    if values["servo_volts"] is not None:
+        values["servo_volts"] = round(values["servo_volts"] * 2.0) / 2.0
+    if values["wind_m_s"] is not None:
+        values["wind_m_s"] = round(values["wind_m_s"])
+    if values["fuel_grams"] is not None:
+        values["fuel_grams"] = round(values["fuel_grams"], -1)
+    return values
 
 
 class Board:
@@ -286,6 +332,7 @@ class Panel:
         self.last_note = None
         self.drawn = []
         self.leaving = False
+        self.fuel_points = []
 
     def open_log(self):
         try:
@@ -302,13 +349,14 @@ class Panel:
         self.log.flush()
 
     def record_changes(self, view):
-        changed = ["%s=%s" % (name, view[name]) for name in LOGGED_FIELDS if view[name] != self.logged.get(name)]
+        current = logged_values(view)
+        changed = ["%s=%s" % (name, current[name]) for name in LOGGED_FIELDS if current[name] != self.logged.get(name)]
         if view["edge_alive"] and view["pulses"] < self.logged.get("pulses", 0):
             changed.append("EDGE RESTARTED: its pulse count fell from %d to %d" % (self.logged["pulses"], view["pulses"]))
         if changed:
             self.record("state  " + "  ".join(changed) + "   (rpm %d, throttle %d us, tries %d, rest %.1f s)" % (
                 view["rpm"], view["throttle_us"], view["tries"], view["rest_seconds"]))
-        self.logged = {name: view[name] for name in LOGGED_FIELDS}
+        self.logged = current
         self.logged["pulses"] = view["pulses"] if view["edge_alive"] else self.logged.get("pulses", 0)
 
     def width(self):
@@ -371,12 +419,52 @@ class Panel:
         text = self.sections.get(section, {}).get(name, "")
         return int(text) if text.isdigit() else fallback
 
+    def record_fuel_sample(self, fields, now):
+        fuel_state, fuel_grams, _ = parse_fuel(fields.get("fuel_g", "off"))
+        if fuel_state != "ok" or fuel_grams is None:
+            self.fuel_points = []
+            return
+        if self.sections.get("link", {}).get("alive") != "1":
+            return
+        self.fuel_points.append((now, fuel_grams))
+        cutoff = now - FUEL_FLOW_WINDOW_SECONDS
+        self.fuel_points = [(t, g) for t, g in self.fuel_points if t >= cutoff]
+
+    def fuel_flow(self, fuel_state, now):
+        if fuel_state != "ok":
+            self.fuel_points = []
+            return (None, None)
+        cutoff = now - FUEL_FLOW_WINDOW_SECONDS
+        self.fuel_points = [(t, g) for t, g in self.fuel_points if t >= cutoff]
+        if len(self.fuel_points) < 2:
+            return (None, None)
+        if (self.fuel_points[-1][0] - self.fuel_points[0][0]) < FUEL_FLOW_MIN_SECONDS:
+            return (None, None)
+        t0 = self.fuel_points[0][0]
+        count = len(self.fuel_points)
+        xs = [t - t0 for t, _ in self.fuel_points]
+        ys = [g for _, g in self.fuel_points]
+        mean_x = sum(xs) / count
+        mean_y = sum(ys) / count
+        denom = sum((x - mean_x) ** 2 for x in xs)
+        if denom <= 0.0:
+            return (None, None)
+        slope_g_per_s = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys)) / denom
+        flow_g_min = max(0.0, -slope_g_per_s * 60.0)
+        flow_l_h = flow_g_min * 60.0 / FUEL_GRAMS_PER_LITRE
+        return (round(flow_g_min, 2), round(flow_l_h, 3))
+
     def view(self):
         now = time.time()
         edge = self.sections.get("edge", {})
         inputs = self.sections.get("inputs", {})
         features = edge.get("features", "").split(",")
         temp_state, _, celsius = edge.get("temp", "none").partition(":")
+        cdi_volts_state, cdi_volts = parse_volts(edge.get("cdi_mv", "off"))
+        servo_volts_state, servo_volts = parse_volts(edge.get("servo_mv", "off"))
+        wind_state, wind_m_s = parse_wind(edge.get("wind_cms", "off"))
+        fuel_state, fuel_grams, fuel_percent = parse_fuel(edge.get("fuel_g", "off"))
+        fuel_flow_g_min, fuel_flow_l_h = self.fuel_flow(fuel_state, now)
         board = "missing" if self.board is None else ("connected" if self.control_fresh() else "silent")
         return {
             "status_count": self.status_count,
@@ -398,6 +486,17 @@ class Panel:
             "rpm_guard": edge.get("guard") == "1",
             "temp_state": temp_state,
             "temp_celsius": float(celsius) if temp_state == "ok" and celsius else None,
+            "cdi_volts_state": cdi_volts_state,
+            "cdi_volts": cdi_volts,
+            "servo_volts_state": servo_volts_state,
+            "servo_volts": servo_volts,
+            "wind_state": wind_state,
+            "wind_m_s": wind_m_s,
+            "fuel_state": fuel_state,
+            "fuel_grams": fuel_grams,
+            "fuel_percent": fuel_percent,
+            "fuel_flow_g_min": fuel_flow_g_min,
+            "fuel_flow_l_h": fuel_flow_l_h,
             "inputs_on": self.inputs_on(),
             "rocker": inputs.get("cdi_switch") == "1",
             "ignition_wanted": inputs.get("wanted") == "1",
@@ -530,6 +629,7 @@ class Panel:
             self.board = None
             return
         self.sections = {}
+        self.fuel_points = []
         self.last_note = None
         self.say("  Control board on %s." % path)
 
@@ -538,6 +638,7 @@ class Panel:
         if parsed is None:
             if text == "[edge] nothing heard yet":
                 self.sections.pop("edge", None)
+                self.fuel_points = []
                 return
             self.record("board  " + text)
             if self.queue and self.queue_sent_at and any(word in text for word in ANSWER_WORDS):
@@ -547,6 +648,9 @@ class Panel:
             return
         tag, fields = parsed
         self.sections[tag] = fields
+        if tag == "edge":
+            self.record_fuel_sample(fields, time.time())
+            return
         if tag != "link":
             return
         self.status_count += 1
