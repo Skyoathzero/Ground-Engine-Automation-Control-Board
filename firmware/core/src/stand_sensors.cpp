@@ -33,16 +33,16 @@ constexpr bool top_of_range_is_not_a_reading() {
   return true;
 }
 
-static_assert(switched_off_is_not_a_reading(), "law S1 SwitchedOffRailIsNotAReading");
-static_assert(rail_is_five_times_the_pin(), "law S2 RailIsFiveTimesThePin");
+static_assert(switched_off_is_not_a_reading(), "law U1 SwitchedOffRailIsNotAReading");
+static_assert(rail_is_five_times_the_pin(), "law U2 RailIsFiveTimesThePin");
 static_assert(same(interpret(true, kTwelveVoltsAtThePinMv), State::Ok, 12000),
-              "law S2 RailIsFiveTimesThePin");
+              "law U2 RailIsFiveTimesThePin");
 static_assert(same(interpret(true, kFiveVoltsAtThePinMv), State::Ok, 5000),
-              "law S2 RailIsFiveTimesThePin");
-static_assert(top_of_range_is_not_a_reading(), "law S3 TopOfRangeIsNotAReading");
-static_assert(same(interpret(true, 0), State::Ok, 0), "law S4 DeadRailReadsZero");
-static_assert(kHighestRailMv >= kChargingBatteryMv, "law S5 ChargingBatteryFits");
-static_assert(kHighestRailMv <= kPinLimitMv * kDividerRatio, "law S5 ChargingBatteryFits");
+              "law U2 RailIsFiveTimesThePin");
+static_assert(top_of_range_is_not_a_reading(), "law U3 TopOfRangeIsNotAReading");
+static_assert(same(interpret(true, 0), State::Ok, 0), "law U4 DeadRailReadsZero");
+static_assert(kHighestRailMv >= kChargingBatteryMv, "law U5 ChargingBatteryFits");
+static_assert(kHighestRailMv <= kPinLimitMv * kDividerRatio, "law U5 ChargingBatteryFits");
 
 }
 

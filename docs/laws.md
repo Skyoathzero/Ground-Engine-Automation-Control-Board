@@ -8,7 +8,7 @@ Every safety and link requirement is written as a law, proven on a model, and sh
 - `reachable at shipped settings`: the shipped constants allow the counter-example, not yet reproduced on the real code.
 - `model-only`: proven on a hand-written TLA+ model that the C++ follows line by line. Nothing checks the C++ against the model mechanically.
 
-Every law below is `model-only`, except the knob voltage laws V1 to V5, which are `reproduced`. Moving the others to `reproduced` needs the seeded simulator, which has not been approved yet.
+Every law below is `model-only`, except the knob voltage laws V1 to V5, the screen hold laws H1 to H3 and the stand sensor laws U1 to U5, W1 to W6, F1 to F10, P1 and P2, which are `reproduced`. Moving the others to `reproduced` needs the seeded simulator, which has not been approved yet.
 
 ## Engine safety laws
 
@@ -150,6 +150,57 @@ The model checks every possible 16-bit word (`0x0000` to `0xFFFF`) for a single 
 
 TLC result: 3 of 3 runs pass (397,731 states), 5 of 5 reachability checks pass, 12 of 12 planted bugs detected. All six laws are `model-only`.
 
+## Stand sensor laws
+
+Added on 2026-11-27 for four readings on the edge board that are shown and logged and never acted on: the CDI supply voltage and the servo supply voltage through 0-25 V divider modules (5:1), wind speed from a pulse sensor, and fuel mass from a load cell on an HX711.
+
+Code: `firmware/core/src/stand_sensors.h`. Proof: `firmware/core/src/stand_sensors.cpp`, the `laws` namespaces, checked by the compiler on the shipped functions. There is no separate model. The laws and their planted bugs were committed before any code called these functions.
+
+Supply voltage, function `supply_voltage::interpret`, run for every pin reading from 0 to 4095 mV:
+
+| Law | Guarantee | Name in the code |
+|---|---|---|
+| U1 | A voltage reading that is switched off is reported as `off` with no number, whatever the pin reads. | `SwitchedOffRailIsNotAReading` |
+| U2 | Below 3000 mV at the pin, the reported voltage is exactly five times the pin's reading: 2400 mV at the pin is 12.000 V, 1000 mV is 5.000 V. | `RailIsFiveTimesThePin` |
+| U3 | From 3000 mV at the pin upward the reading is reported as `over`, never as a voltage. | `TopOfRangeIsNotAReading` |
+| U4 | A lead at 0 V is reported as a valid 0 V, not as a fault. The CDI lead is at 0 V whenever ignition is off. | `DeadRailReadsZero` |
+| U5 | The highest voltage that is still shown, 15.0 V, is above a charging 12 V battery (14.8 V) and below what the pin tolerates through the divider (16.5 V). | `ChargingBatteryFits` |
+
+Wind speed, function `wind_speed::interpret`:
+
+| Law | Guarantee | Name in the code |
+|---|---|---|
+| W1 | Wind that is switched off is reported as `off`, never as still air. | `SwitchedOffWindIsNotAReading` |
+| W2 | No pulses in the counting time is 0, at the shipped and at the largest setting. | `StillAirIsZero` |
+| W3 | At the shipped setting (87.5 mm of wind per pulse), 20 pulses in one second, or 40 in two, is 1.75 m/s. | `TwentyPulsesASecondIsTheCupSensorsSpeed` |
+| W4 | More pulses in the same time never give a lower speed, checked pulse by pulse up to 5000 at the shipped and the largest setting. | `MorePulsesNeverSlower` |
+| W5 | A speed too large for the radio frame is reported as the largest value, 655.35 m/s, and never wraps round to a small one. | `SpeedNeverWraps` |
+| W6 | A counting time of zero gives 0 and no division by zero. | `NoTimeNoSpeed` |
+
+Fuel scale, functions `signed_count`, `grams_on_scale`, `counts_per_kilogram`, `interpret` and `percent_of_full` in `fuel_scale`:
+
+| Law | Guarantee | Name in the code |
+|---|---|---|
+| F1 | The chip's 24-bit word is read as a signed number: `0x7FFFFF` is the largest, `0x800000` the most negative, `0xFFFFFF` is -1. | `SignBitMeansBelowZero` |
+| F2 | The reading taken with the empty tank on the scale shows 0 g. | `EmptyTankReadsZero` |
+| F3 | After calibration a known weight shows its own mass (1000 g, 500 g, 3000 g), also when the load cell is wired the other way round. | `KnownWeightReadsItself` |
+| F4 | Anything lighter than the empty tank shows 0 g, never a huge number. | `LighterThanEmptyIsZero` |
+| F5 | A heavier load never shows fewer grams, and a mass too large for the frame shows the largest value, 65535 g. | `MassNeverWraps` |
+| F6 | A scale that is switched off is reported as `off`. | `SwitchedOffScaleIsNotAReading` |
+| F7 | No sample yet, a sample older than one second, or a chip stuck at either end of its range is reported as `silent`, never as a weight. A sample exactly one second old still counts. | `SilentChipIsNotAWeight` |
+| F8 | Without calibration the scale is reported as `uncalibrated` with no weight. | `NoCalibrationNoWeight` |
+| F9 | Setting the scale with a known weight gives the counts per kilogram that make law F3 hold, for both wiring directions, and a weight of 0 g sets nothing. | `KnownWeightSetsTheScale` |
+| F10 | The tank percentage is never above 100, is 0 for an empty tank, 50 for half the full mark, and is "none" when no full mark has been set. | `PercentStaysWithinTheTank` |
+
+State packing, namespace `sensor_states`:
+
+| Law | Guarantee | Name in the code |
+|---|---|---|
+| P1 | The four states travel in one byte of the radio frame and every one of the 72 combinations comes out as it went in. | `StatesSurviveThePacking` |
+| P2 | A byte of zeros, as an older edge firmware would leave it, and the two unused bit patterns read as `off`. | `UnknownBitsReadAsOff` |
+
+Result: 30 of 30 planted bugs are rejected by the law each names (`firmware/core/stand_sensors.mutations`), and all 23 laws have at least one. All 23 are `reproduced`: the compiler runs the shipped functions.
+
 ## Open holes
 
 - No law is `reproduced`. The C++ is checked against the model by reading only.
@@ -185,6 +236,12 @@ TLC result: 3 of 3 runs pass (397,731 states), 5 of 5 reachability checks pass, 
 - Nothing checks `thermocouple.cpp` against `Thermo.tla` mechanically; the C++ is checked against the model by reading only.
 - The MAX6675 bit-bang pin switching, microsecond delays and GPIO mode changes are in `firmware/edge/edge.ino` and are not covered by any law.
 - `Thermo` explores every 16-bit word across a single read and a 48-word bit-combination sample across multiple timed reads up to 6 ticks; longer spans and `millis()` wrap-around are not explored by TLC.
+- The stand sensor laws cover the arithmetic only. Reading the two ADC pins, counting wind pulses in an interrupt, clocking the 24 bits out of the HX711 and averaging its samples are in `firmware/edge/edge.ino` and are not covered by any law. None of it had run on a board with a sensor attached when this was written.
+- No law covers the new fields of the radio frame being written and read back in the same order. A mistake there would show wrong numbers on the screen, not move the engine.
+- A wind sensor whose wire has fallen off gives no pulses and is reported as still air. Nothing tells the two apart.
+- An HX711 whose data line is held low reads as the number 0, which law F7 does not catch. After calibration that shows as a fixed weight.
+- A voltage module whose signal wire has fallen off leaves the pin floating, and a floating pin can show any voltage.
+- Fuel flow is worked out by the panel program from the change of mass over 30 seconds. No law covers it, and a tank that is touched or refilled shows a false flow for the next 30 seconds.
 
 ## Assumptions outside the laws
 
@@ -205,6 +262,13 @@ TLC result: 3 of 3 runs pass (397,731 states), 5 of 5 reachability checks pass, 
 - Once the relay check has been confirmed with `relay ok`, the edge enables ignition, starter and servo at every power-up. There is no local arming input, by the owner's decision on 2026-11-21, so nothing at the engine stops it short of cutting its power, the starter line's arm switch, or the CDI supply.
 - The temperature reading is for monitoring only and is never passed to `engine::Input` or used in any engine safety decision.
 - The MAX6675 is wired with its `T-` input grounded so its open-thermocouple detector operates, and the shipped 250 ms read interval exceeds the chip's 220 ms maximum conversion time.
+- The four stand sensor readings are for monitoring only. They are never passed to `engine::Input` and nothing acts on them: a low voltage, an empty tank or a gale changes nothing the engine does.
+- The voltage modules are assumed to be the common 30 kΩ over 7.5 kΩ divider, exactly 5:1, with no clamp. The ESP32's ADC is assumed to read true millivolts; its error of a few percent goes straight into the voltage shown. A lead above 16.5 V puts more than 3.3 V on the pin, which no firmware can prevent.
+- The CDI voltage is taken after the ignition relay, so it reads 0 V with ignition off. That is why law U4 treats 0 V as a reading.
+- `GPIO3`, used for the servo voltage, is a strapping pin of the ESP32-S3. The chip looks at it at reset only if a fuse for selecting the JTAG source has been burnt, which is not the case on a new board.
+- The wind setting of 87.5 mm per pulse is that of the common 20-pulse cup sensor. The sensor bought for the stand may differ; its seller's figure has to be set with `edge wind factor`.
+- Fuel mass is turned into litres with 740 g per litre. Petrol mixed with two-stroke oil varies by a few percent around that.
+- The load cell reads the tank together with anything that pushes or pulls on it. A stiff fuel hose or a base that shakes with the engine changes the reading.
 
 ## Recheck
 
