@@ -70,7 +70,7 @@ The panel program is the only thing that talks to the control board. The page re
 | Throttle slider | sets the throttle | `+` `-`, the knob |
 | Enable Outputs (shown only when needed) | `relay check` | `e` |
 
-Everything on the screen shows what the edge reports, so a flip of the rocker, a press of the starter button or a turn of the knob shows up there as well. Speed, fuel, wind and GPS say "Not fitted": the stand has no such sensors, and the page shows no invented numbers in Live. With the RPM protection off the page says so and calls a moving engine "Turning", because the edge does not judge the engine as running then.
+Everything on the screen shows what the edge reports, so a flip of the rocker, a press of the starter button or a turn of the knob shows up there as well. Speed and GPS say "Not fitted": the stand has no such sensors. Power, fuel and wind also say "Not fitted" while their features are switched off on the edge board, and the page shows no invented numbers in Live. With the RPM protection off the page says so and calls a moving engine "Turning", because the edge does not judge the engine as running then.
 
 The starter cannot be left cranking by a stuck page or a dead program: the page repeats "held" five times a second, the panel program lets go 0.7 s after the last one, and the control board lets go 0.8 s after the panel program's last repeat.
 
@@ -124,6 +124,42 @@ save               # keep temp on at every power-up
 ```
 
 On the control board, the `[edge]` telemetry line ends with `temp=<state>` (or `temp=ok:<deg>`, for example `temp=ok:153.25`, `temp=open`). The telemetry frame size changed to carry the temperature fields, so both the edge and control boards must be flashed together.
+
+## Supply voltage, wind and fuel sensors on the edge board
+
+Four additional monitoring-only readings wire to five pins on the edge board:
+
+| Reading | Edge pin | Wiring |
+|---|---|---|
+| CDI supply voltage | GPIO2 | 0–25 V 5:1 divider module: screw `VCC` to the positive lead being measured, header `S` to GPIO2, header `-` to an ESP32 `G`, header `+` and screw `GND` left empty |
+| Servo supply voltage | GPIO3 | Same 0–25 V 5:1 divider module: screw `VCC` to the positive lead being measured, header `S` to GPIO3, header `-` to an ESP32 `G`, header `+` and screw `GND` left empty |
+| Wind speed | GPIO14 | Pulse anemometer: `VCC` to `3V3`, `GND` to `G`, signal to GPIO14 |
+| Fuel mass (HX711) | GPIO16, GPIO17 | HX711 amplifier: `VCC` to `3V3`, `GND` to `G`, `DT` to GPIO16, `SCK` to GPIO17 |
+
+These readings are for monitoring only: nothing acts on them and they never change ignition, starter or throttle behaviour. All three features (`volts`, `wind`, `fuel`) start disabled at power-up with their pins left as plain inputs until enabled and saved. Because the telemetry frame grew to carry these readings, both the edge and control boards must be flashed from the same commit. If the CDI voltage divider is tapped after the ignition relay, CDI voltage reads `0 V` while ignition is off.
+
+Commands from the control board console (or on the edge console without the `edge` prefix):
+
+```
+edge enable volts              # enable both CDI and servo voltage channels
+edge enable wind               # enable the pulse anemometer on GPIO14
+edge enable fuel               # enable the HX711 load cell on GPIO16/17
+edge disable volts|wind|fuel   # disable a feature and release its pins
+edge wind factor <1..65535>    # tenth of a millimetre of wind per pulse (default 875)
+edge fuel empty                # store the empty-tank scale count
+edge fuel weight <grams>       # calibrate counts per kilogram with a known weight on the empty tank
+edge fuel full                 # store the current mass as 100% tank level
+edge save                      # keep the enabled monitoring features for every power-up
+```
+
+Calibrate the fuel scale in this order:
+
+1. `edge enable fuel`
+2. Place the empty tank on the scale and run `edge fuel empty`
+3. Add a known weight such as a 1 kg pack and run `edge fuel weight 1000`
+4. Remove the known weight
+5. Fill the tank and run `edge fuel full`
+6. `edge save`
 
 ## Using the edge console
 
