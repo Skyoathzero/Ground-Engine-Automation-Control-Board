@@ -29,12 +29,12 @@ function getWindStatus(kmh: number): { label: string; tone: PillTone } {
 
 export const WindCard: React.FC<WindCardProps> = ({ snapshot }) => {
   const { windSpeedKmh, windDirectionDegrees } = snapshot;
-  if (windSpeedKmh === null || windDirectionDegrees === null) {
+  if (windSpeedKmh === null) {
     return <NotFitted title="Wind" sensor="wind" testId="wind-card" />;
   }
   const wind = Math.max(0, windSpeedKmh);
   const status = getWindStatus(wind);
-  const dirLabel = compassDirection(windDirectionDegrees);
+  const dirLabel = windDirectionDegrees !== null ? compassDirection(windDirectionDegrees) : null;
 
   return (
     <PanelCard
@@ -54,36 +54,42 @@ export const WindCard: React.FC<WindCardProps> = ({ snapshot }) => {
             <span className="compact-unit">km/h</span>
           </div>
           <span className="muted-label num">
-            {dirLabel} · {(wind / 3.6).toFixed(1)} m/s
+            {dirLabel !== null ? `${dirLabel} · ` : ''}
+            {(wind / 3.6).toFixed(1)} m/s
           </span>
+          {windDirectionDegrees === null && (
+            <span className="wind-no-dir-note">no direction sensor</span>
+          )}
         </div>
 
-        <svg viewBox="0 0 64 64" className="wind-dial-svg" aria-label={`Wind from ${dirLabel}`}>
-          <circle cx="32" cy="32" r="28" fill="#0d1015" stroke="#313b4f" strokeWidth="1.5" />
-          <circle cx="32" cy="32" r="19" fill="none" stroke="#222938" strokeWidth="1" />
-          <text x="32" y="13" textAnchor="middle" fill="#cbd5e1" fontSize="10" fontWeight="700">
-            N
-          </text>
-          <g
-            style={{
-              transformOrigin: '32px 32px',
-              transform: `rotate(${windDirectionDegrees}deg)`,
-              transition: 'transform 0.35s ease',
-            }}
-          >
-            <line
-              x1="32"
-              y1="16"
-              x2="32"
-              y2="48"
-              stroke="#38bdf8"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-            <polygon points="32,12 27,21 37,21" fill="#38bdf8" />
-            <circle cx="32" cy="32" r="3.2" fill="#ffffff" />
-          </g>
-        </svg>
+        {windDirectionDegrees !== null && dirLabel !== null && (
+          <svg viewBox="0 0 64 64" className="wind-dial-svg" aria-label={`Wind from ${dirLabel}`}>
+            <circle cx="32" cy="32" r="28" fill="#0d1015" stroke="#313b4f" strokeWidth="1.5" />
+            <circle cx="32" cy="32" r="19" fill="none" stroke="#222938" strokeWidth="1" />
+            <text x="32" y="13" textAnchor="middle" fill="#cbd5e1" fontSize="10" fontWeight="700">
+              N
+            </text>
+            <g
+              style={{
+                transformOrigin: '32px 32px',
+                transform: `rotate(${windDirectionDegrees}deg)`,
+                transition: 'transform 0.35s ease',
+              }}
+            >
+              <line
+                x1="32"
+                y1="16"
+                x2="32"
+                y2="48"
+                stroke="#38bdf8"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              />
+              <polygon points="32,12 27,21 37,21" fill="#38bdf8" />
+              <circle cx="32" cy="32" r="3.2" fill="#ffffff" />
+            </g>
+          </svg>
+        )}
       </div>
     </PanelCard>
   );

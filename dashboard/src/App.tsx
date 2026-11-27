@@ -4,6 +4,7 @@ import { CommandHeader } from './components/CommandHeader';
 import { RpmGaugeCard } from './components/RpmGaugeCard';
 import { SpeedCard } from './components/SpeedCard';
 import { TemperatureCard } from './components/TemperatureCard';
+import { PowerCard } from './components/PowerCard';
 import { ThrottleCard } from './components/ThrottleCard';
 import { FuelCard } from './components/FuelCard';
 import { WindCard } from './components/WindCard';
@@ -68,6 +69,7 @@ export function App() {
           <RpmGaugeCard snapshot={snapshot} />
           <SpeedCard snapshot={snapshot} />
           <TemperatureCard snapshot={snapshot} />
+          <PowerCard snapshot={snapshot} />
           <ThrottleCard
             snapshot={snapshot}
             onSetAuthority={(authority) =>

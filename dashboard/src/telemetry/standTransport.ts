@@ -3,6 +3,7 @@ import {
   type CommandAck,
   type EnginePhase,
   type EspTelemetryTransport,
+  type FuelState,
   type StandLink,
   type TelemetryCommand,
   type TelemetrySnapshot,
@@ -17,10 +18,46 @@ const STATE_TIMEOUT_MS = 1000;
 const ORDER_TIMEOUT_MS = 700;
 const CRANK_BEAT_MS = 200;
 const THROTTLE_ECHO_HOLD_MS = 900;
+const VOLTAGE_LOW_WINDOW_MS = 10_000;
 const WIDE_OPEN_PERCENT = 85;
 const IDLE_PERCENT = 8;
 const DEFAULT_IDLE_US = 1000;
 const DEFAULT_MAX_US = 2000;
+
+interface TimedValue {
+  atMs: number;
+  value: number;
+}
+
+class RollingLow {
+  private samples: TimedValue[] = [];
+
+  record(value: number, nowMs: number): number {
+    const cutoff = nowMs - VOLTAGE_LOW_WINDOW_MS;
+    this.samples = this.samples.filter((sample) => sample.atMs >= cutoff);
+    this.samples.push({ atMs: nowMs, value });
+    return this.minimum() ?? value;
+  }
+
+  lowest(nowMs: number, fallback: number): number {
+    const cutoff = nowMs - VOLTAGE_LOW_WINDOW_MS;
+    this.samples = this.samples.filter((sample) => sample.atMs >= cutoff);
+    return this.minimum() ?? fallback;
+  }
+
+  clear(): void {
+    this.samples = [];
+  }
+
+  private minimum(): number | null {
+    if (this.samples.length === 0) return null;
+    let lowest = this.samples[0].value;
+    for (let index = 1; index < this.samples.length; index += 1) {
+      if (this.samples[index].value < lowest) lowest = this.samples[index].value;
+    }
+    return lowest;
+  }
+}
 
 interface StandView {
   status_count: number;
@@ -42,6 +79,17 @@ interface StandView {
   rpm_guard: boolean;
   temp_state: string;
   temp_celsius: number | null;
+  cdi_volts_state: 'off' | 'ok' | 'over';
+  cdi_volts: number | null;
+  servo_volts_state: 'off' | 'ok' | 'over';
+  servo_volts: number | null;
+  wind_state: 'off' | 'ok';
+  wind_m_s: number | null;
+  fuel_state: 'off' | 'silent' | 'uncalibrated' | 'ok';
+  fuel_grams: number | null;
+  fuel_percent: number | null;
+  fuel_flow_g_min: number | null;
+  fuel_flow_l_h: number | null;
   inputs_on: boolean;
   rocker: boolean;
   ignition_wanted: boolean;
@@ -122,6 +170,13 @@ function temperatureFaultOf(view: StandView): TemperatureFault {
   return view.temp_celsius >= DEFAULT_THRESHOLDS.tempWarnC ? 'WARN_HIGH' : 'NOMINAL';
 }
 
+function fuelStateOf(view: StandView): FuelState {
+  if (view.fuel_state === 'ok') return 'OK';
+  if (view.fuel_state === 'silent') return 'NO_READING';
+  if (view.fuel_state === 'uncalibrated') return 'UNCALIBRATED';
+  return 'OFF';
+}
+
 export class StandTransport implements EspTelemetryTransport {
   readonly source = 'ESP32' as const;
 
@@ -139,6 +194,8 @@ export class StandTransport implements EspTelemetryTransport {
   private lastTemperatureC: number | null = null;
   private lastTemperatureMs = 0;
   private temperatureTrendCPerSec = 0;
+  private cdiLow = new RollingLow();
+  private servoLow = new RollingLow();
 
   private readonly letGoWhenHidden = () => {
     if (document.hidden) this.endCrank();
@@ -149,6 +206,8 @@ export class StandTransport implements EspTelemetryTransport {
     this.stop();
     this.onSnapshot = onSnapshot;
     this.lastView = null;
+    this.cdiLow.clear();
+    this.servoLow.clear();
     onSnapshot(this.toSnapshot(null));
     this.pollTimer = window.setInterval(() => void this.poll(), POLL_INTERVAL_MS);
     document.addEventListener('visibilitychange', this.letGoWhenHidden);
@@ -295,6 +354,37 @@ export class StandTransport implements EspTelemetryTransport {
     const temperatureFault: TemperatureFault = edgeKnown ? temperatureFaultOf(view) : 'NO_READING';
     const temperatureC =
       edgeKnown && view.temp_state === 'ok' ? view.temp_celsius : null;
+    const nowMs = performance.now();
+    const cdiVoltsOverRange = edgeKnown && view.cdi_volts_state === 'over';
+    const cdiVolts = edgeKnown && view.cdi_volts_state === 'ok' ? (view.cdi_volts ?? null) : null;
+    let cdiVoltsLowest10s: number | null = null;
+    if (cdiVolts === null) {
+      this.cdiLow.clear();
+    } else {
+      cdiVoltsLowest10s =
+        fresh !== null ? this.cdiLow.record(cdiVolts, nowMs) : this.cdiLow.lowest(nowMs, cdiVolts);
+    }
+    const servoVoltsOverRange = edgeKnown && view.servo_volts_state === 'over';
+    const servoVolts =
+      edgeKnown && view.servo_volts_state === 'ok' ? (view.servo_volts ?? null) : null;
+    let servoVoltsLowest10s: number | null = null;
+    if (servoVolts === null) {
+      this.servoLow.clear();
+    } else {
+      servoVoltsLowest10s =
+        fresh !== null
+          ? this.servoLow.record(servoVolts, nowMs)
+          : this.servoLow.lowest(nowMs, servoVolts);
+    }
+    const windSpeedKmh =
+      edgeKnown && view.wind_state === 'ok' && view.wind_m_s !== null && view.wind_m_s !== undefined
+        ? view.wind_m_s * 3.6
+        : null;
+    const fuelState: FuelState = edgeKnown ? fuelStateOf(view) : 'OFF';
+    const fuelGrams = fuelState === 'OK' ? (view?.fuel_grams ?? null) : null;
+    const fuelPercent = fuelState === 'OK' ? (view?.fuel_percent ?? null) : null;
+    const fuelFlowGramsPerMinute = fuelState === 'OK' ? (view?.fuel_flow_g_min ?? null) : null;
+    const fuelFlowLitresPerHour = fuelState === 'OK' ? (view?.fuel_flow_l_h ?? null) : null;
     this.peakRpm = Math.max(this.peakRpm, rpm);
     this.trackTemperature(temperatureC);
 
@@ -314,7 +404,7 @@ export class StandTransport implements EspTelemetryTransport {
         starterLocked: view?.starter_locked ?? false,
         notice: fresh?.notice ?? null,
       },
-      heartbeatMs: Math.round(performance.now() - this.lastHeardMs),
+      heartbeatMs: Math.round(nowMs - this.lastHeardMs),
       enginePhase: edgeKnown ? phaseOf(view) : 'STOPPED',
       runTimeSeconds: view?.turning_seconds ?? 0,
       speedKmh: null,
@@ -332,8 +422,18 @@ export class StandTransport implements EspTelemetryTransport {
       knobIdleUs: idleUs,
       throttleMaxUs: maxUs,
       throttleAuthority: 'HW_KNOB',
-      fuelPercent: null,
-      windSpeedKmh: null,
+      cdiVolts,
+      cdiVoltsOverRange,
+      cdiVoltsLowest10s,
+      servoVolts,
+      servoVoltsOverRange,
+      servoVoltsLowest10s,
+      fuelPercent,
+      fuelGrams,
+      fuelState,
+      fuelFlowLitresPerHour,
+      fuelFlowGramsPerMinute,
+      windSpeedKmh,
       windDirectionDegrees: null,
       gps: null,
       interlocks: {

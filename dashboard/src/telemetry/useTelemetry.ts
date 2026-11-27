@@ -12,7 +12,7 @@ import type {
 
 const HISTORY_LIMIT = 90;
 const CSV_HEADER =
-  'iso_time,source,phase,speed_kmh,speed_kt,rpm,raw_rpm,hall_rpm,temp_c,temp_fault,throttle_pct,throttle_us,knob_us,fuel_pct,wind_kmh,wind_dir_deg,gps_fix,satellites,lat,lon,alt_m,hdg_deg,armed,ign_on,starter,estop';
+  'iso_time,source,phase,speed_kmh,speed_kt,rpm,raw_rpm,hall_rpm,temp_c,temp_fault,cdi_v,servo_v,throttle_pct,throttle_us,knob_us,fuel_state,fuel_g,fuel_pct,fuel_flow_g_min,fuel_flow_l_h,wind_kmh,wind_dir_deg,gps_fix,satellites,lat,lon,alt_m,hdg_deg,armed,ign_on,starter,estop';
 
 function formatClock(timestampMs: number): string {
   return new Date(timestampMs).toTimeString().slice(0, 8);
@@ -30,10 +30,16 @@ function snapshotToCsvRow(s: TelemetrySnapshot): string {
     s.hallRpm,
     s.temperatureC ?? '',
     s.temperatureFault,
+    s.cdiVolts ?? '',
+    s.servoVolts ?? '',
     s.throttlePercent,
     s.throttleUs,
     s.knobUs,
+    s.fuelState,
+    s.fuelGrams ?? '',
     s.fuelPercent ?? '',
+    s.fuelFlowGramsPerMinute ?? '',
+    s.fuelFlowLitresPerHour ?? '',
     s.windSpeedKmh ?? '',
     s.windDirectionDegrees ?? '',
     s.gps?.fix ?? '',
