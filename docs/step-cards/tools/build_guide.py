@@ -231,7 +231,25 @@ SECTIONS = [
           "Press `:` and type `edge save`, so the wind is read after every power-up."],
          "the reading is 0.0 with the cups still and rises when they spin.",
          "the reading is above 0.0 with the cups held still, or jumps when the engine runs while the cups are held."),
-        ("F1", "Fuel scale under the tank", "beside the engine · not on the engine frame", "F1",
+        ("F2", "Fuel flow sensor in the fuel hose", "on the engine · fuel off, engine cold", "F2",
+         ["Fuel tap closed, engine cold, a tray and a rag under the hose. No flame or spark nearby.",
+          "Cut the fuel hose between the fuel filter and the carburettor. The arrow on the sensor points to the carburettor.",
+          "Push the hose fully onto both barbs and put a clamp on each.",
+          "Fix the sensor lying flat where you can see it, away from the exhaust and the cylinders.",
+          "Sensor red wire to ESP32 `3V3`, never to 5 V or 12 V.",
+          "Sensor black wire to ESP32 `G`.",
+          "Sensor signal wire, usually yellow, to ESP32 `GPIO15`.",
+          "Open the fuel tap and watch both barbs for one minute: completely dry."],
+         ["Edge on its own power, control board on the computer, panel running. Press `:` and type `edge enable flow`: the panel's `flow` shows `not calibrated`.",
+          "If the seller's sheet gives the pulses per litre, type `edge flow factor` with that number and skip the next two steps.",
+          "Type `edge flow zero`. Take the hose off the carburettor and let exactly 200 mL run through the sensor into a measuring cup. Put the hose back and clamp it.",
+          "Type `edge flow measured 200`: the panel shows `used 200 mL`. If it is refused, the sensor gave no pulses: tell me, it may need more than 3.3 V.",
+          "Type `edge save`, so the flow is read after every power-up.",
+          "Engine at half throttle for one minute: `flow` shows a steady number. At idle it may show 0, because the small sensor does not turn below about 40 mL per minute.",
+          "The engine idles and picks up exactly as it did before the sensor was fitted."],
+         "the cup volume reads within 10 mL on the panel, and the engine runs as it did without the sensor.",
+         "fuel seeps anywhere, the sensor body turns soft, cloudy or cracked, or the engine hesitates. Take the sensor out and join the hose again."),
+        ("F1", "Optional: fuel scale under the tank", "beside the engine · not on the engine frame", "F1",
          ["Bolt the end of the load cell that the cable comes out of to a firm base that does not stand on the engine frame. The arrow printed on the end of the cell points down.",
           "Bolt a flat plate on the other end. The tank stands on that plate. Nothing may touch the tank or the plate except the fuel hose, and the hose hangs loose.",
           "Load cell red to HX711 `E+`, black to `E-`, white to `A-`, green to `A+`.",
@@ -256,7 +274,7 @@ def main():
     head = head[:head.index("<body>")]
     head = re.sub(r"<title>.*?</title>", "<title>Build guide</title>", head)
     head = head.replace("</style>", EXTRA_CSS + "</style>")
-    lede = "The mechanic wires one card, you test it while the next one is being wired. Order across the components: R1, K1, X1, S1, N2, T1, R2, R3, then the monitoring cards V1, W1, F1 in any order. Card N1 is a fallback. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer."
+    lede = "The mechanic wires one card, you test it while the next one is being wired. Order across the components: R1, K1, X1, S1, N2, T1, R2, R3, then the monitoring cards V1, W1, F2 in any order. Card F1 is optional. Card N1 is a fallback. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer."
     credit = '  <p class="credit">Part drawings: servo, step-down, meter, resistor, button, potentiometer, LED, transistor, capacitor, switch and fuse from the Fritzing parts library, CC BY-SA 3.0. The rest drawn for this project.</p>\n'
     for section, cards in SECTIONS:
         parts = [head, "<body>\n", '<div class="tp">\n',

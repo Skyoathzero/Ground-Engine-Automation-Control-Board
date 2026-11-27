@@ -1,0 +1,161 @@
+{
+  "id": "F2",
+  "width": 680,
+  "height": 416,
+  "describe": "Fuel flow sensor on the edge ESP32-S3: sensor red to 3V3, sensor yellow signal to GPIO15, sensor black to GND. The sensor sits in the fuel hose between the tank and the carburettor, its arrow pointing to the carburettor.",
+  "parts": [
+    {
+      "ref": "esp",
+      "part": "esp32s3",
+      "x": 140,
+      "y": 76,
+      "scale": 1.33,
+      "rot": 0
+    },
+    {
+      "ref": "flow",
+      "part": "flowsensor",
+      "x": 203.1,
+      "y": 266,
+      "scale": 1.0,
+      "rot": 0
+    }
+  ],
+  "wires": [
+    {
+      "from": "flow.VCC",
+      "to": "esp.3V3",
+      "color": "red",
+      "via": [
+        [
+          263.1,
+          244
+        ],
+        [
+          185.22,
+          244
+        ]
+      ]
+    },
+    {
+      "from": "flow.SIG",
+      "to": "esp.GPIO15",
+      "color": "yellow"
+    },
+    {
+      "from": "flow.GND",
+      "to": "esp.GND",
+      "color": "black",
+      "via": [
+        [
+          313.1,
+          244
+        ],
+        [
+          493.85,
+          244
+        ]
+      ]
+    },
+    {
+      "from": [
+        40,
+        337
+      ],
+      "to": "flow.IN",
+      "color": "grey"
+    },
+    {
+      "from": "flow.OUT",
+      "to": [
+        640,
+        337
+      ],
+      "color": "grey"
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    {
+      "at": "esp.3V3",
+      "text": "3V3",
+      "dx": -40,
+      "dy": 14
+    },
+    {
+      "at": "esp.GPIO15",
+      "text": "GPIO15",
+      "dx": 0,
+      "dy": -50
+    },
+    {
+      "at": "esp.GND",
+      "text": "GND",
+      "dx": 44,
+      "dy": 14
+    },
+    {
+      "at": "flow.VCC",
+      "text": "red",
+      "dx": -46,
+      "dy": 14
+    },
+    {
+      "at": "flow.GND",
+      "text": "black",
+      "dx": 52,
+      "dy": 14
+    },
+    {
+      "at": [
+        90,
+        337
+      ],
+      "text": "fuel hose from the tank",
+      "dx": 20,
+      "dy": -26
+    },
+    {
+      "at": [
+        560,
+        337
+      ],
+      "text": "to the carburettor",
+      "dx": 0,
+      "dy": -26
+    },
+    {
+      "at": [
+        340,
+        394
+      ],
+      "text": "petrol-proof ? check for leaks every run",
+      "dx": 0,
+      "dy": 0,
+      "tone": "warn"
+    }
+  ],
+  "labels": [
+    {
+      "x": 20,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 20,
+      "y": 40,
+      "text": "Feed the sensor from 3V3, never 5 V or 12 V: its signal goes straight to the ESP32.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 20,
+      "y": 58,
+      "text": "The arrow on the sensor points to the carburettor.",
+      "size": 12,
+      "muted": true
+    }
+  ]
+}

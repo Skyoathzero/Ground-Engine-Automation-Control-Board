@@ -72,6 +72,12 @@ PICTURE_WORDS = {
     "A+ green": "A+ hijau",
     "Feed the HX711 from 3V3, never 5 V.": "Beri HX711 3V3, jangan 5 V.",
     "Load cell side: red, black, white, green.": "Sisi load cell: merah, hitam, putih, hijau.",
+    "red": "merah",
+    "black": "hitam",
+    "fuel hose from the tank": "selang bensin dari tangki",
+    "to the carburettor": "ke karburator",
+    "The arrow on the sensor points to the carburettor.": "Panah di sensor menghadap karburator.",
+    "petrol-proof ? check for leaks every run": "tahan bensin ? cek bocor tiap kali jalan",
 }
 
 EXTRA_CSS = """
@@ -89,7 +95,7 @@ EXTRA_CSS = """
 """
 
 RULES = [
-    "Kerjakan satu kartu sampai selesai. Centang tiap langkah. Urutan: R1, K1, X1, S1, N2, T1, R2, R3, lalu V1, W1, F1. N1 hanya cadangan.",
+    "Kerjakan satu kartu sampai selesai. Centang tiap langkah. Urutan: R1, K1, X1, S1, N2, T1, R2, R3, lalu V1, W1, F2. F1 tidak wajib. N1 hanya cadangan.",
     "Pasang kabel menurut tulisan di papan, bukan menurut posisi di gambar.",
     "Jumper di header 3-pin relay dilepas sebelum aki disambung.",
     "Sekring di setiap kabel dari aki +, sedekat mungkin ke aki.",
@@ -111,10 +117,11 @@ EDGE_PINS = [
     ("`2`", "Modul sensor tegangan 1, pin `S` (tegangan CDI)", "V1"),
     ("`3`", "Modul sensor tegangan 2, pin `S` (tegangan servo)", "V1"),
     ("`14`", "Sensor angin, kabel sinyal", "W1"),
-    ("`16`, `17`", "Modul timbangan HX711: `DT`, `SCK`", "F1"),
-    ("`3V3`", "Modul sensor suhu `VCC`, sensor angin `VCC`, HX711 `VCC`", "T1, W1, F1"),
+    ("`15`", "Sensor aliran bensin, kabel sinyal", "F2"),
+    ("`16`, `17`", "Tidak wajib: modul timbangan HX711: `DT`, `SCK`", "F1"),
+    ("`3V3`", "Modul sensor suhu `VCC`, sensor angin `VCC`, sensor aliran bensin merah, HX711 `VCC`", "T1, W1, F2, F1"),
     ("`4`", "Cadangan: colokan 3-pin CDI, kabel kuning, lewat resistor", "N1"),
-    ("`G`", "Servo cokelat, optocoupler `G`, step-down `OUT−`, modul sensor suhu `GND`, modul sensor tegangan `-`, sensor angin `GND`, HX711 `GND`", "S1, N2, T1, V1, W1, F1"),
+    ("`G`", "Servo cokelat, optocoupler `G`, step-down `OUT−`, modul sensor suhu `GND`, modul sensor tegangan `-`, sensor angin `GND`, sensor aliran bensin hitam, HX711 `GND`", "S1, N2, T1, V1, W1, F2, F1"),
 ]
 
 CONTROL_PINS = [
@@ -302,7 +309,26 @@ CARDS = [
         "stop": "angka di atas 0 saat mangkuk ditahan diam, atau loncat saat mesin hidup.",
     },
     {
-        "id": "F1", "layout": "F1", "title": "Timbangan bensin di bawah tangki", "tag": "di samping mesin · bukan di rangka mesin",
+        "id": "F2", "layout": "F2", "title": "Sensor aliran bensin di selang bensin", "tag": "di mesin · bensin tutup, mesin dingin",
+        "build": [
+            "Keran bensin tutup, mesin dingin, nampan dan lap di bawah selang. Tidak ada api atau percikan di dekatnya.",
+            "Potong selang bensin di antara saringan bensin dan karburator. Panah di sensor menghadap karburator.",
+            "Masukkan selang penuh ke kedua nipel, pasang klem di masing-masing.",
+            "Pasang sensor mendatar di tempat yang terlihat, jauh dari knalpot dan silinder.",
+            "Kabel merah sensor → ESP32 `3V3`. Jangan ke 5 V atau 12 V.",
+            "Kabel hitam sensor → ESP32 `G`.",
+            "Kabel sinyal sensor (biasanya kuning) → ESP32 `15`.",
+        ],
+        "check": [
+            "Buka keran bensin, lihat kedua nipel selama satu menit: kering total.",
+            "Sensor merah ke hitam: [blank] V. Harus sekitar 3,3 V.",
+            "Penguji mengukur: alirkan tepat 200 mL lewat sensor ke gelas ukur, lalu pasang dan klem selang lagi.",
+            "Mesin hidup: langsam dan tarikan sama seperti sebelum sensor dipasang.",
+        ],
+        "stop": "bensin merembes di mana pun, badan sensor melunak, keruh atau retak, atau mesin tersendat. Lepas sensor, sambung selang lagi.",
+    },
+    {
+        "id": "F1", "layout": "F1", "title": "Tidak wajib: timbangan bensin di bawah tangki", "tag": "di samping mesin · bukan di rangka mesin",
         "build": [
             "Baut ujung load cell tempat kabel keluar ke alas yang kokoh. Alas tidak boleh berdiri di rangka mesin. Panah di ujung load cell menghadap ke bawah.",
             "Baut pelat datar di ujung yang lain. Tangki berdiri di pelat itu.",
@@ -407,7 +433,7 @@ def body():
 </section>
 <section class="chapter">
   <h2>Rangkaian lengkap</h2>
-  <div class="figure tall">%s<p class="caption">Kartu relay, servo, RPM dan tombol stop jadi satu. Garis putus-putus sudah terpasang di mesin. Papan kontrol ada di kartu K1. Sensor suhu, tegangan, angin dan timbangan bensin ada di kartu T1, V1, W1 dan F1.</p></div>
+  <div class="figure tall">%s<p class="caption">Kartu relay, servo, RPM dan tombol stop jadi satu. Garis putus-putus sudah terpasang di mesin. Papan kontrol ada di kartu K1. Sensor suhu, tegangan, angin dan timbangan bensin ada di kartu T1, V1, W1, F2 dan F1.</p></div>
 </section>
 %s
 """ % (rules, pin_table("Pin ESP32 edge (di mesin)", EDGE_PINS), pin_table("Pin ESP32 kontrol (di meja)", CONTROL_PINS),

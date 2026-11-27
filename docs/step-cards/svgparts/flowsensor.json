@@ -1,0 +1,13 @@
+{
+  "id": "flowsensor",
+  "w": 170,
+  "h": 110,
+  "pins": {
+    "VCC": [60.0, 6.0],
+    "SIG": [85.0, 6.0],
+    "GND": [110.0, 6.0],
+    "IN": [4.0, 71.0],
+    "OUT": [166.0, 71.0]
+  },
+  "credit": "drawn for this project"
+}

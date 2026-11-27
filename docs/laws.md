@@ -8,7 +8,7 @@ Every safety and link requirement is written as a law, proven on a model, and sh
 - `reachable at shipped settings`: the shipped constants allow the counter-example, not yet reproduced on the real code.
 - `model-only`: proven on a hand-written TLA+ model that the C++ follows line by line. Nothing checks the C++ against the model mechanically.
 
-Every law below is `model-only`, except the knob voltage laws V1 to V5, the screen hold laws H1 to H3 and the stand sensor laws U1 to U5, W1 to W6, F1 to F10, P1 and P2, which are `reproduced`. Moving the others to `reproduced` needs the seeded simulator, which has not been approved yet.
+Every law below is `model-only`, except the knob voltage laws V1 to V5, the screen hold laws H1 to H3 and the stand sensor laws U1 to U5, W1 to W6, F1 to F10, P1, P2 and Q1 to Q10, which are `reproduced`. Moving the others to `reproduced` needs the seeded simulator, which has not been approved yet.
 
 ## Engine safety laws
 
@@ -152,7 +152,7 @@ TLC result: 3 of 3 runs pass (397,731 states), 5 of 5 reachability checks pass, 
 
 ## Stand sensor laws
 
-Added on 2026-11-27 for four readings on the edge board that are shown and logged and never acted on: the CDI supply voltage and the servo supply voltage through 0-25 V divider modules (5:1), wind speed from a pulse sensor, and fuel mass from a load cell on an HX711.
+Added on 2026-11-27 for five readings on the edge board that are shown and logged and never acted on: the CDI supply voltage and the servo supply voltage through 0-25 V divider modules (5:1), wind speed from a pulse sensor, fuel flow from a pulse sensor in the fuel hose, and fuel mass from a load cell on an HX711. The owner asked for fuel flow from a sensor; the tank scale was my earlier substitute and stays as an option.
 
 Code: `firmware/core/src/stand_sensors.h`. Proof: `firmware/core/src/stand_sensors.cpp`, the `laws` namespaces, checked by the compiler on the shipped functions. There is no separate model. The laws and their planted bugs were committed before any code called these functions.
 
@@ -199,7 +199,22 @@ State packing, namespace `sensor_states`:
 | P1 | The four states travel in one byte of the radio frame and every one of the 72 combinations comes out as it went in. | `StatesSurviveThePacking` |
 | P2 | A byte of zeros reads as all four readings `off`, and so do the two bit patterns that no state uses. | `UnknownBitsReadAsOff` |
 
-Result: 30 of 30 planted bugs are rejected by the law each names (`firmware/core/stand_sensors.mutations`), and all 23 laws have at least one. All 23 are `reproduced`: the compiler runs the shipped functions.
+Fuel flow sensor, functions `ml_per_minute`, `millilitres_used`, `pulses_per_litre_from`, `interpret` and `state_of` in `fuel_flow`:
+
+| Law | Guarantee | Name in the code |
+|---|---|---|
+| Q1 | A flow reading that is switched off is reported as `off`, never as zero flow. | `SwitchedOffFlowIsNotAReading` |
+| Q2 | No pulses is a flow of 0 and 0 mL used. | `NoPulsesIsNoFlow` |
+| Q3 | A sensor of 1000 pulses per litre giving 50 pulses in a minute reads 50 mL/min, 5 pulses in five seconds reads 60 mL/min, and a 5880-pulse sensor giving 98 pulses in a second reads 1000 mL/min. | `KnownSensorReadsItsFlow` |
+| Q4 | More pulses in the same time never give a lower flow, checked pulse by pulse up to 7000 for both sensors, past the largest value the frame holds. | `MorePulsesNeverLessFlow` |
+| Q5 | A flow too large for the radio frame is reported as the largest value, 65535 mL/min, and never wraps round. | `FlowNeverWraps` |
+| Q6 | With no pulses-per-litre figure set, the reading is `uncalibrated` with no flow and no volume. | `NoFactorNoFlow` |
+| Q7 | A counting time of zero gives a flow of 0 and no division by zero. | `NoTimeNoFlow` |
+| Q8 | The volume used is the pulse count divided by the sensor's figure (5880 pulses of a 5880-pulse sensor is 1000 mL), never goes down as pulses are added, and stops at 65535 mL instead of wrapping. | `UsedFuelCountsEveryPulse` |
+| Q9 | Setting the figure from a measured volume gives the figure that makes that volume read back: 1176 pulses for 200 mL gives 5880 per litre and reads 200 mL. No pulses, no volume or an impossible figure sets nothing. | `MeasuredVolumeSetsTheFactor` |
+| Q10 | The flow state comes out of its byte of the radio frame as it went in, and any other byte value reads as `off`. | `FlowStateSurvivesTheFrame` |
+
+Result: 43 of 43 planted bugs are rejected by the law each names (`firmware/core/stand_sensors.mutations`), and all 33 laws have at least one. All 33 are `reproduced`: the compiler runs the shipped functions. Law Q4 first ran to 5000 pulses, which did not reach the frame's largest value, and missed its planted bug; it was lengthened to 7000 before any code used it.
 
 ## Open holes
 
@@ -241,7 +256,10 @@ Result: 30 of 30 planted bugs are rejected by the law each names (`firmware/core
 - A wind sensor whose wire has fallen off gives no pulses and is reported as still air. Nothing tells the two apart.
 - An HX711 whose data line is held low reads as the number 0, which law F7 does not catch. After calibration that shows as a fixed weight.
 - A voltage module whose signal wire has fallen off leaves the pin floating, and a floating pin can show any voltage.
-- Fuel flow is worked out by the panel program from the change of mass over 30 seconds. No law covers it, and a tank that is touched or refilled shows a false flow for the next 30 seconds.
+- A fuel flow below what the sensor needs to turn, about 40 mL per minute for the small sensor, gives no pulses and reads as 0. Idle fuel burn can be below that.
+- Air bubbles in the hose turn the flow sensor like fuel does and are counted as fuel. Nothing tells the two apart.
+- A flow sensor whose wire has fallen off gives no pulses and reads as no flow.
+- With the tank scale fitted, its fuel flow is worked out by the panel program from the change of mass over 30 seconds. No law covers it, and a tank that is touched or refilled shows a false flow for the next 30 seconds.
 
 ## Assumptions outside the laws
 
@@ -268,6 +286,9 @@ Result: 30 of 30 planted bugs are rejected by the law each names (`firmware/core
 - `GPIO3`, used for the servo voltage, is a strapping pin of the ESP32-S3. The chip looks at it at reset only if a fuse for selecting the JTAG source has been burnt, which is not the case on a new board (Espressif's ESP32-S3 datasheet, table "JTAG Signal Source Control": with the three JTAG fuses at their default the pin is ignored).
 - The wind setting of 87.5 mm per pulse is that of the common 20-pulse cup sensor. The sensor bought for the stand may differ; its seller's figure has to be set with `edge wind factor`.
 - Fuel mass is turned into litres with 740 g per litre. Petrol mixed with two-stroke oil varies by a few percent around that.
+- The flow sensor's pulses per litre are assumed to be the same at every flow. Small turbine sensors read low near the bottom of their range.
+- The small flow sensor recommended to the owner is sold for water. Whether its plastic lasts in petrol with two-stroke oil is not known. It sits in the fuel hose, so a blocked or failed sensor starves the engine; no firmware detects that.
+- That sensor is listed for 3.5 to 5 V and is fed from 3.3 V so its signal cannot exceed what the pin tolerates. Whether it gives pulses at 3.3 V had not been tried when this was written.
 - The load cell reads the tank together with anything that pushes or pulls on it. A stiff fuel hose or a base that shakes with the engine changes the reading.
 
 ## Recheck
