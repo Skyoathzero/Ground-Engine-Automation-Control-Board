@@ -232,7 +232,7 @@ SECTIONS = [
          "the reading is 0.0 with the cups still and rises when they spin.",
          "the reading is above 0.0 with the cups held still, or jumps when the engine runs while the cups are held."),
         ("F1", "Fuel scale under the tank", "beside the engine · not on the engine frame", "F1",
-         ["Bolt one end of the load cell to a firm base that does not stand on the engine frame. The arrow printed on the end of the cell points down.",
+         ["Bolt the end of the load cell that the cable comes out of to a firm base that does not stand on the engine frame. The arrow printed on the end of the cell points down.",
           "Bolt a flat plate on the other end. The tank stands on that plate. Nothing may touch the tank or the plate except the fuel hose, and the hose hangs loose.",
           "Load cell red to HX711 `E+`, black to `E-`, white to `A-`, green to `A+`.",
           "HX711 `VCC` to ESP32 `3V3`, never to 5 V. HX711 `GND` to ESP32 `G`.",

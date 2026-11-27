@@ -304,7 +304,7 @@ CARDS = [
     {
         "id": "F1", "layout": "F1", "title": "Timbangan bensin di bawah tangki", "tag": "di samping mesin · bukan di rangka mesin",
         "build": [
-            "Baut satu ujung load cell ke alas yang kokoh. Alas tidak boleh berdiri di rangka mesin. Panah di ujung load cell menghadap ke bawah.",
+            "Baut ujung load cell tempat kabel keluar ke alas yang kokoh. Alas tidak boleh berdiri di rangka mesin. Panah di ujung load cell menghadap ke bawah.",
             "Baut pelat datar di ujung yang lain. Tangki berdiri di pelat itu.",
             "Tidak ada yang boleh menyentuh tangki atau pelat selain selang bensin. Selang menggantung longgar.",
             "Load cell merah → HX711 `E+`. Hitam → `E-`. Putih → `A-`. Hijau → `A+`.",
