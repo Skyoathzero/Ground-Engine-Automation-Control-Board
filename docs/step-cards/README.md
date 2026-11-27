@@ -9,6 +9,7 @@ The short path, one component at a time. The mechanic wires a card, the tester r
 | `build-relay.html` | R1, R2, R3 | Relay module, ignition relay into the CDI lead, starter relay |
 | `build-servo.html` | S1 | Throttle servo and its 5 V supply |
 | `build-sensor.html` | N1, N2 | CDI RPM plug, optional sensor splice |
+| `build-monitoring.html` | V1, W1, F1 | CDI and servo voltage, wind speed, fuel scale under the tank |
 
 The build guide leaves out the bench-only cards of the full plan below: the voltage divider, fake sensor, pulse LED, knob and both lamp tests.
 
@@ -74,4 +75,4 @@ The script warns about crossing wires, overlapping tags and anything outside the
 
 ## Credits
 
-The servo, step-down, meter, resistor, button, potentiometer, LED, transistor, capacitor, switch and fuse drawings come from the [Fritzing parts library](https://github.com/fritzing/fritzing-parts), licensed CC BY-SA 3.0, and were rescaled for this project. The pictures that use them are shared under the same licence. The ESP32-S3 board, relay module, CDI, engine, battery and lamp were drawn for this project; the board's pin order follows Espressif's ESP32-S3-DevKitC-1 v1.1 user guide.
+The servo, step-down, meter, resistor, button, potentiometer, LED, transistor, capacitor, switch and fuse drawings come from the [Fritzing parts library](https://github.com/fritzing/fritzing-parts), licensed CC BY-SA 3.0, and were rescaled for this project. The pictures that use them are shared under the same licence. The ESP32-S3 board, relay module, CDI, engine, battery, lamp, voltage sensor module, HX711 board, load cell and wind sensor were drawn for this project; the board's pin order follows Espressif's ESP32-S3-DevKitC-1 v1.1 user guide.

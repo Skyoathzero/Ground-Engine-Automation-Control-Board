@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 66">
+  <defs>
+    <linearGradient id="voltsensor-pcb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d2473a"/>
+      <stop offset="55%" stop-color="#b8332a"/>
+      <stop offset="100%" stop-color="#8f221b"/>
+    </linearGradient>
+    <linearGradient id="voltsensor-term" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3f8fe0"/>
+      <stop offset="25%" stop-color="#2a73c4"/>
+      <stop offset="100%" stop-color="#17487f"/>
+    </linearGradient>
+    <radialGradient id="voltsensor-screw" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#f5f8fa"/>
+      <stop offset="55%" stop-color="#c3cbd4"/>
+      <stop offset="100%" stop-color="#7a8490"/>
+    </radialGradient>
+    <linearGradient id="voltsensor-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fae08c"/>
+      <stop offset="50%" stop-color="#d8a836"/>
+      <stop offset="100%" stop-color="#9e7216"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="3" width="128" height="60" rx="4" fill="url(#voltsensor-pcb)" stroke="#5e130e" stroke-width="1.2"/>
+  <rect x="3.5" y="4.5" width="125" height="57" rx="3" fill="none" stroke="#ef7a6c" stroke-width="0.6" opacity="0.55"/>
+  <g fill="none" stroke="#e2685b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.6">
+    <path d="M 34 21 L 62 21"/>
+    <path d="M 78 21 L 88 21 L 88 15 L 112 15"/>
+    <path d="M 88 21 L 88 45 L 78 45"/>
+    <path d="M 34 45 L 62 45"/>
+    <path d="M 48 45 L 48 57 L 104 57 L 104 51 L 112 51"/>
+  </g>
+  <rect x="4" y="8" width="30" height="50" rx="2" fill="url(#voltsensor-term)" stroke="#0f3562" stroke-width="1"/>
+  <line x1="5.2" y1="9.2" x2="32.8" y2="9.2" stroke="#7fb9f2" stroke-width="0.8" opacity="0.75"/>
+  <line x1="4" y1="33" x2="34" y2="33" stroke="#0f3562" stroke-width="1.1"/>
+  <rect x="4.6" y="16" width="5" height="10" rx="0.8" fill="#0d2c52"/>
+  <rect x="4.6" y="40" width="5" height="10" rx="0.8" fill="#0d2c52"/>
+  <circle cx="19" cy="21" r="7.6" fill="#123e73" stroke="#5aa2ea" stroke-width="0.6"/>
+  <circle cx="19" cy="21" r="5.8" fill="url(#voltsensor-screw)" stroke="#555e68" stroke-width="0.6"/>
+  <line x1="15.2" y1="17.2" x2="22.8" y2="24.8" stroke="#3c434a" stroke-width="1.7" stroke-linecap="round"/>
+  <circle cx="19" cy="45" r="7.6" fill="#123e73" stroke="#5aa2ea" stroke-width="0.6"/>
+  <circle cx="19" cy="45" r="5.8" fill="url(#voltsensor-screw)" stroke="#555e68" stroke-width="0.6"/>
+  <line x1="15.2" y1="41.2" x2="22.8" y2="48.8" stroke="#3c434a" stroke-width="1.7" stroke-linecap="round"/>
+  <text x="38" y="17" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#ffffff">VCC</text>
+  <text x="38" y="56" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#ffffff">GND</text>
+  <rect x="62" y="16.5" width="16" height="9" rx="1" fill="#1b1d21" stroke="#4a4f57" stroke-width="0.6"/>
+  <rect x="62" y="16.5" width="3.4" height="9" fill="#c9cdd3"/>
+  <rect x="74.6" y="16.5" width="3.4" height="9" fill="#c9cdd3"/>
+  <rect x="62" y="40.5" width="16" height="9" rx="1" fill="#1b1d21" stroke="#4a4f57" stroke-width="0.6"/>
+  <rect x="62" y="40.5" width="3.4" height="9" fill="#c9cdd3"/>
+  <rect x="74.6" y="40.5" width="3.4" height="9" fill="#c9cdd3"/>
+  <rect x="112" y="7" width="14" height="52" rx="1.5" fill="#1b1d21" stroke="#4a4f57" stroke-width="0.8"/>
+  <rect x="116" y="12" width="6" height="6" fill="url(#voltsensor-gold)" stroke="#7a560f" stroke-width="0.5"/>
+  <rect x="116" y="30" width="6" height="6" fill="url(#voltsensor-gold)" stroke="#7a560f" stroke-width="0.5"/>
+  <rect x="116" y="48" width="6" height="6" fill="url(#voltsensor-gold)" stroke="#7a560f" stroke-width="0.5"/>
+  <text x="107" y="18.4" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#ffffff">S</text>
+  <text x="107" y="36.6" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff">+</text>
+  <text x="107" y="54.6" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff">−</text>
+</svg>

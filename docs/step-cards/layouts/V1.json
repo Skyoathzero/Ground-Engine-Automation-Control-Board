@@ -1,0 +1,211 @@
+{
+  "id": "V1",
+  "width": 680,
+  "height": 470,
+  "describe": "Two voltage sensor modules on the edge ESP32-S3. Module 1: screw VCC to the CDI red wire at relay 2 NO, header S to GPIO2, header minus to GND. Module 2: screw VCC to the servo red wire at step-down OUT+, header S to GPIO3, header minus to GND. On both modules the header plus pin and the screw GND stay empty.",
+  "parts": [
+    {
+      "ref": "esp",
+      "part": "esp32s3",
+      "x": 160,
+      "y": 170,
+      "scale": 1.33,
+      "rot": 0
+    },
+    {
+      "ref": "vc",
+      "part": "voltsensor",
+      "x": 96,
+      "y": 62,
+      "scale": 1.1,
+      "rot": 0
+    },
+    {
+      "ref": "vs",
+      "part": "voltsensor",
+      "x": 96,
+      "y": 368,
+      "scale": 1.1,
+      "rot": 0
+    }
+  ],
+  "wires": [
+    {
+      "from": [
+        40,
+        85.1
+      ],
+      "to": "vc.IN+",
+      "color": "red"
+    },
+    {
+      "from": "vc.S",
+      "to": "esp.GPIO2",
+      "color": "blue",
+      "via": [
+        [
+          264.0,
+          78.5
+        ]
+      ]
+    },
+    {
+      "from": "vc.-",
+      "to": "esp.GND_2",
+      "color": "black",
+      "via": [
+        [
+          244,
+          118.1
+        ],
+        [
+          244,
+          150
+        ],
+        [
+          205.22,
+          150
+        ]
+      ]
+    },
+    {
+      "from": [
+        40,
+        391.1
+      ],
+      "to": "vs.IN+",
+      "color": "red"
+    },
+    {
+      "from": "vs.S",
+      "to": "esp.GPIO3",
+      "color": "blue",
+      "via": [
+        [
+          381.58,
+          384.5
+        ]
+      ]
+    },
+    {
+      "from": "vs.-",
+      "to": "esp.GND",
+      "color": "black",
+      "via": [
+        [
+          513.85,
+          424.1
+        ]
+      ]
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    {
+      "at": [
+        40,
+        85.1
+      ],
+      "text": "CDI red wire, at relay 2 NO",
+      "dx": 86,
+      "dy": -42
+    },
+    {
+      "at": "vc.S",
+      "text": "S",
+      "dx": 14,
+      "dy": -24
+    },
+    {
+      "at": "vc.-",
+      "text": "−",
+      "dx": 36,
+      "dy": 0
+    },
+    {
+      "at": "vc.+",
+      "text": "+ stays empty",
+      "dx": 104,
+      "dy": 0,
+      "tone": "muted"
+    },
+    {
+      "at": "vc.IN-",
+      "text": "GND screw stays empty",
+      "dx": -8,
+      "dy": 46,
+      "tone": "muted"
+    },
+    {
+      "at": "esp.GPIO2",
+      "text": "GPIO2",
+      "dx": 50,
+      "dy": -26
+    },
+    {
+      "at": "esp.GND_2",
+      "text": "GND",
+      "dx": -76,
+      "dy": 6
+    },
+    {
+      "at": [
+        40,
+        391.1
+      ],
+      "text": "servo red wire, at step-down OUT+",
+      "dx": 100,
+      "dy": -40
+    },
+    {
+      "at": "vs.S",
+      "text": "S",
+      "dx": 66,
+      "dy": -18
+    },
+    {
+      "at": "vs.-",
+      "text": "−",
+      "dx": 36,
+      "dy": -18
+    },
+    {
+      "at": "esp.GPIO3",
+      "text": "GPIO3",
+      "dx": 44,
+      "dy": 28
+    },
+    {
+      "at": "esp.GND",
+      "text": "GND",
+      "dx": 40,
+      "dy": 28
+    },
+    {
+      "at": [
+        500,
+        70
+      ],
+      "text": "over 16 V on a lead ? do not connect it",
+      "dx": 0,
+      "dy": 0,
+      "tone": "warn"
+    }
+  ],
+  "labels": [
+    {
+      "x": 20,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 20,
+      "y": 456,
+      "text": "On both modules the + pin and the GND screw stay empty.",
+      "size": 12,
+      "muted": true
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+{
+  "id": "F1",
+  "width": 680,
+  "height": 474,
+  "describe": "Fuel scale on the edge ESP32-S3. Load cell red to HX711 E+, black to E-, white to A-, green to A+. HX711 VCC to 3V3 (red), DT to GPIO16 (blue), SCK to GPIO17 (yellow), GND to GND (black). The fuel tank sits on the free end of the load cell.",
+  "parts": [
+    {
+      "ref": "esp",
+      "part": "esp32s3",
+      "x": 140,
+      "y": 60,
+      "scale": 1.33,
+      "rot": 0
+    },
+    {
+      "ref": "hx",
+      "part": "hx711",
+      "x": 269.1,
+      "y": 236,
+      "scale": 0.865,
+      "rot": 270
+    },
+    {
+      "ref": "cell",
+      "part": "loadcell",
+      "x": 28,
+      "y": 376,
+      "scale": 0.8,
+      "rot": 0
+    }
+  ],
+  "wires": [
+    {
+      "from": "hx.DT",
+      "to": "esp.GPIO16",
+      "color": "blue"
+    },
+    {
+      "from": "hx.SCK",
+      "to": "esp.GPIO17",
+      "color": "yellow"
+    },
+    {
+      "from": "hx.VCC",
+      "to": "esp.3V3",
+      "color": "red",
+      "via": [
+        [
+          332.25,
+          220
+        ],
+        [
+          185.22,
+          220
+        ]
+      ]
+    },
+    {
+      "from": "hx.GND",
+      "to": "esp.GND_2",
+      "color": "black",
+      "via": [
+        [
+          288.13,
+          232
+        ],
+        [
+          116,
+          232
+        ],
+        [
+          116,
+          42
+        ],
+        [
+          185.22,
+          42
+        ]
+      ]
+    },
+    {
+      "from": "cell.RED",
+      "to": "hx.E+",
+      "color": "red",
+      "via": [
+        [
+          281.21,
+          385.6
+        ]
+      ]
+    },
+    {
+      "from": "cell.BLK",
+      "to": "hx.E-",
+      "color": "black",
+      "via": [
+        [
+          292.46,
+          396.8
+        ]
+      ]
+    },
+    {
+      "from": "cell.WHT",
+      "to": "hx.A-",
+      "color": "white",
+      "via": [
+        [
+          303.7,
+          408.0
+        ]
+      ]
+    },
+    {
+      "from": "cell.GRN",
+      "to": "hx.A+",
+      "color": "green",
+      "via": [
+        [
+          314.95,
+          419.2
+        ]
+      ]
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    {
+      "at": "esp.3V3",
+      "text": "3V3",
+      "dx": -40,
+      "dy": 26
+    },
+    {
+      "at": "esp.GND_2",
+      "text": "GND",
+      "dx": 44,
+      "dy": -34
+    },
+    {
+      "at": "esp.GPIO16",
+      "text": "GPIO16",
+      "dx": -40,
+      "dy": -50
+    },
+    {
+      "at": "esp.GPIO17",
+      "text": "GPIO17",
+      "dx": 44,
+      "dy": -50
+    },
+    {
+      "at": "hx.VCC",
+      "text": "VCC",
+      "dx": 60,
+      "dy": -8
+    },
+    {
+      "at": "hx.SCK",
+      "text": "SCK",
+      "dx": 96,
+      "dy": 14
+    },
+    {
+      "at": "hx.DT",
+      "text": "DT",
+      "dx": 130,
+      "dy": 36
+    },
+    {
+      "at": "hx.GND",
+      "text": "GND",
+      "dx": -60,
+      "dy": 26
+    },
+    {
+      "at": "hx.E+",
+      "text": "E+ red",
+      "dx": -80,
+      "dy": -18
+    },
+    {
+      "at": "hx.A+",
+      "text": "A+ green",
+      "dx": 80,
+      "dy": 4
+    },
+    {
+      "at": "cell.FIXED",
+      "text": "bolt this end down",
+      "dx": 46,
+      "dy": -62
+    },
+    {
+      "at": "cell.FREE",
+      "text": "tank sits on this end",
+      "dx": 0,
+      "dy": 32
+    }
+  ],
+  "labels": [
+    {
+      "x": 20,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 420,
+      "y": 318,
+      "text": "Feed the HX711 from 3V3, never 5 V.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 420,
+      "y": 336,
+      "text": "Load cell side: red, black, white, green.",
+      "size": 12,
+      "muted": true
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "anemometer",
+  "w": 160,
+  "h": 172,
+  "pins": {
+    "GND": [
+      58.0,
+      166.0
+    ],
+    "OUT": [
+      80.0,
+      166.0
+    ],
+    "VCC": [
+      102.0,
+      166.0
+    ]
+  },
+  "credit": "drawn for this project"
+}

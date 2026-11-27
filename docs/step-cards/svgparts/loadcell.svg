@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 214 66">
+  <defs>
+    <linearGradient id="loadcell-bar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f1f3f5"/>
+      <stop offset="45%" stop-color="#c9ced4"/>
+      <stop offset="100%" stop-color="#8f979f"/>
+    </linearGradient>
+    <linearGradient id="loadcell-bore" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5d646c"/>
+      <stop offset="100%" stop-color="#a9b0b8"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke-linecap="round">
+    <path d="M 152 24 C 172 24 178 12 208 12" stroke="#2a2622" stroke-width="4.6"/>
+    <path d="M 152 30 C 174 30 180 26 208 26" stroke="#2a2622" stroke-width="4.6"/>
+    <path d="M 152 36 C 174 36 180 40 208 40" stroke="#2a2622" stroke-width="4.6"/>
+    <path d="M 152 42 C 172 42 178 54 208 54" stroke="#2a2622" stroke-width="4.6"/>
+    <path d="M 152 24 C 172 24 178 12 208 12" stroke="#d92b2b" stroke-width="3"/>
+    <path d="M 152 30 C 174 30 180 26 208 26" stroke="#3a3a3a" stroke-width="3"/>
+    <path d="M 152 36 C 174 36 180 40 208 40" stroke="#f6f6f6" stroke-width="3"/>
+    <path d="M 152 42 C 172 42 178 54 208 54" stroke="#2e9e55" stroke-width="3"/>
+  </g>
+  <rect x="3" y="14" width="152" height="38" rx="3" fill="url(#loadcell-bar)" stroke="#5d646c" stroke-width="1.2"/>
+  <line x1="5" y1="16" x2="153" y2="16" stroke="#ffffff" stroke-width="0.9" opacity="0.8"/>
+  <rect x="62" y="24" width="36" height="18" fill="url(#loadcell-bore)"/>
+  <circle cx="62" cy="33" r="10.5" fill="url(#loadcell-bore)" stroke="#4d545c" stroke-width="0.8"/>
+  <circle cx="98" cy="33" r="10.5" fill="url(#loadcell-bore)" stroke="#4d545c" stroke-width="0.8"/>
+  <rect x="62" y="24.4" width="36" height="17.2" fill="url(#loadcell-bore)"/>
+  <g fill="#454b52" stroke="#eef1f4" stroke-width="0.7">
+    <circle cx="16" cy="24" r="3.6"/><circle cx="16" cy="42" r="3.6"/>
+    <circle cx="34" cy="24" r="3.6"/><circle cx="34" cy="42" r="3.6"/>
+    <circle cx="124" cy="24" r="3.6"/><circle cx="124" cy="42" r="3.6"/>
+    <circle cx="142" cy="24" r="3.6"/><circle cx="142" cy="42" r="3.6"/>
+  </g>
+  <rect x="146" y="20" width="9" height="26" rx="1.5" fill="#e9e6da" stroke="#8d8d8d" stroke-width="0.7"/>
+</svg>

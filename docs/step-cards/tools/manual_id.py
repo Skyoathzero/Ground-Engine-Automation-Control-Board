@@ -56,6 +56,22 @@ PICTURE_WORDS = {
     "jumper cap removed": "jumper dilepas",
     "ignition": "pengapian",
     "throttle": "gas",
+    "CDI red wire, at relay 2 NO": "merah CDI, di relay 2 NO",
+    "servo red wire, at step-down OUT+": "merah servo, di step-down OUT+",
+    "+ stays empty": "+ kosong",
+    "GND screw stays empty": "sekrup GND kosong",
+    "over 16 V on a lead ? do not connect it": "kabel di atas 16 V ? jangan disambung",
+    "On both modules the + pin and the GND screw stay empty.": "Di kedua modul, pin + dan sekrup GND dibiarkan kosong.",
+    "Feed the sensor from 3V3, never 5 V or 12 V: its signal goes straight to the ESP32.":
+        "Beri sensor 3V3, jangan 5 V atau 12 V: sinyalnya langsung ke ESP32.",
+    "signal": "sinyal",
+    "wire colours ? ask the seller": "warna kabel ? tanya penjual",
+    "bolt this end down": "baut ujung ini",
+    "tank sits on this end": "tangki di ujung ini",
+    "E+ red": "E+ merah",
+    "A+ green": "A+ hijau",
+    "Feed the HX711 from 3V3, never 5 V.": "Beri HX711 3V3, jangan 5 V.",
+    "Load cell side: red, black, white, green.": "Sisi load cell: merah, hitam, putih, hijau.",
 }
 
 EXTRA_CSS = """
@@ -73,7 +89,7 @@ EXTRA_CSS = """
 """
 
 RULES = [
-    "Kerjakan satu kartu sampai selesai. Centang tiap langkah. Urutan: R1, K1, X1, S1, N2, T1, R2, R3. N1 hanya cadangan.",
+    "Kerjakan satu kartu sampai selesai. Centang tiap langkah. Urutan: R1, K1, X1, S1, N2, T1, R2, R3, lalu V1, W1, F1. N1 hanya cadangan.",
     "Pasang kabel menurut tulisan di papan, bukan menurut posisi di gambar.",
     "Jumper di header 3-pin relay dilepas sebelum aki disambung.",
     "Sekring di setiap kabel dari aki +, sedekat mungkin ke aki.",
@@ -92,9 +108,13 @@ EDGE_PINS = [
     ("`18`", "Servo, kabel oranye", "S1"),
     ("`5`", "Optocoupler `V1`, sensor RPM", "N2"),
     ("`11`, `12`, `13`", "Modul sensor suhu: `CS`, `SCK`, `SO`", "T1"),
-    ("`3V3`", "Modul sensor suhu `VCC`", "T1"),
+    ("`2`", "Modul sensor tegangan 1, pin `S` (tegangan CDI)", "V1"),
+    ("`3`", "Modul sensor tegangan 2, pin `S` (tegangan servo)", "V1"),
+    ("`14`", "Sensor angin, kabel sinyal", "W1"),
+    ("`16`, `17`", "Modul timbangan HX711: `DT`, `SCK`", "F1"),
+    ("`3V3`", "Modul sensor suhu `VCC`, sensor angin `VCC`, HX711 `VCC`", "T1, W1, F1"),
     ("`4`", "Cadangan: colokan 3-pin CDI, kabel kuning, lewat resistor", "N1"),
-    ("`G`", "Servo cokelat, optocoupler `G`, step-down `OUT−`, modul sensor suhu `GND`", "S1, N2, T1"),
+    ("`G`", "Servo cokelat, optocoupler `G`, step-down `OUT−`, modul sensor suhu `GND`, modul sensor tegangan `-`, sensor angin `GND`, HX711 `GND`", "S1, N2, T1, V1, W1, F1"),
 ]
 
 CONTROL_PINS = [
@@ -247,6 +267,60 @@ CARDS = [
             "Saklar pengaman ON, penguji menekan start: mesin berputar, berhenti sendiri dalam 4 detik.",
         ],
         "stop": "starter berputar lebih dari 4 detik. Langsung matikan saklar pengaman.",
+    },
+    {
+        "id": "V1", "layout": "V1", "title": "Tegangan CDI dan servo ke ESP32 edge", "tag": "di mesin · dua modul kecil",
+        "build": [
+            "Sebelum menyambung: ukur dengan meter. CDI merah ke hitam, pengapian hidup: [blank] V. Servo merah ke cokelat: [blank] V. Kalau salah satu di atas 16 V: modulnya jangan disambung, lapor.",
+            "Modul 1: sekrup `VCC` → kabel merah CDI, di sekrup `NO` relay 2.",
+            "Modul 1: pin `S` → ESP32 `2`. Pin `-` → ESP32 `G`.",
+            "Modul 2: sekrup `VCC` → kabel merah servo, di step-down `OUT+`.",
+            "Modul 2: pin `S` → ESP32 `3`. Pin `-` → ESP32 `G`.",
+            "Di kedua modul: pin `+` dan sekrup `GND` dibiarkan kosong.",
+        ],
+        "check": [
+            "Modul 1, pin `S` ke `G`, pengapian hidup: [blank] V. Harus seperlima tegangan CDI, di bawah 3,3 V.",
+            "Modul 2, pin `S` ke `G`: [blank] V. Harus sekitar 1 V.",
+            "Penguji membaca kedua tegangan di layar: selisih dengan meter paling banyak 0,5 V.",
+        ],
+        "stop": "pin `S` terbaca di atas 3,3 V. Lepas kabel `VCC` modul itu.",
+    },
+    {
+        "id": "W1", "layout": "W1", "title": "Sensor kecepatan angin ke ESP32 edge", "tag": "di stand · sensor hanya 3V3",
+        "build": [
+            "Pasang sensor tegak dan dibaut kuat, di tempat yang tidak bisa mengenai baling-baling kalau lepas. Posisi: [blank]",
+            "Warna kabel tiap penjual berbeda: ikuti lembar dari penjual. `VCC`: [blank]. `GND`: [blank]. Sinyal: [blank].",
+            "Sensor `VCC` → ESP32 `3V3`. Jangan ke 5 V atau 12 V.",
+            "Sensor `GND` → ESP32 `G`.",
+            "Kabel sinyal sensor → ESP32 `14`.",
+            "Catat rumus dari penjual, atau jumlah pulsa per putaran: [blank]",
+        ],
+        "check": [
+            "Sensor `VCC` ke `GND`: [blank] V. Harus sekitar 3,3 V.",
+            "Mangkuk diam: penguji membaca 0. Mangkuk diputar tangan: angka naik, lalu kembali 0.",
+        ],
+        "stop": "angka di atas 0 saat mangkuk ditahan diam, atau loncat saat mesin hidup.",
+    },
+    {
+        "id": "F1", "layout": "F1", "title": "Timbangan bensin di bawah tangki", "tag": "di samping mesin · bukan di rangka mesin",
+        "build": [
+            "Baut satu ujung load cell ke alas yang kokoh. Alas tidak boleh berdiri di rangka mesin. Panah di ujung load cell menghadap ke bawah.",
+            "Baut pelat datar di ujung yang lain. Tangki berdiri di pelat itu.",
+            "Tidak ada yang boleh menyentuh tangki atau pelat selain selang bensin. Selang menggantung longgar.",
+            "Load cell merah → HX711 `E+`. Hitam → `E-`. Putih → `A-`. Hijau → `A+`.",
+            "HX711 `VCC` → ESP32 `3V3`. Jangan ke 5 V.",
+            "HX711 `GND` → ESP32 `G`.",
+            "HX711 `DT` → ESP32 `16`.",
+            "HX711 `SCK` → ESP32 `17`.",
+            "Empat kabel tipis load cell jauh dari kabel busi dan CDI.",
+        ],
+        "check": [
+            "HX711 `VCC` ke `GND`: [blank] V. Harus sekitar 3,3 V.",
+            "Tangki kosong di pelat. Penguji menyetel nol.",
+            "Taruh beban yang beratnya diketahui, misalnya kemasan 1 kg tertutup. Penguji menyetel 1000 g.",
+            "Beban diangkat: sekitar 0 g. Ditaruh lagi: sekitar 1000 g.",
+        ],
+        "stop": "angka bergeser lebih dari 20 g tanpa disentuh, atau loncat saat mesin hidup: tangki atau selang menyentuh sesuatu, atau alas bergetar.",
     },
     {
         "id": "N1", "layout": "C2", "title": "Cadangan: colokan RPM CDI ke ESP32", "tag": "hanya kalau kartu N2 mengganggu percikan",

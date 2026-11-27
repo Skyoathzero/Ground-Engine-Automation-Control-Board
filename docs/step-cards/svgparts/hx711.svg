@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 96">
+  <defs>
+    <linearGradient id="hx711-pcb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2f9a58"/>
+      <stop offset="55%" stop-color="#227a44"/>
+      <stop offset="100%" stop-color="#175c32"/>
+    </linearGradient>
+    <linearGradient id="hx711-ic" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a404a"/>
+      <stop offset="100%" stop-color="#181b20"/>
+    </linearGradient>
+    <linearGradient id="hx711-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fae08c"/>
+      <stop offset="50%" stop-color="#d8a836"/>
+      <stop offset="100%" stop-color="#9e7216"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="3" width="152" height="90" rx="4" fill="url(#hx711-pcb)" stroke="#0d3d20" stroke-width="1.2"/>
+  <rect x="3.5" y="4.5" width="149" height="87" rx="3" fill="none" stroke="#6ad193" stroke-width="0.6" opacity="0.55"/>
+  <g fill="none" stroke="#58c483" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.55">
+    <path d="M 17 14 L 58 14 L 62 30"/>
+    <path d="M 17 27 L 54 27 L 60 36"/>
+    <path d="M 17 40 L 60 42"/>
+    <path d="M 17 53 L 60 50"/>
+    <path d="M 139 22 L 100 22 L 96 30"/>
+    <path d="M 139 39 L 98 39"/>
+    <path d="M 139 56 L 98 54"/>
+    <path d="M 139 73 L 100 73 L 96 66"/>
+  </g>
+  <rect x="60" y="28" width="38" height="40" rx="2" fill="url(#hx711-ic)" stroke="#6b7480" stroke-width="0.7"/>
+  <circle cx="65" cy="33" r="1.6" fill="#59616c"/>
+  <text x="79" y="52" text-anchor="middle" font-family="Menlo, Consolas, monospace" font-size="9" font-weight="700" fill="#d7dde5">HX711</text>
+  <g fill="#c9cdd3">
+    <rect x="62" y="24.5" width="3" height="3.5"/><rect x="69" y="24.5" width="3" height="3.5"/><rect x="76" y="24.5" width="3" height="3.5"/><rect x="83" y="24.5" width="3" height="3.5"/><rect x="90" y="24.5" width="3" height="3.5"/>
+    <rect x="62" y="68" width="3" height="3.5"/><rect x="69" y="68" width="3" height="3.5"/><rect x="76" y="68" width="3" height="3.5"/><rect x="83" y="68" width="3" height="3.5"/><rect x="90" y="68" width="3" height="3.5"/>
+  </g>
+  <g fill="url(#hx711-gold)" stroke="#7a560f" stroke-width="0.5">
+    <circle cx="12" cy="14" r="4.2"/><circle cx="12" cy="27" r="4.2"/><circle cx="12" cy="40" r="4.2"/>
+    <circle cx="12" cy="53" r="4.2"/><circle cx="12" cy="66" r="4.2"/><circle cx="12" cy="79" r="4.2"/>
+    <circle cx="144" cy="22" r="4.2"/><circle cx="144" cy="39" r="4.2"/><circle cx="144" cy="56" r="4.2"/><circle cx="144" cy="73" r="4.2"/>
+  </g>
+  <g fill="#1b1d21">
+    <circle cx="12" cy="14" r="1.6"/><circle cx="12" cy="27" r="1.6"/><circle cx="12" cy="40" r="1.6"/>
+    <circle cx="12" cy="53" r="1.6"/><circle cx="12" cy="66" r="1.6"/><circle cx="12" cy="79" r="1.6"/>
+    <circle cx="144" cy="22" r="1.6"/><circle cx="144" cy="39" r="1.6"/><circle cx="144" cy="56" r="1.6"/><circle cx="144" cy="73" r="1.6"/>
+  </g>
+  <g font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#ffffff">
+    <text x="20" y="17.2">E+</text>
+    <text x="20" y="30.2">E−</text>
+    <text x="20" y="43.2">A−</text>
+    <text x="20" y="56.2">A+</text>
+    <text x="20" y="69.2">B−</text>
+    <text x="20" y="82.2">B+</text>
+    <text x="136" y="25.2" text-anchor="end">GND</text>
+    <text x="136" y="42.2" text-anchor="end">DT</text>
+    <text x="136" y="59.2" text-anchor="end">SCK</text>
+    <text x="136" y="76.2" text-anchor="end">VCC</text>
+  </g>
+</svg>

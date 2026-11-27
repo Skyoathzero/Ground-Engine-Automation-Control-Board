@@ -1,0 +1,142 @@
+{
+  "id": "W1",
+  "width": 680,
+  "height": 420,
+  "describe": "Wind speed sensor on the edge ESP32-S3: sensor VCC to 3V3 (red), sensor signal to GPIO14 (blue), sensor GND to GND (black).",
+  "parts": [
+    {
+      "ref": "esp",
+      "part": "esp32s3",
+      "x": 200,
+      "y": 60,
+      "scale": 1.33,
+      "rot": 0
+    },
+    {
+      "ref": "wind",
+      "part": "anemometer",
+      "x": 22,
+      "y": 178,
+      "scale": 0.92,
+      "rot": 0
+    }
+  ],
+  "wires": [
+    {
+      "from": "wind.VCC",
+      "to": "esp.3V3",
+      "color": "red",
+      "via": [
+        [
+          115.84,
+          346
+        ],
+        [
+          245.22,
+          346
+        ]
+      ]
+    },
+    {
+      "from": "wind.OUT",
+      "to": "esp.GPIO14",
+      "color": "blue",
+      "via": [
+        [
+          95.6,
+          360
+        ],
+        [
+          524.45,
+          360
+        ]
+      ]
+    },
+    {
+      "from": "wind.GND",
+      "to": "esp.GND",
+      "color": "black",
+      "via": [
+        [
+          75.36,
+          374
+        ],
+        [
+          553.85,
+          374
+        ]
+      ]
+    }
+  ],
+  "junctions": [],
+  "tags": [
+    {
+      "at": "esp.3V3",
+      "text": "3V3",
+      "dx": -36,
+      "dy": 30
+    },
+    {
+      "at": "esp.GPIO14",
+      "text": "GPIO14",
+      "dx": -52,
+      "dy": 34
+    },
+    {
+      "at": "esp.GND",
+      "text": "GND",
+      "dx": 44,
+      "dy": 34
+    },
+    {
+      "at": "wind.VCC",
+      "text": "VCC",
+      "dx": 58,
+      "dy": -24
+    },
+    {
+      "at": [
+        330,
+        360
+      ],
+      "text": "signal",
+      "dx": 0,
+      "dy": -20
+    },
+    {
+      "at": [
+        280,
+        374
+      ],
+      "text": "GND",
+      "dx": 0,
+      "dy": 22
+    },
+    {
+      "at": [
+        392,
+        290
+      ],
+      "text": "wire colours ? ask the seller",
+      "dx": 0,
+      "dy": 0,
+      "tone": "warn"
+    }
+  ],
+  "labels": [
+    {
+      "x": 20,
+      "y": 22,
+      "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.",
+      "size": 12,
+      "muted": true
+    },
+    {
+      "x": 20,
+      "y": 40,
+      "text": "Feed the sensor from 3V3, never 5 V or 12 V: its signal goes straight to the ESP32.",
+      "size": 12,
+      "muted": true
+    }
+  ]
+}

@@ -203,6 +203,51 @@ SECTIONS = [
          "one pulse is counted for each full turn and the spark is unchanged.",
          "the spark gets weaker or irregular with the board connected. Remove the two wires on the `IN1` side and tell me."),
     ]),
+    ("Monitoring", [
+        ("V1", "CDI and servo voltage to the edge ESP32", "on the engine · two small modules", "V1",
+         ["Before connecting anything, measure both leads with the meter. CDI red to black with ignition on: [blank] V. Servo red to brown: [blank] V. If either is above 16 V, do not connect its module.",
+          "Module 1: the screw marked `VCC` to the CDI's red wire, at the relay 2 `NO` screw.",
+          "Module 1: header pin `S` to ESP32 `GPIO2`. Header pin `-` to ESP32 `G`.",
+          "Module 2: the screw marked `VCC` to the servo's red wire, at step-down `OUT+`.",
+          "Module 2: header pin `S` to ESP32 `GPIO3`. Header pin `-` to ESP32 `G`.",
+          "On both modules the header pin `+` and the screw marked `GND` stay empty."],
+         ["Edge on its own power, control board on the computer, panel running. Press `:` and type `edge enable volts`.",
+          "The panel's `servo V` shows about what the meter read. Panel: [blank] V.",
+          "Ignition off: `cdi V` shows about 0. Rocker to `I`: it shows about what the meter read. Panel: [blank] V.",
+          "Fuel off, plugs out and lying on engine metal. Hold the starter button for two seconds and watch `cdi V`. Lowest value: [blank] V.",
+          "Press `:` and type `edge save`, so the voltages are read after every power-up."],
+         "both readings are within half a volt of the meter.",
+         "a reading shows `OVER RANGE`. Take that module's `VCC` wire off and measure the lead with the meter."),
+        ("W1", "Wind speed sensor to the edge ESP32", "at the stand · sensor on 3V3 only", "W1",
+         ["Mount the sensor upright and bolted down, where it cannot reach the propeller if it comes loose. Position: [blank]",
+          "The wire colours differ between sellers: go by the sheet that came with the sensor. `VCC`: [blank]. `GND`: [blank]. Signal: [blank].",
+          "Sensor `VCC` to ESP32 `3V3`, never to 5 V or 12 V.",
+          "Sensor `GND` to ESP32 `G`.",
+          "Sensor signal wire to ESP32 `GPIO14`.",
+          "Write down the seller's formula, or the pulses per turn: [blank]"],
+         ["Edge on its own power, control board on the computer, panel running. Press `:` and type `edge enable wind`: the panel's `wind` shows 0.0 with the cups still.",
+          "Spin the cups by hand: the number rises, and falls back to 0.0 when they stop.",
+          "Send me the seller's formula. I answer with the number for `edge wind factor`.",
+          "Press `:` and type `edge save`, so the wind is read after every power-up."],
+         "the reading is 0.0 with the cups still and rises when they spin.",
+         "the reading is above 0.0 with the cups held still, or jumps when the engine runs while the cups are held."),
+        ("F1", "Fuel scale under the tank", "beside the engine · not on the engine frame", "F1",
+         ["Bolt one end of the load cell to a firm base that does not stand on the engine frame. The arrow printed on the end of the cell points down.",
+          "Bolt a flat plate on the other end. The tank stands on that plate. Nothing may touch the tank or the plate except the fuel hose, and the hose hangs loose.",
+          "Load cell red to HX711 `E+`, black to `E-`, white to `A-`, green to `A+`.",
+          "HX711 `VCC` to ESP32 `3V3`, never to 5 V. HX711 `GND` to ESP32 `G`.",
+          "HX711 `DT` to ESP32 `GPIO16`. HX711 `SCK` to ESP32 `GPIO17`.",
+          "Keep the four thin load cell wires away from the spark leads and the CDI."],
+         ["Edge on its own power, control board on the computer, panel running. Press `:` and type `edge enable fuel`: the panel's `fuel` shows `not calibrated`. `no reading` means the HX711 is not answering: check its four wires to the ESP32 and the four load cell wires.",
+          "Empty tank on the plate, hose connected. Type `edge fuel empty`.",
+          "Put a known weight on the tank, for example a sealed 1 kg pack. Type `edge fuel weight 1000`, the weight in grams. The panel shows about 1000 g.",
+          "Take the weight off: about 0 g. Put it back: about 1000 g again.",
+          "Fill the tank. Type `edge fuel full`: the panel shows 100%.",
+          "Type `edge save`, so the scale is read after every power-up.",
+          "Engine idling for one minute: the grams fall slowly and the panel shows a flow."],
+         "the known weight reads within 20 g, and the reading comes back to the same value after the tank is lifted and put back.",
+         "the reading drifts by more than 20 g with nothing touched, or jumps when the engine runs. The tank or hose is touching something, or the base shakes."),
+    ]),
 ]
 
 
@@ -211,7 +256,7 @@ def main():
     head = head[:head.index("<body>")]
     head = re.sub(r"<title>.*?</title>", "<title>Build guide</title>", head)
     head = head.replace("</style>", EXTRA_CSS + "</style>")
-    lede = "The mechanic wires one card, you test it while the next one is being wired. Order across the components: R1, K1, X1, S1, N2, T1, R2, R3. Card N1 is a fallback. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer."
+    lede = "The mechanic wires one card, you test it while the next one is being wired. Order across the components: R1, K1, X1, S1, N2, T1, R2, R3, then the monitoring cards V1, W1, F1 in any order. Card N1 is a fallback. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer."
     credit = '  <p class="credit">Part drawings: servo, step-down, meter, resistor, button, potentiometer, LED, transistor, capacitor, switch and fuse from the Fritzing parts library, CC BY-SA 3.0. The rest drawn for this project.</p>\n'
     for section, cards in SECTIONS:
         parts = [head, "<body>\n", '<div class="tp">\n',
