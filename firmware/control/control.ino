@@ -39,6 +39,8 @@ namespace telemetry_step {
 constexpr uint16_t kVoltsMv = 100;
 constexpr uint16_t kWindCmS = 20;
 constexpr uint16_t kFuelGrams = 5;
+constexpr uint16_t kFlowMlMin = 5;
+constexpr uint16_t kFlowUsedMl = 5;
 }
 
 struct KnobSampler {
@@ -77,7 +79,7 @@ struct RemoteSetting {
 };
 
 constexpr RemoteFeature kRemoteFeatures[] = {{"rpm", 3},   {"button", 4}, {"led", 6},  {"temp", 8},
-                                             {"volts", 9}, {"wind", 10},  {"fuel", 11}};
+                                             {"volts", 9}, {"wind", 10},  {"fuel", 11}, {"flow", 12}};
 
 const char* const kFeatureNames[8] = {"ign",    "starter", "servo", "rpm",
                                       "button", "knob",    "led",   "link"};
@@ -218,6 +220,9 @@ const char* kind_text(uint8_t kind) {
   if (kind == peerlink::BoardFuelWeight) return "edge fuel weight";
   if (kind == peerlink::BoardFuelFull) return "edge fuel full";
   if (kind == peerlink::BoardWindFactor) return "edge wind factor";
+  if (kind == peerlink::BoardFlowFactor) return "edge flow factor";
+  if (kind == peerlink::BoardFlowZero) return "edge flow zero";
+  if (kind == peerlink::BoardFlowMeasured) return "edge flow measured";
   switch (static_cast<engine::CommandKind>(kind)) {
     case engine::CommandKind::None: return "none";
     case engine::CommandKind::IgnitionOn: return "ign on";
@@ -285,6 +290,11 @@ void print_telemetry(const peerlink::TelemetryFrame& frame) {
       Serial.printf(":%u:%u", frame.fuel_grams, frame.fuel_percent);
     }
   }
+  const fuel_flow::State flow_state = fuel_flow::state_of(frame.flow_state);
+  Serial.printf(" flow_ml=%s", fuel_flow::state_text(flow_state));
+  if (flow_state == fuel_flow::State::Ok) {
+    Serial.printf(":%u:%u", frame.flow_ml_min, frame.flow_used_ml);
+  }
   Serial.println();
   last_printed_telemetry = frame;
   telemetry_printed = true;
@@ -305,6 +315,13 @@ bool telemetry_changed(const peerlink::TelemetryFrame& before,
       sensor_states::fuel_of(after.sensor_states) == fuel_scale::State::Ok &&
       (abs_diff(before.fuel_grams, after.fuel_grams) >= telemetry_step::kFuelGrams ||
        before.fuel_percent != after.fuel_percent);
+  const fuel_flow::State flow_before = fuel_flow::state_of(before.flow_state);
+  const fuel_flow::State flow_after = fuel_flow::state_of(after.flow_state);
+  const bool flow_moved =
+      flow_before != flow_after ||
+      (flow_after == fuel_flow::State::Ok &&
+       (abs_diff(before.flow_ml_min, after.flow_ml_min) >= telemetry_step::kFlowMlMin ||
+        abs_diff(before.flow_used_ml, after.flow_used_ml) >= telemetry_step::kFlowUsedMl));
   return before.flags != after.flags || before.starter != after.starter ||
          before.band != after.band || before.features != after.features ||
          before.attempts != after.attempts || before.throttle_us != after.throttle_us ||
@@ -312,7 +329,7 @@ bool telemetry_changed(const peerlink::TelemetryFrame& before,
          before.temp_state != after.temp_state ||
          (after.rpm == 0 && before.pulses != after.pulses) ||
          before.sensor_states != after.sensor_states || cdi_moved || servo_moved || wind_moved ||
-         fuel_moved;
+         fuel_moved || flow_moved;
 }
 
 void report_result(const peerlink::CommandResult& result) {
@@ -635,8 +652,9 @@ void print_help() {
   Serial.println("  start cranks like the button but lets go by itself after 0.8 s, so repeat it while cranking");
   Serial.println("relay check | relay ok   (relay check enables the edge outputs, relay ok keeps them for every power-up)");
   Serial.println("throttle <width_us> | throttle idle");
-  Serial.println("edge enable|disable <rpm|button|led|temp|volts|wind|fuel> | edge save | edge rpm sensor|plug   (switches the edge's sensors on from here)");
+  Serial.println("edge enable|disable <rpm|button|led|temp|volts|wind|fuel|flow> | edge save | edge rpm sensor|plug   (switches the edge's sensors on from here)");
   Serial.println("edge fuel empty | edge fuel weight <1..65535 g> | edge fuel full | edge wind factor <1..65535>");
+  Serial.println("edge flow factor <1..65535> | edge flow zero | edge flow measured <1..65535 ml>");
   Serial.println("edge crank <1..120 s> | edge rest <0..60 s> | edge tries <0..50, 0 is no lock>   (starter limits, kept by the edge)");
   Serial.println("edge guard on|off   (on: the edge acts on RPM: lets the starter go when the engine runs, cuts ignition on overspeed or a lost signal)");
   Serial.println("link peer <aa:bb:cc:dd:ee:ff> | link peer none | link mac");
@@ -791,9 +809,23 @@ void handle_line(char* line) {
         return void(issue_kind(peerlink::BoardWindFactor, static_cast<uint16_t>(factor)));
       }
     }
-    Serial.println("usage: edge enable|disable <rpm|button|led|temp|volts|wind|fuel> | edge save | "
-                   "edge rpm sensor|plug | edge crank|rest <seconds> | edge tries <count> | "
-                   "edge guard on|off | edge fuel empty|weight <grams>|full | edge wind factor <n>");
+    if (strcmp(second, "flow") == 0 && third != nullptr) {
+      if (strcmp(third, "zero") == 0) return void(issue_kind(peerlink::BoardFlowZero, 0));
+      uint32_t value = 0;
+      if (strcmp(third, "factor") == 0 && parse_number(fourth, value) && value >= 1 &&
+          value <= UINT16_MAX) {
+        return void(issue_kind(peerlink::BoardFlowFactor, static_cast<uint16_t>(value)));
+      }
+      if (strcmp(third, "measured") == 0 && parse_number(fourth, value) && value >= 1 &&
+          value <= UINT16_MAX) {
+        return void(issue_kind(peerlink::BoardFlowMeasured, static_cast<uint16_t>(value)));
+      }
+    }
+    Serial.println("usage: edge enable|disable <rpm|button|led|temp|volts|wind|fuel|flow> | "
+                   "edge save | edge rpm sensor|plug | edge crank|rest <seconds> | "
+                   "edge tries <count> | edge guard on|off | "
+                   "edge fuel empty|weight <grams>|full | edge wind factor <n> | "
+                   "edge flow factor <1..65535>|zero|measured <1..65535>");
     return;
   }
 
