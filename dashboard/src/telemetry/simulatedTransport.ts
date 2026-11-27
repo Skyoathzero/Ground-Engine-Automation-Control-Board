@@ -12,6 +12,14 @@ import {
 const IDLE_TOLERANCE_US = 50;
 const MAX_CRANK_SECONDS = 5.0;
 const TICK_INTERVAL_MS = 100;
+const SIM_FUEL_FULL_GRAMS = 3000;
+const SIM_FUEL_GRAMS_PER_LITRE = 740;
+const VOLTAGE_LOW_WINDOW_MS = 10_000;
+
+interface TimedVoltage {
+  atMs: number;
+  volts: number;
+}
 
 export class SimulatedEspTransport implements EspTelemetryTransport {
   readonly source = 'SIM' as const;
@@ -26,7 +34,12 @@ export class SimulatedEspTransport implements EspTelemetryTransport {
   private speedKmh = 0;
   private temperatureC = 28.4;
   private temperatureTrendCPerSec = 0;
+  private cdiVolts = 12.6;
+  private servoVolts = 5.05;
+  private cdiLowWindow: TimedVoltage[] = [];
+  private servoLowWindow: TimedVoltage[] = [];
   private fuelPercent = 86;
+  private fuelFlowGramsPerMinute = 0;
   private windSpeedKmh = 12.4;
   private windDirectionDegrees = 315;
   private windPhase = 0;
@@ -216,10 +229,22 @@ export class SimulatedEspTransport implements EspTelemetryTransport {
 
       const burnPerSec = 0.012 + (throttlePct / 100) * 0.065;
       this.fuelPercent = Math.max(0, this.fuelPercent - burnPerSec * dt);
+      this.fuelFlowGramsPerMinute = (burnPerSec / 100) * SIM_FUEL_FULL_GRAMS * 60;
     } else {
       this.engineRunning = false;
       this.rpm = Math.max(0, this.rpm - (1500 + this.rpm * 1.45) * dt);
+      this.fuelFlowGramsPerMinute = 0;
     }
+
+    const targetCdiVolts = this.starterCranking ? 11.2 : this.engineRunning ? 12.4 : 12.6;
+    this.cdiVolts += (targetCdiVolts - this.cdiVolts) * Math.min(1, dt * 4) + (Math.random() - 0.5) * 0.04;
+    const targetServoVolts = 5.05 - (throttlePct / 100) * 0.1;
+    this.servoVolts += (targetServoVolts - this.servoVolts) * Math.min(1, dt * 5) + (Math.random() - 0.5) * 0.02;
+    const cutoff = now - VOLTAGE_LOW_WINDOW_MS;
+    this.cdiLowWindow = this.cdiLowWindow.filter((sample) => sample.atMs >= cutoff);
+    this.cdiLowWindow.push({ atMs: now, volts: this.cdiVolts });
+    this.servoLowWindow = this.servoLowWindow.filter((sample) => sample.atMs >= cutoff);
+    this.servoLowWindow.push({ atMs: now, volts: this.servoVolts });
 
     this.hallRpm = Math.max(0, this.rpm + (this.rpm > 120 ? (Math.random() - 0.5) * 16 : 0));
     this.rawRpm =
@@ -281,6 +306,19 @@ export class SimulatedEspTransport implements EspTelemetryTransport {
       else enginePhase = 'RUNNING';
     }
 
+    const cdiLowest =
+      this.cdiLowWindow.length > 0
+        ? Math.min(...this.cdiLowWindow.map((sample) => sample.volts))
+        : this.cdiVolts;
+    const servoLowest =
+      this.servoLowWindow.length > 0
+        ? Math.min(...this.servoLowWindow.map((sample) => sample.volts))
+        : this.servoVolts;
+    const fuelGrams = Math.round((this.fuelPercent / 100) * SIM_FUEL_FULL_GRAMS);
+    const fuelFlowGramsPerMinute = Math.round(this.fuelFlowGramsPerMinute * 10) / 10;
+    const fuelFlowLitresPerHour =
+      Math.round(((this.fuelFlowGramsPerMinute * 60) / SIM_FUEL_GRAMS_PER_LITRE) * 100) / 100;
+
     return {
       timestampMs: Date.now(),
       source: 'SIM',
@@ -303,7 +341,17 @@ export class SimulatedEspTransport implements EspTelemetryTransport {
       knobIdleUs: this.knobIdleUs,
       throttleMaxUs: this.throttleMaxUs,
       throttleAuthority: this.throttleAuthority,
+      cdiVolts: Math.round(this.cdiVolts * 100) / 100,
+      cdiVoltsOverRange: false,
+      cdiVoltsLowest10s: Math.round(cdiLowest * 100) / 100,
+      servoVolts: Math.round(this.servoVolts * 100) / 100,
+      servoVoltsOverRange: false,
+      servoVoltsLowest10s: Math.round(servoLowest * 100) / 100,
       fuelPercent: Math.round(this.fuelPercent * 10) / 10,
+      fuelGrams,
+      fuelState: 'OK',
+      fuelFlowLitresPerHour,
+      fuelFlowGramsPerMinute,
       windSpeedKmh: Math.round(this.windSpeedKmh * 10) / 10,
       windDirectionDegrees: this.windDirectionDegrees,
       gps: {

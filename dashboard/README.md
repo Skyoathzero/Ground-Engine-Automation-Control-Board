@@ -6,9 +6,10 @@ Single-screen, high-legibility Ground Control Station UI for a twin-cylinder gas
 - **RPM**: Radial tachometer (`0–10,000 RPM`), redline arc, Peak RPM.
 - **Speed**: Ground/Air speed (`km/h` and `knots`) with 16-segment illuminated meter.
 - **Temperature**: Cylinder Head Temperature (`°C`) with Green → Amber → Red thermal spectrum bar and fault detection.
+- **Power**: CDI and servo supply voltages (`V`) with each rail's lowest reading over the last 10 seconds and over-range alerts.
 - **Throttle**: Percentage (`%`), tick-ruler control slider, non-blocking `HW_KNOB` / `SW_OVERRIDE` switching.
-- **Fuel**: Fuel tank percentage (`%`) with low/critical fuel markers (`≤25%` Low, `≤12%` Critical).
-- **Wind Speed**: Ambient wind speed (`km/h` and `m/s`) with direction (`N/NE/...` & degrees) and Calm/Breeze/Strong/High status.
+- **Fuel**: Fuel mass (`g`), fuel flow (`L/h` and `g/min`), and tank percentage (`%`) with sight glass and low/critical markers (`≤25%` Low, `≤12%` Critical) once the full mark is calibrated.
+- **Wind Speed**: Ambient wind speed (`km/h` and `m/s`) with Calm/Breeze/Strong/High status; direction dial is shown when a direction sensor is present and hidden otherwise.
 - **GPS**: Lock state, satellite signal bars, Latitude, Longitude, Altitude (`m`), and live heading compass.
 
 ## Run on the stand
@@ -21,7 +22,7 @@ That builds this page when its sources changed, starts the stand's panel program
 
 The page starts in **Live** when the panel program answers, and in **Demo** (the built-in simulator) when it does not. EMERGENCY STOP and Esc send a real stop in both.
 
-In Live every number is what the engine board reports. Speed, fuel, wind and GPS show "Not fitted", because the stand has no such sensors. The buttons do the same thing at the engine board as the rocker switch, the starter button and the knob, and those show up on the page when they are used.
+In Live every number is what the engine board reports. Speed and GPS always show "Not fitted" because the stand has no such sensors. Power, wind and fuel show "Not fitted" whenever their features (`volts`, `wind`, `fuel`) are switched off on the edge board, and never display invented numbers. The buttons do the same thing at the engine board as the rocker switch, the starter button and the knob, and those show up on the page when they are used.
 
 ## Work on the page
 

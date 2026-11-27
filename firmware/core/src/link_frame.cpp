@@ -102,6 +102,12 @@ size_t encode(const TelemetryFrame& frame, uint8_t* out) {
   writer.u8(frame.temp_state);
   writer.u16(frame.temp_quarter_c);
   writer.u16(frame.pulses);
+  writer.u8(frame.sensor_states);
+  writer.u16(frame.cdi_mv);
+  writer.u16(frame.servo_mv);
+  writer.u16(frame.wind_cm_s);
+  writer.u16(frame.fuel_grams);
+  writer.u8(frame.fuel_percent);
   writer.u16(crc16(out, writer.at));
   return writer.at;
 }
@@ -149,6 +155,12 @@ bool decode(const uint8_t* bytes, size_t length, TelemetryFrame& frame) {
   frame.temp_state = reader.u8();
   frame.temp_quarter_c = reader.u16();
   frame.pulses = reader.u16();
+  frame.sensor_states = reader.u8();
+  frame.cdi_mv = reader.u16();
+  frame.servo_mv = reader.u16();
+  frame.wind_cm_s = reader.u16();
+  frame.fuel_grams = reader.u16();
+  frame.fuel_percent = reader.u8();
   return true;
 }
 

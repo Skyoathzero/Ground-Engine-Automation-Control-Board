@@ -79,6 +79,38 @@ def link_line(view, paint):
     return paint(DOT + " edge answering", "green") + paint("   control board on %s" % view["board_path"], "dim")
 
 
+def format_volts(state, volts, paint, stale):
+    if state == "over":
+        return paint("OVER RANGE", "red", *stale)
+    if state == "ok" and volts is not None:
+        return paint("%.2f V" % volts, *stale)
+    return paint("off", "dim")
+
+
+def format_wind(state, speed_m_s, paint, stale):
+    if state == "ok" and speed_m_s is not None:
+        return paint("%.1f m/s" % speed_m_s, *stale)
+    return paint("off", "dim")
+
+
+def format_fuel(view, paint, stale):
+    state = view["fuel_state"]
+    if state == "off":
+        return paint("off", "dim")
+    if state == "silent":
+        return paint("no reading", "yellow", *stale)
+    if state == "uncalibrated":
+        return paint("not calibrated", "yellow", *stale)
+    grams = view["fuel_grams"]
+    percent = view["fuel_percent"]
+    mass = "%d g (%d%%)" % (grams, percent) if percent is not None else "%d g" % grams
+    flow_g_min = view["fuel_flow_g_min"]
+    flow_l_h = view["fuel_flow_l_h"]
+    flow = "   flow %.1f g/min  %.2f L/h" % (flow_g_min, flow_l_h) \
+        if flow_g_min is not None and flow_l_h is not None else "   flow --"
+    return paint(mass + flow, *stale)
+
+
 def engine_rows(view, paint):
     if not view["edge_heard"]:
         return [row(paint, "ENGINE", paint("no report from the edge yet", "dim"))]
@@ -101,6 +133,11 @@ def engine_rows(view, paint):
             field(paint, "pulses", paint(str(view["pulses"]), *stale))),
         row(paint, "", field(paint, "temp", paint(temperature, *stale), VALUE_WIDTH * 2 + LABEL_WIDTH),
             field(paint, "tries", paint(str(view["tries"]), *stale))),
+        row(paint, "",
+            field(paint, "cdi V", format_volts(view["cdi_volts_state"], view["cdi_volts"], paint, stale)),
+            field(paint, "servo V", format_volts(view["servo_volts_state"], view["servo_volts"], paint, stale)),
+            field(paint, "wind", format_wind(view["wind_state"], view["wind_m_s"], paint, stale))),
+        row(paint, "", paint(pad("fuel", LABEL_WIDTH), "dim"), format_fuel(view, paint, stale)),
     ]
 
 

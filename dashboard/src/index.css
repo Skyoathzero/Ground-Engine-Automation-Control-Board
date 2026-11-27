@@ -458,7 +458,7 @@ body,
 
 .telemetry-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.12fr) repeat(4, minmax(0, 1fr));
   gap: 12px;
   min-height: 0;
 }
@@ -1363,5 +1363,67 @@ body,
   font-size: 30px;
   font-weight: 600;
   line-height: 1;
+  color: var(--text-muted);
+}
+
+.power-rails-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 10px;
+  min-height: 0;
+}
+
+.power-rail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.power-rail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.power-rail-divider {
+  height: 1px;
+  background: var(--border-panel);
+}
+
+.power-number {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.power-value-off {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.power-over-label {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.power-low-tag {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.fuel-meta-line,
+.wind-no-dir-note {
+  font-size: 13px;
+  font-weight: 500;
   color: var(--text-muted);
 }

@@ -23,6 +23,8 @@ export type ButtonState = 'up' | 'DOWN';
 
 export type ThrottleAuthority = 'HW_KNOB' | 'SW_OVERRIDE';
 
+export type FuelState = 'OFF' | 'NO_READING' | 'UNCALIBRATED' | 'OK';
+
 export interface GpsTelemetry {
   fix: GpsFixMode;
   satellites: number;
@@ -82,7 +84,17 @@ export interface TelemetrySnapshot {
   knobIdleUs: number;
   throttleMaxUs: number;
   throttleAuthority: ThrottleAuthority;
+  cdiVolts: number | null;
+  cdiVoltsOverRange: boolean;
+  cdiVoltsLowest10s: number | null;
+  servoVolts: number | null;
+  servoVoltsOverRange: boolean;
+  servoVoltsLowest10s: number | null;
   fuelPercent: number | null;
+  fuelGrams: number | null;
+  fuelState: FuelState;
+  fuelFlowLitresPerHour: number | null;
+  fuelFlowGramsPerMinute: number | null;
   windSpeedKmh: number | null;
   windDirectionDegrees: number | null;
   gps: GpsTelemetry | null;
@@ -177,7 +189,17 @@ export const INITIAL_TELEMETRY_SNAPSHOT: TelemetrySnapshot = {
   knobIdleUs: 1050,
   throttleMaxUs: 1950,
   throttleAuthority: 'HW_KNOB',
+  cdiVolts: 12.6,
+  cdiVoltsOverRange: false,
+  cdiVoltsLowest10s: 12.4,
+  servoVolts: 5.05,
+  servoVoltsOverRange: false,
+  servoVoltsLowest10s: 4.98,
   fuelPercent: 86,
+  fuelGrams: 2580,
+  fuelState: 'OK',
+  fuelFlowLitresPerHour: 0,
+  fuelFlowGramsPerMinute: 0,
   windSpeedKmh: 12.4,
   windDirectionDegrees: 315,
   gps: {
