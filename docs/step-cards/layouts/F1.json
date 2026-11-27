@@ -176,8 +176,8 @@
     {
       "at": "hx.E+",
       "text": "E+ red",
-      "dx": -80,
-      "dy": -18
+      "dx": -70,
+      "dy": -32
     },
     {
       "at": "hx.A+",
@@ -188,13 +188,13 @@
     {
       "at": "cell.FIXED",
       "text": "bolt this end down",
-      "dx": 46,
+      "dx": -24,
       "dy": -62
     },
     {
       "at": "cell.FREE",
       "text": "tank sits on this end",
-      "dx": 0,
+      "dx": 62,
       "dy": 32
     }
   ],
