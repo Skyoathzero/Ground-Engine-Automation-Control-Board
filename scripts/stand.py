@@ -36,6 +36,7 @@ LOGGED_FIELDS = ("board", "edge_alive", "ignition", "starter", "rocker", "igniti
                  "screen_hold", "knob", "outputs_enabled", "starter_locked", "throttle_latched", "firmware_old",
                  "cdi_volts_state", "cdi_volts", "servo_volts_state", "servo_volts",
                  "wind_state", "wind_m_s", "fuel_state", "fuel_grams")
+LOGGED_STEPS = {"cdi_volts": 0.5, "servo_volts": 0.5, "wind_m_s": 1.0, "fuel_grams": 10}
 FUEL_GRAMS_PER_LITRE = 740.0
 FUEL_FLOW_WINDOW_SECONDS = 30.0
 FUEL_FLOW_MIN_SECONDS = 10.0
@@ -148,16 +149,16 @@ def parse_fuel(text):
     return ("off", None, None)
 
 
-def logged_values(view):
+def logged_values(view, logged):
     values = {name: view[name] for name in LOGGED_FIELDS}
-    if values["cdi_volts"] is not None:
-        values["cdi_volts"] = round(values["cdi_volts"] * 2.0) / 2.0
-    if values["servo_volts"] is not None:
-        values["servo_volts"] = round(values["servo_volts"] * 2.0) / 2.0
-    if values["wind_m_s"] is not None:
-        values["wind_m_s"] = round(values["wind_m_s"])
-    if values["fuel_grams"] is not None:
-        values["fuel_grams"] = round(values["fuel_grams"], -1)
+    for name, step in LOGGED_STEPS.items():
+        before = logged.get(name)
+        if values[name] is None:
+            continue
+        if before is not None and abs(values[name] - before) < step:
+            values[name] = before
+        else:
+            values[name] = round(values[name] / step) * step
     return values
 
 
@@ -349,7 +350,7 @@ class Panel:
         self.log.flush()
 
     def record_changes(self, view):
-        current = logged_values(view)
+        current = logged_values(view, self.logged)
         changed = ["%s=%s" % (name, current[name]) for name in LOGGED_FIELDS if current[name] != self.logged.get(name)]
         if view["edge_alive"] and view["pulses"] < self.logged.get("pulses", 0):
             changed.append("EDGE RESTARTED: its pulse count fell from %d to %d" % (self.logged["pulses"], view["pulses"]))

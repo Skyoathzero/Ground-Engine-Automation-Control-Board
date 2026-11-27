@@ -197,7 +197,7 @@ State packing, namespace `sensor_states`:
 | Law | Guarantee | Name in the code |
 |---|---|---|
 | P1 | The four states travel in one byte of the radio frame and every one of the 72 combinations comes out as it went in. | `StatesSurviveThePacking` |
-| P2 | A byte of zeros, as an older edge firmware would leave it, and the two unused bit patterns read as `off`. | `UnknownBitsReadAsOff` |
+| P2 | A byte of zeros reads as all four readings `off`, and so do the two bit patterns that no state uses. | `UnknownBitsReadAsOff` |
 
 Result: 30 of 30 planted bugs are rejected by the law each names (`firmware/core/stand_sensors.mutations`), and all 23 laws have at least one. All 23 are `reproduced`: the compiler runs the shipped functions.
 
@@ -265,7 +265,7 @@ Result: 30 of 30 planted bugs are rejected by the law each names (`firmware/core
 - The four stand sensor readings are for monitoring only. They are never passed to `engine::Input` and nothing acts on them: a low voltage, an empty tank or a gale changes nothing the engine does.
 - The voltage modules are assumed to be the common 30 kΩ over 7.5 kΩ divider, exactly 5:1, with no clamp. The ESP32's ADC is assumed to read true millivolts; its error of a few percent goes straight into the voltage shown. A lead above 16.5 V puts more than 3.3 V on the pin, which no firmware can prevent.
 - The CDI voltage is taken after the ignition relay, so it reads 0 V with ignition off. That is why law U4 treats 0 V as a reading.
-- `GPIO3`, used for the servo voltage, is a strapping pin of the ESP32-S3. The chip looks at it at reset only if a fuse for selecting the JTAG source has been burnt, which is not the case on a new board.
+- `GPIO3`, used for the servo voltage, is a strapping pin of the ESP32-S3. The chip looks at it at reset only if a fuse for selecting the JTAG source has been burnt, which is not the case on a new board (Espressif's ESP32-S3 datasheet, table "JTAG Signal Source Control": with the three JTAG fuses at their default the pin is ignored).
 - The wind setting of 87.5 mm per pulse is that of the common 20-pulse cup sensor. The sensor bought for the stand may differ; its seller's figure has to be set with `edge wind factor`.
 - Fuel mass is turned into litres with 740 g per litre. Petrol mixed with two-stroke oil varies by a few percent around that.
 - The load cell reads the tank together with anything that pushes or pulls on it. A stiff fuel hose or a base that shakes with the engine changes the reading.
