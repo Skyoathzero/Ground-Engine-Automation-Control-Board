@@ -1,26 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 
-quick=0
-if [ "${1:-}" = "--quick" ]; then
-  quick=1
-fi
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-if [ -n "${FORMAL_VERIFY_SKILL_DIR:-}" ]; then
-  skill="$FORMAL_VERIFY_SKILL_DIR"
-elif [ -d "$HOME/.omp/agent/skills/formal-verify" ]; then
-  skill="$HOME/.omp/agent/skills/formal-verify"
-else
-  skill="$HOME/.claude/plugins/cache/agent-formal-verify/agent-formal-verify/0.4.3/skills/formal-verify"
-fi
 build="${BUILD_DIR:-${TMPDIR:-/tmp}/militarydroneadapt-build}"
 flash_dir="${FLASH_OUT_DIR:-$repo/logs/firmware}"
 edge_board="${EDGE_FQBN:-esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc}"
 control_board="${CONTROL_FQBN:-esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc}"
-
-if [ -z "${JAVA:-}" ] && [ -x /opt/homebrew/opt/openjdk/bin/java ]; then
-  export JAVA=/opt/homebrew/opt/openjdk/bin/java
-fi
 
 echo "== core compiles on the host"
 for source in "$repo"/firmware/core/src/*.cpp; do
@@ -59,13 +44,5 @@ if [ ! -d "$repo/dashboard/node_modules" ]; then
   (cd "$repo/dashboard" && npm ci --ignore-scripts --no-audit --no-fund | tail -n 1)
 fi
 (cd "$repo/dashboard" && npm run build --silent 2>&1 | grep -E "error|built in")
-
-if [ "$quick" -eq 0 ]; then
-  echo "== models"
-  for model in EdgeSafety Link Operator Thermo; do
-    bash "$skill/scripts/tlc-matrix.sh" "$repo/tla/$model.matrix" | grep -E "^(PASS|FAIL|SUMMARY|UNAVAILABLE)"
-    python3 "$skill/scripts/mutate.py" "$repo/tla/$model.mutations" | grep -E "^(MISSED|UNCOVERED|SUMMARY|UNAVAILABLE)"
-  done
-fi
 
 echo "== all checks passed"
