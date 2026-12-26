@@ -53,15 +53,25 @@
   <p class="lede">The mechanic wires one card, you test it while the next one is being wired. Order across the components: R1, K1, X1, S1, N2, T1, R2, R3, then the monitoring cards V1, W1, F2 in any order. Card F1 is optional. Card N1 is a fallback. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer.</p>
 <div class="gate"><b>SLA-05VDC: do not reuse the 12 V feed or the original input wiring.</b> Bench proposal only.</div><div class="figure"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 715" role="img" aria-labelledby="relay-title relay-desc">
 <title id="relay-title">R1B · Bench interface for dual SONGLE SLA-05VDC-SL-C module</title>
-<desc id="relay-desc">Duplicate this proposed inverting driver on each original pin only after confirming low-level trigger operation. The five volt supply, trigger reference, input bias and contact order need independent verification.</desc>
+<desc id="relay-desc">Photo, black screws at top: red and black on the orange block, teal and white at the first two green terminals, COM at right with entry hidden. Trace the leads. The two proposed drivers require verified LOW trigger, OFF bias, signal COM, selector settings and 5 V polarity. Check contact order separately.</desc>
 <rect width="900" height="715" rx="15" fill="#f3f2ec"/>
 <g font-family="Helvetica, Arial, sans-serif" fill="#172e3a" font-size="16">
-<rect width="900" height="93" rx="15" fill="#142e39"/><path fill="#142e39" d="M0 72h900v21H0z"/>
-<g fill="white"><text x="28" y="30" font-weight="bold" font-size="14" letter-spacing="2">R1B   /   EDGE BOARD                                         BENCH DESIGN   •   NOT AS-BUILT</text><text x="27" y="70" font-size="30" font-weight="bold">SONGLE SLA-05VDC-SL-C</text><text x="868" y="68" font-size="21" text-anchor="end">2 channels  /  5 V coils</text></g>
-<rect x="22" y="108" width="856" height="67" rx="8" fill="#ffe6ce"/>
-<g fill="#80360c"><text x="38" y="134" font-weight="bold">STOP · Isolate the old 12 V JD-VCC branch at its source. Do not connect it here.</text><text x="38" y="157">Verify module supply polarity, trigger COM and both selector positions. No live loads.</text></g>
-<rect x="22" y="191" width="856" height="322" rx="10" fill="white"/>
-<text x="40" y="221" font-size="20" font-weight="bold">One channel · build twice</text><text x="857" y="220" text-anchor="end" fill="#536571">Only for confirmed LOW-trigger inputs with OFF bias</text>
+<rect width="900" height="75" rx="15" fill="#142e39"/><path fill="#142e39" d="M0 54h900v21H0z"/>
+<g fill="white">
+  <text x="28" y="24" font-weight="bold" font-size="14" letter-spacing="2">R1B  /  EDGE BOARD</text>
+  <text x="872" y="24" text-anchor="end" font-weight="bold" font-size="14" letter-spacing="2">BENCH DESIGN · NOT AS-BUILT</text>
+  <text x="27" y="59" font-size="29" font-weight="bold">SONGLE SLA-05VDC-SL-C</text>
+  <text x="872" y="58" font-size="20" text-anchor="end">2 channels  /  5 V coils</text>
+</g>
+<rect x="22" y="86" width="856" height="57" rx="8" fill="#ffe6ce"/>
+<g fill="#80360c">
+  <text x="38" y="109" font-weight="bold">STOP · Isolate the old 12 V JD-VCC feed at its source. Never connect it to DC+.</text>
+  <text x="38" y="131">Verify 5 V, polarity, signal COM and both S1/S2 settings. Use dummy loads only.</text>
+</g>
+<text x="30" y="164" font-size="15"><tspan font-weight="bold">Photo · black screws at top:</tspan> orange block, left to right: red DC+, black DC−. Trace both before power.</text>
+<text x="30" y="184" font-size="15">Green block: teal CH1/IN1, white CH2/IN2, COM at right (entry hidden). The drivers below are proposed.</text>
+<rect x="22" y="197" width="856" height="316" rx="10" fill="white"/>
+<text x="40" y="225" font-size="20" font-weight="bold">One channel · build twice</text><text x="857" y="224" text-anchor="end" fill="#536571">Only for confirmed LOW-trigger inputs with OFF bias</text>
 <g fill="#edf3f4" stroke="#c1d1d7"><rect x="40" y="316" width="136" height="122" rx="8"/><rect x="643" y="250" width="215" height="203" rx="8"/></g>
 <g font-weight="bold"><text x="53" y="341">ESP32-S3</text><text x="53" y="376" fill="#1468a0">GPIO 7 or 10</text><text x="53" y="425">GND</text><text x="659" y="281" fill="#af3823">Supply +</text><text x="659" y="322" fill="#1468a0">IN1 or IN2</text><text x="659" y="375" fill="#80360c">Signal COM ?</text><text x="659" y="425">Supply −</text></g>
 <path d="M40 275H111M190 275H643" stroke="#b43d31" stroke-width="2.5" fill="none"/><rect x="111" y="265" width="79" height="20" fill="#fff" stroke="#b43d31" stroke-width="2"/><path d="M111 275H190" stroke="#b43d31" stroke-width="2"/>

@@ -1,41 +1,53 @@
 {
   "id": "F2B",
   "width": 680,
-  "height": 470,
-  "describe": "AICHI OF05ZAT flow sensor bench wiring to ESP32-S3 GPIO15: ESP32-S3 sits above the black and red AICHI OF05ZAT sensor. For the confirmed 4-wire -MR open-collector variant, RED connects to 3V3, WHT and BLU feedback join together to GPIO15 with a 4.7 kOhm pull-up resistor to 3V3, and BLK connects to GND. Yellow warning tags note to trace the photographed yellow 3-wire plug first, use a 3.3V comparator if the sensor is the -AR voltage-pulse variant, mount the red plate vertical, and verify fuel compatibility.",
+  "height": 478,
+  "describe": "AICHI OF05ZAT with three leads in a white jacket. Trace the cable and verify 3.3 V operation first. Only for confirmed three-wire open collector: Red to ESP32-S3 3V3, Black to GND, Yellow through a 4.7–10 kΩ pull-up to 3V3 and to GPIO15 after checking pulse peaks. For -AR instead, load Yellow with at least 10 kΩ to GND and use a 3.3 V comparator before GPIO15. Never use petrol for the bench test.",
   "parts": [
-    { "ref": "esp", "part": "esp32s3", "x": 150, "y": 54, "scale": 1.3, "rot": 0 },
-    { "ref": "r_pu", "part": "resistor", "x": 212, "y": 214, "scale": 0.72, "rot": 0 },
-    { "ref": "sensor", "part": "aichi_of05", "x": 168, "y": 286, "scale": 1.18, "rot": 0 }
+    { "ref": "esp", "part": "esp32s3", "x": 44, "y": 61, "scale": 1.24 },
+    { "ref": "pull", "part": "resistor_4k7", "x": 99, "y": 232.2, "scale": 0.78 },
+    { "ref": "sensor", "part": "aichi_of05", "x": 61.074, "y": 281, "scale": 1.1 }
   ],
   "wires": [
-    { "from": "esp.3V3", "to": "sensor.RED", "color": "red", "via": [[194.2, 221.6], [248.2, 221.6]] },
-    { "from": "r_pu.A", "to": [194.2, 221.6], "color": "red" },
-    { "from": "r_pu.B", "to": [294.8, 221.6], "color": "blue" },
-    { "from": "esp.GPIO15", "to": "sensor.WHT", "color": "blue", "via": [[294.8, 256], [269.5, 256]] },
-    { "from": "sensor.BLU", "to": [290.7, 256], "color": "blue" },
-    { "from": "esp.GND", "to": "sensor.BLK", "color": "black", "via": [[495.9, 256], [312, 256]] }
+    { "from": "esp.3V3", "to": "sensor.RED", "color": "red", "via": [[86.16, 273], [149.074, 273]] },
+    { "from": "esp.GPIO15", "to": "sensor.YEL", "color": "yellow" },
+    { "from": "esp.GND", "to": "sensor.BLK", "color": "black", "via": [[373.902, 273], [215.074, 273]] },
+    { "from": "pull.A", "to": [86.16, 240], "color": "red" },
+    { "from": "pull.B", "to": [182.074, 240], "color": "yellow" }
   ],
-  "junctions": [
-    [194.2, 221.6],
-    [294.8, 221.6],
-    [290.7, 256]
-  ],
+  "junctions": [[86.16, 240], [182.074, 240]],
   "tags": [
-    { "at": "esp.3V3", "text": "3V3", "dx": -34, "dy": 14 },
-    { "at": "esp.GPIO15", "text": "GPIO15 (scope 0–3.3V first)", "dx": 82, "dy": 14, "tone": "warn" },
-    { "at": "esp.GND", "text": "GND", "dx": 30, "dy": 14 },
-    { "at": "r_pu", "text": "4.7 kΩ pull-up (-MR only)", "dx": -108, "dy": 32 },
-    { "at": "sensor.RED", "text": "RED (+)", "dx": -48, "dy": 8 },
-    { "at": "sensor.WHT", "text": "WHT + BLU", "dx": 100, "dy": -12 },
-    { "at": "sensor.BLK", "text": "BLK (0V)", "dx": 108, "dy": 14 },
-    { "at": "sensor.IN", "text": "From filter / tank", "dx": -66, "dy": -24, "tone": "muted" },
-    { "at": "sensor.OUT", "text": "To carb (arrow →)", "dx": 74, "dy": -24, "tone": "muted" },
-    { "at": "sensor", "text": "Photo has yellow wire? Trace before power!", "dx": 230, "dy": 46, "tone": "warn" }
+    { "at": "esp.3V3", "text": "3V3", "dx": -32, "dy": 23 },
+    { "at": "esp.GPIO15", "text": "GPIO15 last", "dx": 65, "dy": 23 },
+    { "at": "esp.GND", "text": "GND", "dx": -33, "dy": 23 },
+    { "at": [134.1, 234], "text": "4.7 kΩ", "dy": -15, "size": 11.5 },
+    { "at": "sensor.RED", "text": "Red · +", "dx": -52, "dy": 12 },
+    { "at": [182.074, 250], "text": "Yellow · signal", "dx": 78 },
+    { "at": "sensor.BLK", "text": "Black · 0 V", "dx": 66, "dy": 12 },
+    { "at": "sensor.IN", "text": "IN", "dx": -24, "dy": 0, "tone": "muted" },
+    { "at": "sensor.OUT", "text": "OUT", "dx": 31, "dy": 0, "tone": "muted" },
+    { "at": [542, 113], "text": "Test Yellow ≤3.3V on meter first!", "tone": "warn", "size": 11.4 }
   ],
   "labels": [
-    { "x": 16, "y": 22, "text": "F2B · AICHI OF05ZAT Flow Sensor (Bench Wiring — Verify -MR vs -AR First)", "size": 12.5, "muted": false, "anchor": "start" },
-    { "x": 16, "y": 40, "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.", "size": 10.5, "muted": true, "anchor": "start" },
-    { "x": 16, "y": 456, "text": "Shown: -MR (4-wire open-collector). If -AR (3-wire voltage pulse), add ≥10 kΩ to GND + 3.3V comparator. Mount plate vertical; bench fluid first.", "size": 9.8, "muted": true, "anchor": "start" }
+    { "x": 20, "y": 26, "text": "F2B   /   AICHI OF05ZAT   ·   Three-wire bench check", "size": 16, "bold": true },
+    { "x": 20, "y": 44, "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.", "size": 11.4, "muted": true },
+    { "x": 426, "y": 70, "text": "1   Trace the leads with power off", "size": 13.2, "bold": true },
+    { "x": 426, "y": 89, "text": "Confirm polarity and 3.3 V operation.", "size": 12.4 },
+    { "x": 426, "y": 142, "text": "Keep GPIO15 unplugged. Measure", "size": 12.4 },
+    { "x": 426, "y": 159, "text": "Yellow against Black as fluid flows.", "size": 12.4 },
+    { "x": 426, "y": 176, "text": "Zero alone cannot identify the output.", "size": 12.4 },
+    { "x": 426, "y": 206, "text": "2   Choose one circuit", "size": 13.2, "bold": true },
+    { "x": 426, "y": 230, "text": "Open collector  ·  shown at left", "size": 12.7, "bold": true },
+    { "x": 426, "y": 249, "text": "Only if confirmed, add a 4.7–10 kΩ", "size": 12.4 },
+    { "x": 426, "y": 266, "text": "pull-up from Yellow to 3V3.", "size": 12.4 },
+    { "x": 426, "y": 293, "text": "AICHI -AR  ·  voltage pulses", "size": 12.7, "bold": true },
+    { "x": 426, "y": 312, "text": "Instead, fit ≥10 kΩ from Yellow to GND.", "size": 12.4 },
+    { "x": 426, "y": 329, "text": "Use a 3.3 V comparator, not a direct", "size": 12.4 },
+    { "x": 426, "y": 346, "text": "wire from Yellow to GPIO15.", "size": 12.4 },
+    { "x": 426, "y": 376, "text": "3   Check peaks before GPIO15", "size": 13.2, "bold": true },
+    { "x": 426, "y": 395, "text": "A meter can miss spikes. Use a scope", "size": 12.4 },
+    { "x": 426, "y": 412, "text": "to verify pulses stay within 0–3.3 V.", "size": 12.4 },
+    { "x": 426, "y": 442, "text": "No petrol. Use approved test fluid.", "size": 12, "bold": true },
+    { "x": 426, "y": 459, "text": "Keep the plate vertical. Follow the arrow.", "size": 11.7, "muted": true }
   ]
 }

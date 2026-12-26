@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 54">
+  <defs>
+    <linearGradient id="nmos-body"><stop stop-color="#111214"/><stop offset=".26" stop-color="#404143"/><stop offset=".35" stop-color="#313235"/><stop offset="1" stop-color="#17181a"/></linearGradient>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M31 15H42L51 7H64M31 27H64M31 39H42L51 47H64" stroke="#747579" stroke-width="5.4"/>
+    <path d="M31 14H42L51 6H64M31 26H64M31 38H42L51 46H64" stroke="#e2e4e7" stroke-width="1.8"/>
+  </g>
+  <path d="M12 3H35L38 6V48L35 51H12C-3 46-3 8 12 3Z" fill="url(#nmos-body)" stroke="#0e0e10"/>
+  <path d="M12 4V50M35 5V49" stroke="#535457"/>
+  <g font-family="Menlo, Consolas, monospace" font-size="10" font-weight="bold" fill="#f5f4ef">
+    <text x="26" y="18">D</text><text x="26" y="30.5">G</text><text x="26" y="43">S</text>
+    <text transform="translate(21 40) rotate(-90)" font-size="8" fill="#bcbfc4">N-FET</text>
+  </g>
+</svg>

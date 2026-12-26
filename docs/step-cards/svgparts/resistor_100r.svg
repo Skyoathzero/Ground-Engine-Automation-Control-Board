@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 20">
+  <defs>
+    <linearGradient id="resistor_100r-body" x2="0" y2="1"><stop stop-color="#b59363"/><stop offset=".28" stop-color="#ffe8b7"/><stop offset=".65" stop-color="#e3bf85"/><stop offset="1" stop-color="#96774f"/></linearGradient>
+    <linearGradient id="resistor_100r-lead" x2="0" y2="1"><stop stop-color="#686967"/><stop offset=".36" stop-color="#f9f9f7"/><stop offset="1" stop-color="#757679"/></linearGradient>
+  </defs>
+  <rect x="2" y="7.5" width="86" height="5" rx="2" fill="url(#resistor_100r-lead)" stroke="#888986" stroke-width=".7"/>
+  <path d="M17 4Q17 1 20 1H28L35 3H55L62 1H70Q73 1 73 4V16Q73 19 70 19H62L55 17H35L28 19H20Q17 19 17 16Z" fill="url(#resistor_100r-body)" stroke="#896842" stroke-width=".8"/>
+  <path fill="#813919" d="M23 1h5v18h-5z"/><path fill="#181616" d="M35 3h5v14h-5z"/><path fill="#813919" d="M47 3h5v14h-5z"/>
+  <path fill="#b28b28" d="M64 1h3v18h-3z"/><path d="M20 4h8l7 2h20l7-2h8" stroke="white" stroke-opacity=".4" stroke-width="1.6" fill="none"/>
+</svg>

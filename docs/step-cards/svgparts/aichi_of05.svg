@@ -1,44 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 126">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 170">
   <defs>
-    <linearGradient id="aichi-body" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#3b3f46"/>
-      <stop offset="100%" stop-color="#1c1f24"/>
+    <linearGradient id="aichi_of05-brass" x2="0" y2="1">
+      <stop stop-color="#966525"/><stop offset=".2" stop-color="#f6d07b"/><stop offset=".40" stop-color="#ffeda7"/><stop offset=".64" stop-color="#c5913d"/><stop offset=".9" stop-color="#83501a"/><stop offset="1" stop-color="#d19c48"/>
     </linearGradient>
-    <linearGradient id="aichi-brass" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#e3c46b"/>
-      <stop offset="50%" stop-color="#c39a3b"/>
-      <stop offset="100%" stop-color="#8b6b1f"/>
+    <linearGradient id="aichi_of05-blue" x2="0" y2="1">
+      <stop stop-color="#0e478e"/><stop offset=".34" stop-color="#4f9ff7"/><stop offset="1" stop-color="#1253a9"/>
     </linearGradient>
-    <linearGradient id="aichi-plate" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#cf2f2f"/>
-      <stop offset="100%" stop-color="#9e1b1b"/>
+    <linearGradient id="aichi_of05-jacket">
+      <stop stop-color="#aeada6"/><stop offset=".34" stop-color="#ffffff"/><stop offset=".7" stop-color="#f7f7f6"/><stop offset="1" stop-color="#bcbbb5"/>
     </linearGradient>
+    <linearGradient id="aichi_of05-case" x2=".2" y2="1">
+      <stop stop-color="#48494b"/><stop offset=".45" stop-color="#29292b"/><stop offset="1" stop-color="#121316"/>
+    </linearGradient>
+    <linearGradient id="aichi_of05-steel" x2=".5" y2="1">
+      <stop stop-color="#fcfcfc"/><stop offset=".58" stop-color="#c4c5c8"/><stop offset="1" stop-color="#8d9195"/>
+    </linearGradient>
+    <g id="aichi_of05-port" stroke-width=".8">
+      <rect x="37" y="98" width="24" height="20" rx="2" fill="#f6f5ec" stroke="#a8a69f"/>
+      <path d="M43 98l-2 20m6-20-2 20m6-20-2 20" stroke="#c4c3b9"/>
+      <rect x="6" y="97" width="23" height="22" rx="3" fill="url(#aichi_of05-brass)" stroke="#775021"/>
+      <path d="M12 97v22m3-22v22m5-22v22" stroke="#8e581b"/>
+      <path d="M23 96l3-4h13l3 4v24l-3 4H26l-3-4z" fill="url(#aichi_of05-brass)" stroke="#795224"/>
+      <path d="M23 100l3-8h13l3 8z" fill="#f5d588"/><path d="M23 116l3 8h13l3-8z" fill="#9c6824"/>
+      <path d="M23 100h19m-19 16h19" stroke="#936728"/><rect x="2" y="96" width="7" height="24" rx="2.2" fill="url(#aichi_of05-blue)" stroke="#234978"/>
+    </g>
+    <g id="aichi_of05-screw">
+      <circle r="8.2" fill="#121416" stroke="#5a5a5c"/><circle r="6.2" fill="url(#aichi_of05-steel)" stroke="#a2a5a9"/>
+      <path d="M-4 0h8M0-4v8" stroke="#454749" stroke-width="2.3"/>
+    </g>
   </defs>
   <g fill="none" stroke-linecap="round">
-    <path d="M 80 34 C 80 20 68 18 68 6" stroke="#2a2622" stroke-width="4.4"/>
-    <path d="M 90 34 C 90 20 86 18 86 6" stroke="#2a2622" stroke-width="4.4"/>
-    <path d="M 100 34 C 100 20 104 18 104 6" stroke="#2a2622" stroke-width="4.4"/>
-    <path d="M 110 34 C 110 20 122 18 122 6" stroke="#2a2622" stroke-width="4.4"/>
-    <path d="M 80 34 C 80 20 68 18 68 6" stroke="#d92b2b" stroke-width="2.8"/>
-    <path d="M 90 34 C 90 20 86 18 86 6" stroke="#f6f6f6" stroke-width="2.8"/>
-    <path d="M 100 34 C 100 20 104 18 104 6" stroke="#2f7de1" stroke-width="2.8"/>
-    <path d="M 110 34 C 110 20 122 18 122 6" stroke="#303030" stroke-width="2.8"/>
+    <path d="M105 27C105 16 80 23 80 4M110 27V4M115 27C115 16 140 23 140 4" stroke="#292623" stroke-width="5"/>
+    <path d="M105 27C105 16 80 23 80 4" stroke="#d92b2b" stroke-width="3.2"/>
+    <path d="M110 27V4" stroke="#f2c200" stroke-width="3.2"/>
+    <path d="M115 27C115 16 140 23 140 4" stroke="#1c1c1c" stroke-width="3.2"/>
   </g>
-  <rect x="4" y="68" width="12" height="20" rx="2" fill="#236bd4" stroke="#154287" stroke-width="1"/>
-  <rect x="16" y="64" width="24" height="28" rx="2" fill="url(#aichi-brass)" stroke="#6e5314" stroke-width="1"/>
-  <rect x="150" y="64" width="24" height="28" rx="2" fill="url(#aichi-brass)" stroke="#6e5314" stroke-width="1"/>
-  <rect x="174" y="68" width="12" height="20" rx="2" fill="#236bd4" stroke="#154287" stroke-width="1"/>
-  <rect x="38" y="34" width="114" height="86" rx="10" fill="url(#aichi-body)" stroke="#555b66" stroke-width="1.3"/>
-  <rect x="74" y="29" width="42" height="9" rx="2" fill="#e5e4de" stroke="#8a8980" stroke-width="0.9"/>
-  <g fill="#cfd5dc" stroke="#5b626c" stroke-width="1">
-    <circle cx="49" cy="45" r="4.5"/><circle cx="141" cy="45" r="4.5"/>
-    <circle cx="49" cy="109" r="4.5"/><circle cx="141" cy="109" r="4.5"/>
+  <rect x="102" y="25" width="16" height="33" rx="2" fill="url(#aichi_of05-jacket)" stroke="#97968e"/>
+  <rect x="99" y="45" width="22" height="13" rx="3" fill="url(#aichi_of05-jacket)" stroke="#97968e"/>
+  <use href="#aichi_of05-port"/><use href="#aichi_of05-port" transform="translate(220 0) scale(-1 1)"/>
+  <rect x="51" y="52" width="118" height="116" rx="14" fill="#141416" stroke="#40434a"/>
+  <rect x="52" y="52" width="116" height="113" rx="13" fill="url(#aichi_of05-case)" stroke="#606064"/>
+  <use href="#aichi_of05-screw" transform="translate(65 65) rotate(21)"/><use href="#aichi_of05-screw" transform="translate(155 65) rotate(-8)"/>
+  <use href="#aichi_of05-screw" transform="translate(65 152) rotate(-18)"/><use href="#aichi_of05-screw" transform="translate(155 152) rotate(35)"/>
+  <rect x="69" y="76" width="82" height="65" rx="2" fill="#e43632" stroke="#f67d71"/>
+  <g font-family="Helvetica, Arial, sans-serif" text-anchor="middle" fill="#181819" font-weight="bold">
+    <text x="110" y="92" font-size="14" letter-spacing="1.6" fill="#fff">AICHI</text>
+    <text x="110" y="104" font-size="9">FLOW SENSOR</text>
+    <text x="110" y="117" font-size="11.5">OF05ZAT</text>
+    <path d="M83 127h41v-4l13 6-13 6v-4H83z"/>
   </g>
-  <rect x="57" y="48" width="76" height="48" rx="4" fill="url(#aichi-plate)" stroke="#f5d3d3" stroke-width="1"/>
-  <g fill="#ffffff" font-family="Helvetica, Arial, sans-serif" text-anchor="middle">
-    <text x="95" y="63" font-size="11" font-weight="bold" letter-spacing="1">AICHI</text>
-    <text x="95" y="75" font-size="7.5">FLOW SENSOR</text>
-    <text x="95" y="88" font-size="9" font-weight="bold">OF05ZAT</text>
-  </g>
-  <path d="M 62 108 L 124 108 M 117 103 L 126 108 L 117 113" fill="none" stroke="#f2c200" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

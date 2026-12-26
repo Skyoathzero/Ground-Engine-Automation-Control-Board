@@ -1,0 +1,7 @@
+{
+  "id": "resistor_100r",
+  "w": 90,
+  "h": 20,
+  "pins": { "A": [4, 10], "B": [86, 10] },
+  "credit": "drawn for this project"
+}
