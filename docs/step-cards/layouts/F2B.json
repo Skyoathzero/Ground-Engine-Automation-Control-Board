@@ -1,0 +1,41 @@
+{
+  "id": "F2B",
+  "width": 680,
+  "height": 470,
+  "describe": "AICHI OF05ZAT flow sensor bench wiring to ESP32-S3 GPIO15: ESP32-S3 sits above the black and red AICHI OF05ZAT sensor. For the confirmed 4-wire -MR open-collector variant, RED connects to 3V3, WHT and BLU feedback join together to GPIO15 with a 4.7 kOhm pull-up resistor to 3V3, and BLK connects to GND. Yellow warning tags note to trace the photographed yellow 3-wire plug first, use a 3.3V comparator if the sensor is the -AR voltage-pulse variant, mount the red plate vertical, and verify fuel compatibility.",
+  "parts": [
+    { "ref": "esp", "part": "esp32s3", "x": 150, "y": 54, "scale": 1.3, "rot": 0 },
+    { "ref": "r_pu", "part": "resistor", "x": 212, "y": 214, "scale": 0.72, "rot": 0 },
+    { "ref": "sensor", "part": "aichi_of05", "x": 168, "y": 286, "scale": 1.18, "rot": 0 }
+  ],
+  "wires": [
+    { "from": "esp.3V3", "to": "sensor.RED", "color": "red", "via": [[194.2, 221.6], [248.2, 221.6]] },
+    { "from": "r_pu.A", "to": [194.2, 221.6], "color": "red" },
+    { "from": "r_pu.B", "to": [294.8, 221.6], "color": "blue" },
+    { "from": "esp.GPIO15", "to": "sensor.WHT", "color": "blue", "via": [[294.8, 256], [269.5, 256]] },
+    { "from": "sensor.BLU", "to": [290.7, 256], "color": "blue" },
+    { "from": "esp.GND", "to": "sensor.BLK", "color": "black", "via": [[495.9, 256], [312, 256]] }
+  ],
+  "junctions": [
+    [194.2, 221.6],
+    [294.8, 221.6],
+    [290.7, 256]
+  ],
+  "tags": [
+    { "at": "esp.3V3", "text": "3V3", "dx": -34, "dy": 14 },
+    { "at": "esp.GPIO15", "text": "GPIO15 (scope 0–3.3V first)", "dx": 82, "dy": 14, "tone": "warn" },
+    { "at": "esp.GND", "text": "GND", "dx": 30, "dy": 14 },
+    { "at": "r_pu", "text": "4.7 kΩ pull-up (-MR only)", "dx": -108, "dy": 32 },
+    { "at": "sensor.RED", "text": "RED (+)", "dx": -48, "dy": 8 },
+    { "at": "sensor.WHT", "text": "WHT + BLU", "dx": 100, "dy": -12 },
+    { "at": "sensor.BLK", "text": "BLK (0V)", "dx": 108, "dy": 14 },
+    { "at": "sensor.IN", "text": "From filter / tank", "dx": -66, "dy": -24, "tone": "muted" },
+    { "at": "sensor.OUT", "text": "To carb (arrow →)", "dx": 74, "dy": -24, "tone": "muted" },
+    { "at": "sensor", "text": "Photo has yellow wire? Trace before power!", "dx": 230, "dy": 46, "tone": "warn" }
+  ],
+  "labels": [
+    { "x": 16, "y": 22, "text": "F2B · AICHI OF05ZAT Flow Sensor (Bench Wiring — Verify -MR vs -AR First)", "size": 12.5, "muted": false, "anchor": "start" },
+    { "x": 16, "y": 40, "text": "ESP32-S3-DevKitC-1 layout shown. Check the labels printed on your board.", "size": 10.5, "muted": true, "anchor": "start" },
+    { "x": 16, "y": 456, "text": "Shown: -MR (4-wire open-collector). If -AR (3-wire voltage pulse), add ≥10 kΩ to GND + 3.3V comparator. Mount plate vertical; bench fluid first.", "size": 9.8, "muted": true, "anchor": "start" }
+  ]
+}

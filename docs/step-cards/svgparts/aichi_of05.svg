@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 126">
+  <defs>
+    <linearGradient id="aichi-body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3b3f46"/>
+      <stop offset="100%" stop-color="#1c1f24"/>
+    </linearGradient>
+    <linearGradient id="aichi-brass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e3c46b"/>
+      <stop offset="50%" stop-color="#c39a3b"/>
+      <stop offset="100%" stop-color="#8b6b1f"/>
+    </linearGradient>
+    <linearGradient id="aichi-plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#cf2f2f"/>
+      <stop offset="100%" stop-color="#9e1b1b"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke-linecap="round">
+    <path d="M 80 34 C 80 20 68 18 68 6" stroke="#2a2622" stroke-width="4.4"/>
+    <path d="M 90 34 C 90 20 86 18 86 6" stroke="#2a2622" stroke-width="4.4"/>
+    <path d="M 100 34 C 100 20 104 18 104 6" stroke="#2a2622" stroke-width="4.4"/>
+    <path d="M 110 34 C 110 20 122 18 122 6" stroke="#2a2622" stroke-width="4.4"/>
+    <path d="M 80 34 C 80 20 68 18 68 6" stroke="#d92b2b" stroke-width="2.8"/>
+    <path d="M 90 34 C 90 20 86 18 86 6" stroke="#f6f6f6" stroke-width="2.8"/>
+    <path d="M 100 34 C 100 20 104 18 104 6" stroke="#2f7de1" stroke-width="2.8"/>
+    <path d="M 110 34 C 110 20 122 18 122 6" stroke="#303030" stroke-width="2.8"/>
+  </g>
+  <rect x="4" y="68" width="12" height="20" rx="2" fill="#236bd4" stroke="#154287" stroke-width="1"/>
+  <rect x="16" y="64" width="24" height="28" rx="2" fill="url(#aichi-brass)" stroke="#6e5314" stroke-width="1"/>
+  <rect x="150" y="64" width="24" height="28" rx="2" fill="url(#aichi-brass)" stroke="#6e5314" stroke-width="1"/>
+  <rect x="174" y="68" width="12" height="20" rx="2" fill="#236bd4" stroke="#154287" stroke-width="1"/>
+  <rect x="38" y="34" width="114" height="86" rx="10" fill="url(#aichi-body)" stroke="#555b66" stroke-width="1.3"/>
+  <rect x="74" y="29" width="42" height="9" rx="2" fill="#e5e4de" stroke="#8a8980" stroke-width="0.9"/>
+  <g fill="#cfd5dc" stroke="#5b626c" stroke-width="1">
+    <circle cx="49" cy="45" r="4.5"/><circle cx="141" cy="45" r="4.5"/>
+    <circle cx="49" cy="109" r="4.5"/><circle cx="141" cy="109" r="4.5"/>
+  </g>
+  <rect x="57" y="48" width="76" height="48" rx="4" fill="url(#aichi-plate)" stroke="#f5d3d3" stroke-width="1"/>
+  <g fill="#ffffff" font-family="Helvetica, Arial, sans-serif" text-anchor="middle">
+    <text x="95" y="63" font-size="11" font-weight="bold" letter-spacing="1">AICHI</text>
+    <text x="95" y="75" font-size="7.5">FLOW SENSOR</text>
+    <text x="95" y="88" font-size="9" font-weight="bold">OF05ZAT</text>
+  </g>
+  <path d="M 62 108 L 124 108 M 117 103 L 126 108 L 117 113" fill="none" stroke="#f2c200" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

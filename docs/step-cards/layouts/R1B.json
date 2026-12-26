@@ -1,0 +1,64 @@
+{
+  "id": "R1B",
+  "width": 680,
+  "height": 585,
+  "describe": "Replacement 5V 30A SONGLE SLA-05VDC dual relay module bench wiring: 5V 30A relay module at top-left, ESP32-S3 at top-right. Left side power: 12V battery feeds 5.0V step-down through a 5A fuse (no 12V wire goes to the relay module); step-down 5V OUT+ feeds relay DC+ through a 5V branch fuse, and OUT- feeds relay DC- and the shared GND rail to ESP32-S3 GND. Right side signals: ESP32-S3 GPIO7 (starter) and GPIO10 (ignition) each drive an N-MOSFET through a 100 ohm gate resistor (with 10 kOhm gate-to-GND pull-down); MOSFET drains pull relay IN1 and IN2 low when GPIO is HIGH. Signal COM is left open with a yellow check-board warning. K1 and K2 top screws keep existing 10A arm-switch starter and 3A CDI loads (test with dummy loads first).",
+  "parts": [
+    { "ref": "relay", "part": "relay30a", "x": 28, "y": 84, "scale": 1.12, "rot": 0 },
+    { "ref": "esp", "part": "esp32s3", "x": 318, "y": 76, "scale": 1.14, "rot": 0 },
+    { "ref": "f_5v", "part": "fuse", "x": 54, "y": 286, "scale": 0.56, "rot": 90 },
+    { "ref": "sd", "part": "stepdown", "x": 40, "y": 384, "scale": 0.86, "rot": 180 },
+    { "ref": "f_12", "part": "fuse", "x": 186, "y": 424, "scale": 0.56, "rot": 0 },
+    { "ref": "bat", "part": "battery12", "x": 184, "y": 472, "scale": 0.62, "rot": 0 },
+    { "ref": "q1", "part": "npn", "x": 366, "y": 282, "scale": 0.72, "rot": 0 },
+    { "ref": "r1g", "part": "resistor", "x": 408, "y": 356, "scale": 0.54, "rot": 0 },
+    { "ref": "q2", "part": "npn", "x": 484, "y": 344, "scale": 0.72, "rot": 0 },
+    { "ref": "r2g", "part": "resistor", "x": 524, "y": 420, "scale": 0.54, "rot": 0 }
+  ],
+  "wires": [
+    { "from": "bat.POS", "to": "f_12.B", "color": "red", "via": [[206.3, 460], [244, 460], [244, 434.9]] },
+    { "from": "f_12.A", "to": "sd.IN+", "color": "red", "via": [[178, 434.9], [178, 441.9]] },
+    { "from": "bat.NEG", "to": "sd.IN-", "color": "black", "via": [[260.9, 370], [176, 370], [176, 388.9]] },
+    { "from": "sd.OUT+", "to": "f_5v.B", "color": "red", "via": [[28, 441.9], [28, 350], [64.9, 350]] },
+    { "from": "f_5v.A", "to": "relay.DC+", "color": "red", "via": [[64.9, 266], [68.3, 266]] },
+    { "from": "sd.OUT-", "to": "relay.DC-", "color": "black", "via": [[44.8, 362], [90.7, 362]] },
+    { "from": "sd.OUT-", "to": "esp.GND", "color": "black", "via": [[14, 388.9], [14, 558], [621.3, 558]] },
+    { "from": "esp.GPIO7", "to": "r1g.B", "color": "blue", "via": [[432.3, 224], [468, 224], [468, 361.7]] },
+    { "from": "r1g.A", "to": "q1.B", "color": "blue", "via": [[380.4, 361.7]] },
+    { "from": "q1.E", "to": [368.5, 558], "color": "black" },
+    { "from": "q1.C", "to": "relay.IN1", "color": "blue", "via": [[392.3, 350], [404, 350], [404, 266], [197.1, 266]] },
+    { "from": "esp.GPIO10", "to": "r2g.B", "color": "purple", "via": [[545.7, 250], [588, 250], [588, 425.7]] },
+    { "from": "r2g.A", "to": "q2.B", "color": "purple", "via": [[498.4, 425.7]] },
+    { "from": "q2.E", "to": [486.5, 558], "color": "black" },
+    { "from": "q2.C", "to": "relay.IN2", "color": "purple", "via": [[510.3, 410], [520, 410], [520, 296], [237.4, 296]] },
+    { "from": "relay.K1_COM", "to": [97.4, 56], "color": "red", "existing": true },
+    { "from": "relay.K1_NO", "to": [70.6, 56], "color": "red", "existing": true },
+    { "from": "relay.K2_COM", "to": [205, 56], "color": "red", "existing": true },
+    { "from": "relay.K2_NO", "to": [178.1, 56], "color": "red", "existing": true }
+  ],
+  "junctions": [
+    [44.8, 388.9],
+    [368.5, 558],
+    [486.5, 558]
+  ],
+  "tags": [
+    { "at": "relay.DC+", "text": "5V ONLY (no 12V)", "dx": 42, "dy": 14, "tone": "warn" },
+    { "at": "relay.COM", "text": "COM ? check board", "dx": -14, "dy": 66, "tone": "warn" },
+    { "at": "f_5v", "text": "5V fuse", "dx": -26, "dy": -10 },
+    { "at": "sd", "text": "Buck 5.0 V", "dx": -12, "dy": 46 },
+    { "at": "f_12", "text": "5 A", "dx": 0, "dy": -18 },
+    { "at": "esp.GPIO7", "text": "GPIO7 (Starter)", "dx": -42, "dy": 20 },
+    { "at": "esp.GPIO10", "text": "GPIO10 (Ign)", "dx": 22, "dy": 20 },
+    { "at": "esp.GND", "text": "GND", "dx": 22, "dy": 18 },
+    { "at": "q1", "text": "N-MOSFET 1 (+10k G-S)", "dx": -46, "dy": -32 },
+    { "at": "r1g", "text": "100 Ω", "dx": 6, "dy": 18 },
+    { "at": "q2", "text": "N-MOSFET 2 (+10k G-S)", "dx": -44, "dy": -32 },
+    { "at": "r2g", "text": "100 Ω", "dx": 6, "dy": 18 },
+    { "at": [84, 56], "text": "K1: 10A + arm → Starter", "dx": 22, "dy": -14, "tone": "warn" },
+    { "at": [191, 56], "text": "K2: 3A → CDI (meter COM/NO)", "dx": 106, "dy": -14, "tone": "warn" }
+  ],
+  "labels": [
+    { "x": 16, "y": 20, "text": "R1B · New 5V 30A SONGLE Relay (Bench Proposal — Old 12V Wire Removed)", "size": 12.2, "muted": false, "anchor": "start" },
+    { "x": 16, "y": 576, "text": "Set S1/S2 to L-trigger & 'relay level high' ONLY with this driver. Test dummy loads first. 30A is relay-only — keep 10A & 3A fuses.", "size": 9.8, "muted": true, "anchor": "start" }
+  ]
+}
