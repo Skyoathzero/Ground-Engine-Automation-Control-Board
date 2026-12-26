@@ -142,6 +142,16 @@ Set `knob full` a little below what `knob_mv` shows with the knob turned all the
 
 The knob opens the throttle only after it has been at idle with ignition wanted, and sends idle when its reading is in the broken-wire range. The rules are laws O1 to O23, V1 to V5 and H1 to H3 in `docs/laws.md`.
 
+### Match potentiometer travel to fuel-lever angle
+
+The potentiometer senses the controller knob, **not the lever**. The standard curve requests 18% of the servo pulse span halfway through the knob's usable range. RPM and fuel consumption cannot determine the lever angle. If the mechanism does not reliably return to physical idle at 1000 µs, do not use this profile. Inspect the servo supply, orientation, stops and linkage first.
+
+With the engine isolated from fuel, ignition and starter power, measure the knob voltage and corresponding servo pulse at three matching angle marks: closed, an intermediate angle and the intended end of travel. Use a separate, current-limited bench setup for lever measurements. Check the return to closed and ensure the linkage never binds. Do not infer these marks from a running engine.
+
+On the **control board alone**, before the edge has connected, with inputs enabled, rocker off, starter released and knob at idle, use `knob match <idle_mV> <mid_mV> <mid_us> <end_mV> <end_us>`. The idle mark is the end of the idle deadband, at least 150 mV. Voltages must increase up to at most 2700 mV. Pulses must increase from 1000 µs up to at most 2000 µs, by no more than 2 µs per mV. The middle pulse must clear the idle threshold. The profile interpolates between those marks and clamps at the end. It changes only the physical knob, not screen commands or the edge's own limits.
+
+The profile is saved separately and takes effect after a control-board reboot. Check `lever=matched` in `status` and verify the entire travel in both directions with loads isolated. `knob match clear` under the same offline conditions restores the standard curve on reboot. An unreadable or invalid stored profile disables the knob.
+
 ## Temperature sensor on the edge board
 
 A K-type thermocouple through a MAX6675 module wires to the edge board on pin `12` (`SCK`), pin `11` (`CS`) and pin `13` (`SO`). The `temp` feature is off at power-up with all three pins left as inputs, and is for monitoring only.

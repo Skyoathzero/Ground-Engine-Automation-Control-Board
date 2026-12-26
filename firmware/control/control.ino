@@ -7,6 +7,7 @@
 #include <esp_wifi.h>
 
 #include "engine_safety.h"
+#include "lever_map.h"
 #include "link_control.h"
 #include "link_frame.h"
 #include "operator_input.h"
@@ -132,6 +133,14 @@ constexpr uint8_t kKnobNoAnswerShown = 0xFE;
 uint8_t knob_refusal_shown = kNoKnobRefusalShown;
 KnobSampler knob_sampler = {};
 operator_input::KnobVoltage knob_voltage;
+constexpr char kLeverKey[] = "lever_map_v1";
+operator_input::LeverMap lever_map{};
+bool lever_configured = false;
+
+operator_input::KnobReading map_knob(uint16_t mv) {
+  if (!lever_configured) return operator_input::knob_reading(mv, knob_voltage);
+  return operator_input::matched_knob(mv, knob_voltage, lever_map);
+}
 
 void on_radio_sent(const esp_now_send_info_t*, esp_now_send_status_t status) {
   if (status == ESP_NOW_SEND_SUCCESS) {
@@ -461,10 +470,8 @@ void sample_knob(uint32_t now_ms) {
 
 operator_input::KnobReading read_knob(uint32_t now_ms) {
   sample_knob(now_ms);
-  const operator_input::KnobReading fresh =
-      operator_input::knob_reading(knob_sampler.fresh_mv, knob_voltage);
-  const operator_input::KnobReading smoothed =
-      operator_input::knob_reading(knob_smoothed_mv(), knob_voltage);
+  const auto fresh = map_knob(knob_sampler.fresh_mv);
+  const auto smoothed = map_knob(knob_smoothed_mv());
   const bool present = fresh.present && smoothed.present;
   if (!present && knob_sampler.present) {
     Serial.printf("[inputs] knob: reading %u mV is in the broken-wire range, throttle goes to idle. "
@@ -476,8 +483,9 @@ operator_input::KnobReading read_knob(uint32_t now_ms) {
   const uint16_t moved_us = smoothed.width_us > knob_sampler.steady_us
                                 ? smoothed.width_us - knob_sampler.steady_us
                                 : knob_sampler.steady_us - smoothed.width_us;
+  const uint16_t end_us = lever_configured ? lever_map.end_us : operator_input::kKnobFullWidthUs;
   const bool at_an_end = smoothed.width_us == operator_input::kKnobIdleWidthUs ||
-                         smoothed.width_us == operator_input::kKnobFullWidthUs;
+                         smoothed.width_us == end_us;
   if (moved_us >= knob_sampling::kSteadyBandUs || at_an_end) {
     knob_sampler.steady_us = smoothed.width_us;
   }
@@ -634,14 +642,18 @@ void print_status() {
   }
   Serial.printf("[inputs] enabled=%d cdi_switch=%d starter_button=%d screen_hold=%d wanted=%d knob=%s "
                 "knob_us=%u knob_mv=%u armed=%d told=%s idle_below_us=%u idle_below_mv=%u full_at_mv=%u fault_from_mv=%u "
-                "pins=%u,%u,%u\n",
+                "lever=%s pins=%u,%u,%u\n",
                 inputs_enabled, operator_seen.ignition_switch, starter_button_down,
                 screen_hold_asked, operator_state.ignition_wanted,
                 operator_input::knob_text(operator_seen.knob), operator_seen.knob_width_us,
                 inputs_enabled ? knob_smoothed_mv() : 0, operator_state.armed,
                 operator_input::told_text(operator_state.told),
-                operator_settings.knob_idle_below_us, knob_voltage.idle_below_mv,
-                knob_voltage.full_at_mv, knob_voltage.fault_from_mv, pins::kIgnitionSwitch,
+                operator_settings.knob_idle_below_us,
+                lever_configured ? lever_map.idle_mv : knob_voltage.idle_below_mv,
+                lever_configured ? lever_map.end_mv : knob_voltage.full_at_mv, knob_voltage.fault_from_mv,
+                !lever_configured ? "standard" :
+                  (operator_input::valid_lever_map(lever_map, knob_voltage) ? "matched" : "invalid"),
+                pins::kIgnitionSwitch,
                 pins::kStarterButton, pins::kKnobSignal);
 }
 
@@ -663,6 +675,7 @@ void print_help() {
   Serial.println("enable inputs | disable inputs | save   (CDI switch, starter button and throttle knob)");
   Serial.println("knob idle <width_us>   (a knob width below this is idle, 1010 to 1500; the knob opens the throttle only after it was at idle)");
   Serial.println("knob full <millivolts>   (the knob reading that means full throttle, 1000 to 2600 in steps of 100; status shows the reading as knob_mv)");
+  Serial.println("knob match <idle_mV> <mid_mV> <mid_us> <end_mV> <end_us> | knob match clear   (offline, effective after reboot)");
 }
 
 bool parse_number(const char* text, uint32_t& value) {
@@ -717,6 +730,45 @@ void handle_link(const char* action, const char* argument) {
     return;
   }
   Serial.println("usage: link peer <mac> | link peer none | link mac");
+}
+
+void configure_lever(const char* third, const char* fourth, char* cursor) {
+  if (telemetry_seen || !inputs_enabled || !knob_sampler.sampled ||
+      digitalRead(pins::kIgnitionSwitch) == LOW || digitalRead(pins::kStarterButton) == LOW ||
+      knob_sampler.fresh_mv > knob_voltage.idle_below_mv || knob_smoothed_mv() > knob_voltage.idle_below_mv) {
+    Serial.println("knob match: isolate the engine, power the control board alone with inputs on, rocker off, button released and knob at idle");
+    return;
+  }
+  if (third && strcmp(third, "clear") == 0 && !fourth) {
+    if (settings_store.isKey(kLeverKey) && !settings_store.remove(kLeverKey)) {
+      Serial.println("knob match: could not clear calibration");
+      return;
+    }
+    Serial.println("knob match: standard curve after control board reboot");
+    return;
+  }
+  const char* fields[] = {third, fourth, strtok_r(nullptr, " \t", &cursor),
+                          strtok_r(nullptr, " \t", &cursor), strtok_r(nullptr, " \t", &cursor)};
+  uint16_t values[5];
+  for (size_t index = 0; index < 5; ++index) {
+    uint32_t value = 0;
+    if (!parse_number(fields[index], value) || value > UINT16_MAX) {
+      Serial.println("usage: knob match <idle_mV> <mid_mV> <mid_us> <end_mV> <end_us>");
+      return;
+    }
+    values[index] = static_cast<uint16_t>(value);
+  }
+  const operator_input::LeverMap candidate{values[0], values[1], values[2], values[3], values[4]};
+  if (strtok_r(nullptr, " \t", &cursor) || !operator_input::valid_lever_map(candidate, knob_voltage) ||
+      candidate.middle_us < operator_settings.knob_idle_below_us) {
+    Serial.println("knob match: invalid landmarks, idle threshold or slope");
+    return;
+  }
+  if (settings_store.putBytes(kLeverKey, &candidate, sizeof(candidate)) != sizeof(candidate)) {
+    Serial.println("knob match: calibration write failed");
+    return;
+  }
+  Serial.println("knob match: saved for next control board boot; verify with engine isolated");
 }
 
 void handle_line(char* line) {
@@ -844,6 +896,14 @@ void handle_line(char* line) {
                   knob_voltage.full_at_mv);
     return;
   }
+  if (strcmp(first, "knob") == 0 && second && strcmp(second, "match") == 0) {
+    return configure_lever(third, fourth, cursor);
+  }
+  if (strcmp(first, "knob") == 0 && second && lever_configured &&
+      (strcmp(second, "full") == 0 || strcmp(second, "idle") == 0)) {
+    Serial.println("knob: clear the matched profile and reboot before changing the standard curve");
+    return;
+  }
   if (strcmp(first, "knob") == 0 && second != nullptr && strcmp(second, "idle") == 0) {
     uint32_t width_us = 0;
     if (parse_number(third, width_us) && knob_idle_setting_allowed(width_us)) {
@@ -962,6 +1022,14 @@ void setup() {
   const uint16_t saved_full_at_mv = settings_store.getUShort("knob_full", knob_voltage.full_at_mv);
   if (operator_input::knob_full_level_allowed(saved_full_at_mv)) {
     knob_voltage.full_at_mv = saved_full_at_mv;
+  }
+  lever_configured = settings_store.isKey(kLeverKey);
+  if (lever_configured &&
+      (settings_store.getBytes(kLeverKey, &lever_map, sizeof(lever_map)) != sizeof(lever_map) ||
+       !operator_input::valid_lever_map(lever_map, knob_voltage) ||
+       lever_map.middle_us < operator_settings.knob_idle_below_us)) {
+    lever_map = {};
+    Serial.println("knob match: invalid saved calibration, knob unavailable");
   }
   set_inputs_enabled(settings_store.getBool("inputs", false));
   const bool radio_ok = start_radio();
