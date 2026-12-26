@@ -11,7 +11,7 @@ constexpr uint16_t kTemperatureShift = 3;
 constexpr uint16_t kTemperatureMask = 0x0FFFu;
 
 bool bad_word(uint16_t word) {
-  return word == 0 || (word & kBitDummy) != 0 || (word & kBitDeviceId) != 0;
+  return (word >> 1) == 0 || (word & kBitDummy) != 0 || (word & kBitDeviceId) != 0;
 }
 
 }

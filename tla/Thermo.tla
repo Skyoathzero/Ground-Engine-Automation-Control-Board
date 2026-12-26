@@ -22,7 +22,7 @@ SampleWords ==
 
 Words == IF AllWords THEN 0..65535 ELSE SampleWords
 
-BadWord(w) == w = 0 \/ Bit15(w) = 1 \/ Bit1(w) = 1
+BadWord(w) == w \div 2 = 0 \/ Bit15(w) = 1 \/ Bit1(w) = 1
 
 ReadDue == ~taken \/ (now - takenAt >= ReadEvery)
 
@@ -84,7 +84,7 @@ ReadingNeedsGoodWord ==
     /\ Bit15(word) = 0
     /\ Bit2(word) = 0
     /\ Bit1(word) = 0
-    /\ word # 0
+    /\ Bits14to3(word) # 0
 
 OpenIsReported ==
   (taken /\ Bit15(word) = 0 /\ Bit1(word) = 0 /\ Bit2(word) = 1) =>
@@ -96,7 +96,7 @@ DecodeIsExact ==
 ReadingIsFresh ==
   /\ (Report.state = "ok" => taken /\ now - takenAt <= StaleAfter)
   /\ (Report.state = "stale" => taken /\ now - takenAt > StaleAfter)
-  /\ (taken /\ Bit15(word) = 0 /\ Bit2(word) = 0 /\ Bit1(word) = 0 /\ word # 0 /\ now - takenAt > StaleAfter
+  /\ (taken /\ Bit15(word) = 0 /\ Bit2(word) = 0 /\ Bit1(word) = 0 /\ Bits14to3(word) # 0 /\ now - takenAt > StaleAfter
         => Report.state = "stale")
 
 NothingBeforeFirstRead ==

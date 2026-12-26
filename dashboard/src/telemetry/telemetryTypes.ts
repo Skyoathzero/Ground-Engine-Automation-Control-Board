@@ -15,6 +15,10 @@ export type TemperatureFault =
   | 'OVERHEAT'
   | 'OPEN_PROBE'
   | 'NO_READING'
+  | 'CHECKING'
+  | 'UNSTABLE'
+  | 'INVALID_READING'
+  | 'RAW_ONLY'
   | 'REVERSED_POLARITY';
 
 export type GpsFixMode = 'NO_FIX' | '2D_FIX' | '3D_FIX' | 'RTK_FIX';
@@ -65,6 +69,7 @@ export interface SessionSummary {
   samples: number;
   peak_rpm: number;
   max_temp_c: number | null;
+  max_raw_temp_c?: number | null;
   max_flow_ml_min: number;
   fuel_used_ml: number;
   active?: boolean;
@@ -99,6 +104,7 @@ export interface TelemetrySnapshot {
   hallRpm: number;
   peakRpm: number;
   temperatureC: number | null;
+  rawTemperatureC?: number | null;
   temperatureTrendCPerSec: number;
   temperatureFault: TemperatureFault;
   throttlePercent: number;
@@ -133,6 +139,7 @@ export interface TelemetryHistoryPoint {
   rpm: number;
   speedKmh: number | null;
   temperatureC: number | null;
+  rawTemperatureC: number | null;
   throttlePercent: number;
   fuelPercent: number | null;
   flowMlPerMin: number | null;

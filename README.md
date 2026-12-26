@@ -154,6 +154,10 @@ save               # keep temp on at every power-up
 
 On the control board, the `[edge]` telemetry line ends with `temp=<state>` (or `temp=ok:<deg>`, for example `temp=ok:153.25`, `temp=open`). The telemetry frame size changed to carry the temperature fields, so both the edge and control boards must be flashed together.
 
+The temperature card and **Temp** graph use only fresh, stable measurements. The panel waits for three seconds of readings at startup and after a dropout. A change of 20°C or more within one second marks the signal unstable and restarts that wait. These are signal checks, not engine limits or a calibration. The stand treats a zero code as unavailable, so it cannot measure an ice bath. A high raw reading still warrants stopping and checking the probe, even if the signal is unstable.
+
+**Raw temp** and `temp_raw_celsius` retain the reported values. A blank `temp_celsius` is a gap, not zero. Replay checks older recordings without rewriting them. `max_temp_c` covers only stable samples, which may all be from before the engine started; `max_raw_temp_c` includes suspect readings. If the card says **Raw only**, the running panel predates these checks. Restart it only once the stand is safely shut down.
+
 ## Supply voltage, wind, fuel scale and fuel flow sensors on the edge board
 
 Five additional monitoring-only readings wire to six pins on the edge board. Cards V1, W1, F2 and the optional F1 in `docs/step-cards/build-monitoring.html` show the wiring and the test for voltage, wind and the fuel scale; the laws all five obey are in `docs/laws.md` under "Stand sensor laws".

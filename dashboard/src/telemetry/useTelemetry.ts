@@ -34,6 +34,7 @@ function snapshotToHistoryPoint(next: TelemetrySnapshot): TelemetryHistoryPoint 
     rpm: next.rpm,
     speedKmh: next.speedKmh,
     temperatureC: next.temperatureC,
+    rawTemperatureC: next.rawTemperatureC ?? null,
     throttlePercent: next.throttlePercent,
     fuelPercent: next.fuelPercent,
     flowMlPerMin: next.fuelFlowSensorState === 'OK' ? next.fuelFlowSensorMlPerMin : null,

@@ -88,6 +88,7 @@ export interface StandView {
   rpm_guard: boolean;
   temp_state: string;
   temp_celsius: number | null;
+  temp_raw_celsius?: number | null;
   cdi_volts_state: 'off' | 'ok' | 'over';
   cdi_volts: number | null;
   servo_volts_state: 'off' | 'ok' | 'over';
@@ -208,8 +209,6 @@ export function standViewToReplaySnapshot(
   const maxUs = view.max_us ?? DEFAULT_MAX_US;
   const edgeKnown = view.edge_heard;
   const rpm = edgeKnown ? view.rpm : 0;
-  const temperatureFault: TemperatureFault = edgeKnown ? temperatureFaultOf(view) : 'NO_READING';
-  const temperatureC = edgeKnown && view.temp_state === 'ok' ? view.temp_celsius : null;
   const cdiVoltsOverRange = edgeKnown && view.cdi_volts_state === 'over';
   const cdiVolts = edgeKnown && view.cdi_volts_state === 'ok' ? (view.cdi_volts ?? null) : null;
   const servoVoltsOverRange = edgeKnown && view.servo_volts_state === 'over';
@@ -257,9 +256,8 @@ export function standViewToReplaySnapshot(
     rawRpm: rpm,
     hallRpm: rpm,
     peakRpm: Math.max(peakRpmSoFar, rpm),
-    temperatureC,
+    ...temperatureReading(view),
     temperatureTrendCPerSec: 0,
-    temperatureFault,
     throttlePercent: view.throttle_percent ?? 0,
     throttleUs: view.throttle_us ?? idleUs,
     knobUs: view.inputs_on && view.knob !== 'none' ? view.knob_us : idleUs,
@@ -313,11 +311,24 @@ function phaseOf(view: StandView): EnginePhase {
   return view.rpm > 0 ? 'TURNING' : 'STOPPED';
 }
 
-function temperatureFaultOf(view: StandView): TemperatureFault {
-  if (view.temp_state === 'open') return 'OPEN_PROBE';
-  if (view.temp_state !== 'ok' || view.temp_celsius === null) return 'NO_READING';
-  if (view.temp_celsius >= DEFAULT_THRESHOLDS.tempCritC) return 'OVERHEAT';
-  return view.temp_celsius >= DEFAULT_THRESHOLDS.tempWarnC ? 'WARN_HIGH' : 'NOMINAL';
+function temperatureReading(view: StandView | null) {
+  const connected = view?.edge_heard && linkOf(view) === 'OK';
+  const state = connected ? view.temp_state : 'none';
+  const rawTemperatureC = connected && state !== 'stale' && state !== 'open'
+    ? (view.temp_raw_celsius ?? view.temp_celsius) : null;
+  const temperatureC = state === 'ok' && view?.temp_raw_celsius !== undefined &&
+    view.temp_celsius !== null && view.temp_celsius > 0 ? view.temp_celsius : null;
+  let temperatureFault: TemperatureFault;
+  if (state === 'open') temperatureFault = 'OPEN_PROBE';
+  else if (state === 'zero' || state === 'invalid' || rawTemperatureC === 0) temperatureFault = 'INVALID_READING';
+  else if (state === 'unstable') temperatureFault = 'UNSTABLE';
+  else if (state === 'checking') temperatureFault = 'CHECKING';
+  else if (rawTemperatureC === null) temperatureFault = 'NO_READING';
+  else if (temperatureC === null) temperatureFault = 'RAW_ONLY';
+  else if (temperatureC >= DEFAULT_THRESHOLDS.tempCritC) temperatureFault = 'OVERHEAT';
+  else if (temperatureC >= DEFAULT_THRESHOLDS.tempWarnC) temperatureFault = 'WARN_HIGH';
+  else temperatureFault = 'NOMINAL';
+  return { temperatureC, rawTemperatureC, temperatureFault };
 }
 
 function fuelStateOf(view: StandView): FuelState {
@@ -507,9 +518,7 @@ export class StandTransport implements EspTelemetryTransport {
       ? Math.max(0, Math.min(100, ((throttleUs - idleUs) / Math.max(1, maxUs - idleUs)) * 100))
       : view?.throttle_percent ?? 0;
     const rpm = edgeKnown ? view.rpm : 0;
-    const temperatureFault: TemperatureFault = edgeKnown ? temperatureFaultOf(view) : 'NO_READING';
-    const temperatureC =
-      edgeKnown && view.temp_state === 'ok' ? view.temp_celsius : null;
+    const temperature = temperatureReading(fresh);
     const nowMs = performance.now();
     const cdiVoltsOverRange = edgeKnown && view.cdi_volts_state === 'over';
     const cdiVolts = edgeKnown && view.cdi_volts_state === 'ok' ? (view.cdi_volts ?? null) : null;
@@ -551,7 +560,7 @@ export class StandTransport implements EspTelemetryTransport {
     const fuelFlowLitresPerHour =
       fuelFlowSensorState === 'OK' ? sensorFlowLitresPerHour : scaleFlowLitresPerHour;
     this.peakRpm = Math.max(this.peakRpm, rpm);
-    this.trackTemperature(temperatureC);
+    this.trackTemperature(temperature.temperatureC);
 
     return {
       timestampMs: Date.now(),
@@ -586,9 +595,8 @@ export class StandTransport implements EspTelemetryTransport {
       rawRpm: rpm,
       hallRpm: rpm,
       peakRpm: this.peakRpm,
-      temperatureC,
+      ...temperature,
       temperatureTrendCPerSec: this.temperatureTrendCPerSec,
-      temperatureFault,
       throttlePercent,
       throttleUs,
       knobUs: view !== null && view.inputs_on && view.knob !== 'none' ? view.knob_us : idleUs,

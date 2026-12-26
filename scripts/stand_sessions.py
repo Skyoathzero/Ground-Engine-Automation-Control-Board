@@ -5,6 +5,8 @@ import os
 import re
 import time
 
+from stand_temperature import TemperatureSignal
+
 REPOSITORY = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG_DIR = os.path.join(REPOSITORY, "logs")
 SESSIONS_DIR = os.path.join(LOG_DIR, "sessions")
@@ -46,6 +48,7 @@ CSV_COLUMNS = (
     "starter_button",
     "outputs_enabled",
     "turning_seconds",
+    "temp_raw_celsius",
 )
 
 
@@ -66,9 +69,14 @@ def update_summary(summary, ts_ms, t_ms, view):
     rpm = int(view.get("rpm") or 0)
     if rpm > summary["peak_rpm"]:
         summary["peak_rpm"] = rpm
-    temp = view.get("temp_celsius")
-    if isinstance(temp, (int, float)) and (summary["max_temp_c"] is None or temp > summary["max_temp_c"]):
-        summary["max_temp_c"] = round(float(temp), 2)
+    if view.get("edge_alive") and view.get("board") == "connected":
+        raw = view.get("temp_raw_celsius")
+        if raw is not None and (summary["max_raw_temp_c"] is None or raw > summary["max_raw_temp_c"]):
+            summary["max_raw_temp_c"] = raw
+        temp = view.get("temp_celsius")
+        if (view.get("temp_state") == "ok" and temp is not None
+                and (summary["max_temp_c"] is None or temp > summary["max_temp_c"])):
+            summary["max_temp_c"] = temp
     flow = view.get("flow_ml_min")
     if isinstance(flow, (int, float)) and flow > summary["max_flow_ml_min"]:
         summary["max_flow_ml_min"] = int(flow)
@@ -86,6 +94,7 @@ def empty_summary(session_id):
         "samples": 0,
         "peak_rpm": 0,
         "max_temp_c": None,
+        "max_raw_temp_c": None,
         "max_flow_ml_min": 0,
         "fuel_used_ml": 0,
     }
@@ -100,6 +109,7 @@ def write_meta(meta_path, summary):
 
 def scan_summary(session_id, data_path):
     summary = empty_summary(session_id)
+    temperature = TemperatureSignal()
     try:
         with open(data_path) as handle:
             for line in handle:
@@ -107,6 +117,7 @@ def scan_summary(session_id, data_path):
                 if not line:
                     continue
                 frame = json.loads(line)
+                temperature.assess_recording(frame)
                 update_summary(summary, int(frame.get("ts_ms", 0)), int(frame.get("t_ms", 0)), frame.get("view", {}))
     except (OSError, ValueError):
         return None
@@ -210,9 +221,9 @@ def list_sessions(active_id=None, sessions_dir=SESSIONS_DIR):
                     summary = json.load(handle)
             except (OSError, ValueError):
                 summary = None
-        if summary is None or not isinstance(summary, dict) or summary.get("samples", 0) <= 0:
+        if not isinstance(summary, dict) or summary.get("samples", 0) <= 0 or "max_raw_temp_c" not in summary:
             summary = scan_summary(session_id, data_path)
-            if summary is not None:
+            if summary is not None and session_id != active_id:
                 try:
                     write_meta(meta_path, summary)
                 except OSError:
@@ -233,6 +244,7 @@ def load_session(session_id, sessions_dir=SESSIONS_DIR):
         return None
     frames = []
     summary = empty_summary(session_id)
+    temperature = TemperatureSignal()
     try:
         with open(data_path) as handle:
             for line in handle:
@@ -243,6 +255,7 @@ def load_session(session_id, sessions_dir=SESSIONS_DIR):
                 view = frame.get("view")
                 if not isinstance(view, dict):
                     continue
+                temperature.assess_recording(frame)
                 ts_ms = int(frame.get("ts_ms", 0))
                 t_ms = int(frame.get("t_ms", 0))
                 frames.append({"ts_ms": ts_ms, "t_ms": t_ms, "view": view})

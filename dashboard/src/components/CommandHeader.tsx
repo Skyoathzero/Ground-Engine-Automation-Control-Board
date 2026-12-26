@@ -76,6 +76,10 @@ function getOverallStatus(
   }
   if (
     snapshot.temperatureFault === 'OVERHEAT' ||
+    snapshot.temperatureFault === 'UNSTABLE' ||
+    snapshot.temperatureFault === 'INVALID_READING' ||
+    (snapshot.temperatureC === null && (snapshot.interlocks.ignitionOn || snapshot.rpm > 0 ||
+      (snapshot.rawTemperatureC ?? 0) >= DEFAULT_THRESHOLDS.tempWarnC)) ||
     snapshot.temperatureFault === 'OPEN_PROBE' ||
     snapshot.temperatureFault === 'REVERSED_POLARITY'
   ) {

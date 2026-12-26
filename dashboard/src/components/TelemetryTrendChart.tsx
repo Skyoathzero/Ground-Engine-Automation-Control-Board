@@ -27,6 +27,7 @@ type ChartMetric =
   | 'flowMlPerMin'
   | 'fuelUsedMl'
   | 'temperatureC'
+  | 'rawTemperatureC'
   | 'throttlePercent'
   | 'fuelPercent'
   | 'windSpeedKmh'
@@ -69,6 +70,14 @@ const METRIC_OPTIONS: {
     max: DEFAULT_THRESHOLDS.tempMaxScaleC,
     limit: DEFAULT_THRESHOLDS.tempWarnC,
   },
+  {
+    key: 'rawTemperatureC',
+    label: 'Raw temp',
+    unit: '°C',
+    color: '#f97316',
+    max: DEFAULT_THRESHOLDS.tempMaxScaleC,
+    limit: DEFAULT_THRESHOLDS.tempWarnC,
+  },
   { key: 'throttlePercent', label: 'Throttle', unit: '%', color: '#22c55e', max: 100 },
   {
     key: 'fuelPercent',
@@ -96,7 +105,8 @@ export const TelemetryTrendChart: React.FC<TelemetryTrendChartProps> = ({
 }) => {
   const [selectedMetric, setSelectedMetric] = useState<ChartMetric>('rpm');
   const measured = METRIC_OPTIONS.filter(
-    (option) => history.length === 0 || history.some((point) => point[option.key] !== null)
+    (option) => history.length === 0 || history.some((point) => point[option.key] !== null ||
+      (option.key === 'temperatureC' && point.rawTemperatureC !== null))
   );
   const active = measured.find((item) => item.key === selectedMetric) ?? METRIC_OPTIONS[0];
 
@@ -104,7 +114,7 @@ export const TelemetryTrendChart: React.FC<TelemetryTrendChartProps> = ({
     .map((point) => point[active.key])
     .filter((value): value is number => value !== null);
 
-  const latestRaw = numericValues.length > 0 ? numericValues[numericValues.length - 1] : 0;
+  const latestRaw = history[history.length - 1]?.[active.key] ?? null;
   const peakRaw = numericValues.length > 0 ? Math.max(...numericValues) : 0;
   const yMax =
     active.key === 'flowMlPerMin' || active.key === 'fuelUsedMl'
@@ -117,12 +127,12 @@ export const TelemetryTrendChart: React.FC<TelemetryTrendChartProps> = ({
       : val.toFixed(active.key === 'fuelPercent' ? 0 : 1);
   return (
     <PanelCard
-      title={`Live Graph · ${formatMetric(latestRaw)} ${active.unit}`}
+      title={`${active.key === 'rawTemperatureC' ? 'Raw temp' : 'Live Graph'} · ${latestRaw === null ? '--' : formatMetric(latestRaw)} ${active.unit}`}
       testId="telemetry-chart-card"
       badge={
         <div className="chart-header-right">
           <span className="chart-peak-tag num">
-            High {formatMetric(peakRaw)} {active.unit}
+            High {numericValues.length ? formatMetric(peakRaw) : '--'} {active.unit}
           </span>
           <button
             type="button"

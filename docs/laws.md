@@ -141,14 +141,14 @@ The model checks every possible 16-bit word (`0x0000` to `0xFFFF`) for a single 
 
 | Law | Guarantee | Model name |
 |---|---|---|
-| T1 | A temperature is reported as valid only if the last word read has bit 15, bit 2 and bit 1 all zero and is not `0x0000`. | `ReadingNeedsGoodWord` |
+| T1 | A valid reading has bits 15, 2 and 1 clear and a nonzero temperature code in bits 14..3. Floating bit 0 cannot make a zero code valid. | `ReadingNeedsGoodWord` |
 | T2 | A word with bit 15 and bit 1 zero and bit 2 set is reported as `open`, never as a temperature. | `OpenIsReported` |
 | T3 | A valid temperature equals bits 14..3 of the last word read, in quarter degrees Celsius. | `DecodeIsExact` |
 | T4 | A temperature is reported as valid only if its word was read no longer ago than the staleness limit; an older good word is reported as `stale`. | `ReadingIsFresh` |
 | T5 | Before any word has been read, the report is `none`. | `NothingBeforeFirstRead` |
 | T6 | Two reads of the chip are never closer together than the read interval. | `ReadSpacing` |
 
-TLC result: 3 of 3 runs pass (397,731 states), 5 of 5 reachability checks pass, 12 of 12 planted bugs detected. All six laws are `model-only`.
+The `Thermo` matrix checks the six laws with two timing profiles and a sweep of every 16-bit word. The mutation checks include treating a floating low bit as a real temperature. These laws describe the model, not the probe's physical accuracy.
 
 ## Stand sensor laws
 
@@ -271,7 +271,7 @@ Result: 43 of 43 planted bugs are rejected by the law each names (`firmware/core
 - The relay module is assumed to switch on when its input is low. Every output pin stays an input until its feature is enabled, so a wrong assumption cannot switch anything at boot.
 - The arm switch in series with the starter relay is physical and outside the firmware.
 - Hold-to-crank from the panel rests on the keyboard repeating a held key, and from the dashboard on the page repeating "held" five times a second. The panel program sends `start off` about 0.7 s after the last repeat, so a tap cranks for about that long. With the inputs on, a panel program that dies while holding leaves the crank to law H2, 0.8 s. With the inputs off there is no H2: the crank then lasts until the edge's own crank limit.
-- The thermocouple chip ties the probe's negative wire to ground. A probe tip bonded to engine metal that shares the supply negative is reported to read 0 or jump; no law detects that, and a wrong but plausible reading is passed on as valid.
+- The thermocouple chip ties the probe's negative wire to ground. A probe tip bonded to engine metal that shares the supply negative is reported to read 0 or jump. The stand rejects a zero code and the panel flags abrupt jumps. Neither detects a stable but incorrect reading or establishes whether the probe is grounded.
 - The operator model assumes the control board's loop runs at least once between any two changes of its inputs, so no press or link drop is shorter than one loop.
 - The physical starter button and a `start` from a key or the screen are joined by a plain "or" in the control sketch before the operator step sees them. The laws treat the result as one button.
 - The width computed from the knob is sent to the edge unchanged, as a servo pulse width. The edge clamps it to its own idle and maximum limits.

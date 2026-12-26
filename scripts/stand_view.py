@@ -131,8 +131,12 @@ def engine_rows(view, paint):
     starter = paint("CRANKING", "yellow", "bold", *stale) if view["starter"] == "crank" \
         else paint(view["starter"], *stale)
     outputs = paint("enabled", *stale) if view["outputs_enabled"] else paint("NOT ENABLED", "red", "bold")
-    temperature = "%.2f C" % view["temp_celsius"] if view["temp_celsius"] is not None \
-        else "no reading (%s)" % view["temp_state"]
+    if view["temp_celsius"] is not None:
+        temperature = "%.2f C" % view["temp_celsius"]
+    elif view["temp_raw_celsius"] is not None:
+        temperature = "raw %.2f C (%s)" % (view["temp_raw_celsius"], view["temp_state"])
+    else:
+        temperature = "no reading (%s)" % view["temp_state"]
     return [
         row(paint, title, field(paint, "ignition", ignition), field(paint, "starter", starter),
             field(paint, "outputs", outputs)),

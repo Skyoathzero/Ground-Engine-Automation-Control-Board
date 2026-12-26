@@ -5,18 +5,23 @@ detects TypeOK
 
 mutation dummy bit 15 is ignored
 detects ReadingNeedsGoodWord
-- BadWord(w) == w = 0 \/ Bit15(w) = 1 \/ Bit1(w) = 1
-+ BadWord(w) == w = 0 \/ Bit1(w) = 1
+- BadWord(w) == w \div 2 = 0 \/ Bit15(w) = 1 \/ Bit1(w) = 1
++ BadWord(w) == w \div 2 = 0 \/ Bit1(w) = 1
 
 mutation device id bit 1 is ignored
 detects ReadingNeedsGoodWord
-- BadWord(w) == w = 0 \/ Bit15(w) = 1 \/ Bit1(w) = 1
-+ BadWord(w) == w = 0 \/ Bit15(w) = 1
+- BadWord(w) == w \div 2 = 0 \/ Bit15(w) = 1 \/ Bit1(w) = 1
++ BadWord(w) == w \div 2 = 0 \/ Bit15(w) = 1
 
 mutation all-zero word is accepted as zero degrees
 detects ReadingNeedsGoodWord
-- BadWord(w) == w = 0 \/ Bit15(w) = 1 \/ Bit1(w) = 1
+- BadWord(w) == w \div 2 = 0 \/ Bit15(w) = 1 \/ Bit1(w) = 1
 + BadWord(w) == Bit15(w) = 1 \/ Bit1(w) = 1
+
+mutation floating bit zero makes an empty reading valid
+detects ReadingNeedsGoodWord
+- BadWord(w) == w \div 2 = 0 \/ Bit15(w) = 1 \/ Bit1(w) = 1
++ BadWord(w) == w = 0 \/ Bit15(w) = 1 \/ Bit1(w) = 1
 
 mutation open thermocouple bit is ignored
 detects OpenIsReported

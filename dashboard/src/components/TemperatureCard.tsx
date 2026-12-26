@@ -14,13 +14,21 @@ export interface TemperatureCardProps {
 function formatTempStatus(fault: TemperatureFault): { label: string; tone: PillTone } {
   switch (fault) {
     case 'NOMINAL':
-      return { label: 'Safe', tone: 'go' };
+      return { label: 'Below warning', tone: 'go' };
     case 'WARN_HIGH':
       return { label: 'Hot', tone: 'warn' };
     case 'OVERHEAT':
       return { label: 'Overheating', tone: 'danger' };
     case 'OPEN_PROBE':
       return { label: 'No Sensor', tone: 'danger' };
+    case 'CHECKING':
+      return { label: 'Checking', tone: 'warn' };
+    case 'UNSTABLE':
+      return { label: 'Unstable', tone: 'danger' };
+    case 'INVALID_READING':
+      return { label: 'Check probe', tone: 'danger' };
+    case 'RAW_ONLY':
+      return { label: 'Raw only', tone: 'warn' };
     case 'NO_READING':
       return { label: 'No Reading', tone: 'neutral' };
     case 'REVERSED_POLARITY':
@@ -29,8 +37,11 @@ function formatTempStatus(fault: TemperatureFault): { label: string; tone: PillT
 }
 
 export const TemperatureCard: React.FC<TemperatureCardProps> = ({ snapshot }) => {
-  const { temperatureC, temperatureFault } = snapshot;
+  const { temperatureC, temperatureFault, rawTemperatureC } = snapshot;
+  const showRaw = temperatureC === null && rawTemperatureC != null;
+  const rawHigh = showRaw && rawTemperatureC >= DEFAULT_THRESHOLDS.tempWarnC;
   const status = formatTempStatus(temperatureFault);
+  const tone = rawHigh ? 'danger' : status.tone;
 
   const markerPercent =
     temperatureC === null
@@ -38,9 +49,9 @@ export const TemperatureCard: React.FC<TemperatureCardProps> = ({ snapshot }) =>
       : Math.max(0, Math.min(100, (temperatureC / DEFAULT_THRESHOLDS.tempMaxScaleC) * 100));
 
   const cardAura =
-    status.tone === 'danger'
+    tone === 'danger'
       ? 'card-aura-danger'
-      : status.tone === 'warn'
+      : tone === 'warn'
       ? 'card-aura-warn'
       : undefined;
 
@@ -49,12 +60,12 @@ export const TemperatureCard: React.FC<TemperatureCardProps> = ({ snapshot }) =>
       title="Temperature"
       testId="temp-card"
       className={cardAura}
-      badge={<StatusPill label={status.label} tone={status.tone} dot />}
+      badge={<StatusPill label={status.label} tone={tone} dot />}
     >
       <div className="simple-metric-body">
         <div className="big-value-group">
           <span
-            className={`big-number num text-tone-${status.tone}`}
+            className={`big-number num text-tone-${tone}`}
             data-testid="temp-value"
           >
             {temperatureC === null ? '--' : temperatureC.toFixed(0)}
@@ -73,15 +84,17 @@ export const TemperatureCard: React.FC<TemperatureCardProps> = ({ snapshot }) =>
             )}
           </div>
           <div className="scale-caption num">
-            <span>Safe</span>
+            <span>0°</span>
             <span>Hot {DEFAULT_THRESHOLDS.tempWarnC}°</span>
             <span>Limit {DEFAULT_THRESHOLDS.tempCritC}°</span>
           </div>
         </div>
 
         <div className="card-footer-line">
-          <span className="muted-label">Engine Heat</span>
-          <span className={`footer-val text-tone-${status.tone}`}>{status.label}</span>
+          <span className="muted-label">{showRaw ? (rawHigh ? 'Raw high' : 'Raw') : 'Engine Heat'}</span>
+          <span className={`footer-val text-tone-${tone}`}>
+            {showRaw ? `${rawTemperatureC.toFixed(2)} °C` : status.label}
+          </span>
         </div>
       </div>
     </PanelCard>

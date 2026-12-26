@@ -11,6 +11,7 @@ import tty
 import webbrowser
 
 import stand_sessions
+from stand_temperature import TemperatureSignal
 import stand_view
 import stand_web
 PORT_PATTERN = "/dev/cu.usbmodem*"
@@ -342,6 +343,7 @@ class Panel:
         self.drawn = []
         self.leaving = False
         self.fuel_points = []
+        self.temperature = TemperatureSignal()
 
     def open_log(self):
         try:
@@ -467,7 +469,8 @@ class Panel:
         edge = self.sections.get("edge", {})
         inputs = self.sections.get("inputs", {})
         features = edge.get("features", "").split(",")
-        temp_state, _, celsius = edge.get("temp", "none").partition(":")
+        edge_alive = self.edge_alive()
+        temp_state, celsius, raw_celsius = self.temperature.reading(edge_alive and bool(edge))
         cdi_volts_state, cdi_volts = parse_volts(edge.get("cdi_mv", "off"))
         servo_volts_state, servo_volts = parse_volts(edge.get("servo_mv", "off"))
         wind_state, wind_m_s = parse_wind(edge.get("wind_cms", "off"))
@@ -478,7 +481,7 @@ class Panel:
         return {
             "status_count": self.status_count,
             "board": board,
-            "edge_alive": self.edge_alive(),
+            "edge_alive": edge_alive,
             "edge_heard": bool(edge),
             "rpm": self.number("edge", "rpm"),
             "engine": edge.get("engine", "?"),
@@ -494,7 +497,8 @@ class Panel:
             "outputs_enabled": "ign" in features and "starter" in features,
             "rpm_guard": edge.get("guard") == "1",
             "temp_state": temp_state,
-            "temp_celsius": float(celsius) if temp_state == "ok" and celsius else None,
+            "temp_celsius": celsius,
+            "temp_raw_celsius": raw_celsius,
             "cdi_volts_state": cdi_volts_state,
             "cdi_volts": cdi_volts,
             "servo_volts_state": servo_volts_state,
@@ -664,6 +668,7 @@ class Panel:
         tag, fields = parsed
         self.sections[tag] = fields
         if tag == "edge":
+            self.temperature.receive(fields.get("temp", "none"))
             self.record_fuel_sample(fields, time.time())
             return
         if tag != "link":
