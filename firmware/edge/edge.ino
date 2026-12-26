@@ -534,13 +534,21 @@ engine::Verdict set_fuel_full(bool verbose) {
   return engine::Verdict::Accepted;
 }
 
+bool store_flow_factor(uint32_t per_litre) {
+  if (settings_store.putUInt("flow_ppl", per_litre) != sizeof(per_litre)) {
+    Serial.println("flow: calibration write failed; factor unchanged");
+    return false;
+  }
+  flow_pulses_per_litre = per_litre;
+  return true;
+}
+
 engine::Verdict set_flow_factor(uint32_t pulses_per_litre, bool verbose) {
   if (pulses_per_litre == 0 || pulses_per_litre > fuel_flow::kHighestPulsesPerLitre) {
     if (verbose) Serial.println("usage: flow factor <1..10000000>");
     return engine::Verdict::RefusedUnknown;
   }
-  flow_pulses_per_litre = pulses_per_litre;
-  settings_store.putUInt("flow_ppl", flow_pulses_per_litre);
+  if (!store_flow_factor(pulses_per_litre)) return engine::Verdict::RefusedUnknown;
   if (verbose) {
     Serial.printf("flow factor: saved %lu\n",
                   static_cast<unsigned long>(flow_pulses_per_litre));
@@ -556,23 +564,29 @@ engine::Verdict zero_flow_used(bool verbose) {
   return engine::Verdict::Accepted;
 }
 
-engine::Verdict set_flow_measured(uint32_t millilitres, bool verbose) {
+engine::Verdict measure_flow(uint32_t millilitres, bool save, bool verbose) {
   if (millilitres == 0 || millilitres > UINT16_MAX) {
-    if (verbose) Serial.println("flow measured: millilitres must be 1..65535");
+    if (verbose) Serial.println("flow: millilitres must be 1..65535");
     return engine::Verdict::RefusedUnknown;
   }
   if (!enabled(Feature::Flow)) {
-    if (verbose) Serial.println("flow measured: enable flow first");
+    if (verbose) Serial.println("flow: enable flow first");
     return engine::Verdict::RefusedFeatureOff;
   }
-  const uint32_t per_litre =
-      fuel_flow::pulses_per_litre_from(flow_total_pulses(), millilitres);
+  const uint32_t pulses = flow_total_pulses();
+  const uint32_t per_litre = fuel_flow::pulses_per_litre_from(pulses, millilitres);
   if (per_litre == 0) {
-    if (verbose) Serial.println("flow measured: no pulses counted or result out of range");
+    if (verbose) Serial.println("flow: no pulses counted or result out of range; nothing saved");
     return engine::Verdict::RefusedUnknown;
   }
-  flow_pulses_per_litre = per_litre;
-  settings_store.putUInt("flow_ppl", flow_pulses_per_litre);
+  if (!save) {
+    Serial.printf("flow check: pulses=%lu measured_ml=%lu candidate_per_litre=%lu "
+                  "current_per_litre=%lu (not saved)\n",
+                  static_cast<unsigned long>(pulses), static_cast<unsigned long>(millilitres),
+                  static_cast<unsigned long>(per_litre), static_cast<unsigned long>(flow_pulses_per_litre));
+    return engine::Verdict::Accepted;
+  }
+  if (!store_flow_factor(per_litre)) return engine::Verdict::RefusedUnknown;
   if (verbose) {
     Serial.printf("flow measured: saved per_litre=%lu\n",
                   static_cast<unsigned long>(flow_pulses_per_litre));
@@ -762,6 +776,7 @@ bool enable_feature(Feature feature) {
 }
 
 void disable_feature(Feature feature) {
+  if (feature == Feature::Ignition || feature == Feature::Starter) relay_check_running = false;
   switch (feature) {
     case Feature::Ignition:
       submit_local(engine::CommandKind::IgnitionOff);
@@ -837,10 +852,16 @@ engine::Verdict begin_relay_check() {
 }
 
 engine::Verdict confirm_relay_check() {
-  if (!relay_check_running && !relay_check_passed) return engine::Verdict::RefusedNoRelayCheck;
+  if ((!relay_check_running && !relay_check_passed) ||
+      !enabled(Feature::Ignition) || !enabled(Feature::Starter)) {
+    return engine::Verdict::RefusedNoRelayCheck;
+  }
+  if (!settings_store.putBool("relay_ok", true)) {
+    Serial.println("[relay] could not save approval");
+    return engine::Verdict::RefusedUnknown;
+  }
   relay_check_passed = true;
   relay_check_running = false;
-  settings_store.putBool("relay_ok", true);
   Serial.println("[relay] check passed: ign, starter and servo are enabled at every power-up");
   return engine::Verdict::Accepted;
 }
@@ -953,10 +974,13 @@ void print_status() {
                 static_cast<long>(fuel_calibration.counts_per_kilogram), fuel_full_grams,
                 pins::kScaleData, pins::kScaleClock);
   const fuel_flow::Reading flow = current_flow_reading();
-  Serial.printf("[flow] enabled=%d state=%s ml_min=%u used_ml=%u pulses=%lu per_litre=%lu pin=%u\n",
+  Serial.printf("[flow] enabled=%d state=%s ml_min=%u used_ml=%u pulses=%lu per_litre=%lu pin=%u "
+                "window_pulses=%lu window_ms=%lu\n",
                 enabled(Feature::Flow), fuel_flow::state_text(flow.state), flow.ml_per_min,
                 flow.used_ml, static_cast<unsigned long>(flow_total_pulses()),
-                static_cast<unsigned long>(flow_pulses_per_litre), pins::kFlowPulse);
+                static_cast<unsigned long>(flow_pulses_per_litre), pins::kFlowPulse,
+                static_cast<unsigned long>(flow_last_window_pulses),
+                static_cast<unsigned long>(flow_last_elapsed_ms));
 }
 
 void print_help() {
@@ -971,9 +995,10 @@ void print_help() {
   Serial.println("rpm source plug|sensor");
   Serial.println("fuel empty | fuel weight <grams> | fuel full");
   Serial.println("flow factor <1..10000000> | flow zero | flow measured <1..65535>");
+  Serial.println("flow check <mL> (preview only) | flow clear (remove saved calibration)");
   Serial.println("wind factor <1..65535>   (tenth of a millimetre of wind per pulse)");
   Serial.println("relay level low|high | relay check | relay ok");
-  Serial.println("  after relay ok, ign, starter and servo are enabled at every power-up");
+  Serial.println("  relay level resets approval; relay check enables outputs now; relay ok saves approval");
   Serial.println("link peer <aa:bb:cc:dd:ee:ff> | link peer none | link mac");
   Serial.println("log <safety|link|rpm|knob> on|off");
 }
@@ -1092,6 +1117,7 @@ engine::Verdict switch_feature_remotely(uint16_t index, bool on) {
     disable_feature(feature);
     return engine::Verdict::Accepted;
   }
+  if (feature == Feature::Flow && enabled(feature)) return engine::Verdict::Accepted;
   return enable_feature(feature) ? engine::Verdict::Accepted : engine::Verdict::RefusedFeatureOff;
 }
 
@@ -1325,6 +1351,10 @@ void handle_line(char* line) {
       zero_flow_used(true);
       return;
     }
+    if (second != nullptr && strcmp(second, "clear") == 0 && third == nullptr) {
+      if (store_flow_factor(0)) Serial.println("flow clear: calibration removed; pulse count retained");
+      return;
+    }
     if (second != nullptr && strcmp(second, "factor") == 0) {
       uint32_t per_litre = 0;
       if (!parse_number(third, per_litre)) {
@@ -1334,16 +1364,16 @@ void handle_line(char* line) {
       set_flow_factor(per_litre, true);
       return;
     }
-    if (second != nullptr && strcmp(second, "measured") == 0) {
+    if (second != nullptr && (strcmp(second, "measured") == 0 || strcmp(second, "check") == 0)) {
       uint32_t millilitres = 0;
-      if (!parse_number(third, millilitres)) {
-        Serial.println("usage: flow measured <1..65535>");
+      if (!parse_number(third, millilitres) || strtok_r(nullptr, " \t", &cursor) != nullptr) {
+        Serial.println("usage: flow check|measured <1..65535>");
         return;
       }
-      set_flow_measured(millilitres, true);
+      measure_flow(millilitres, strcmp(second, "measured") == 0, true);
       return;
     }
-    Serial.println("usage: flow factor <1..10000000> | flow zero | flow measured <1..65535>");
+    Serial.println("usage: flow factor <1..10000000> | flow zero | flow check|measured <mL> | flow clear");
     return;
   }
 
@@ -1354,10 +1384,18 @@ void handle_line(char* line) {
       return;
     }
     if (strcmp(third, "low") == 0 || strcmp(third, "high") == 0) {
-      relay_active_level = strcmp(third, "high") == 0 ? HIGH : LOW;
+      if (!settings_store.putBool("relay_ok", false)) {
+        Serial.println("relay level: could not clear boot approval; keep loads isolated");
+        return;
+      }
+      relay_check_running = false;
       relay_check_passed = false;
-      settings_store.putBool("relay_high", relay_active_level == HIGH);
-      settings_store.putBool("relay_ok", false);
+      const bool active_high = strcmp(third, "high") == 0;
+      if (!settings_store.putBool("relay_high", active_high)) {
+        Serial.println("relay level: approval cleared but polarity not saved; keep loads isolated");
+        return;
+      }
+      relay_active_level = active_high ? HIGH : LOW;
       Serial.printf("relay level: active %s, relay check must be passed again\n", third);
       return;
     }
@@ -1368,7 +1406,6 @@ void handle_line(char* line) {
   }
 
   if (strcmp(first, "relay") == 0 && second != nullptr && strcmp(second, "ok") == 0) {
-    if (enabled(Feature::Ignition) && enabled(Feature::Starter)) relay_check_running = true;
     return report("relay ok", confirm_relay_check());
   }
 
@@ -1484,7 +1521,7 @@ void drain_radio() {
         } else if (frame.kind == peerlink::BoardFlowZero) {
           verdict = zero_flow_used(false);
         } else if (frame.kind == peerlink::BoardFlowMeasured) {
-          verdict = set_flow_measured(frame.value, false);
+          verdict = measure_flow(frame.value, true, false);
         } else if (command.kind != engine::CommandKind::None) {
           verdict = submit(command);
         }

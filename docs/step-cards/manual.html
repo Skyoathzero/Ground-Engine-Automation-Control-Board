@@ -63,17 +63,88 @@
   <div class="kicker">Build and test manual</div>
   <h1>Engine test stand<br>ESP32 remote start, stop and throttle</h1>
   <div class="sub">For the mechanic who wires it and the person who tests it.</div>
+  <div class="box stop"><b class="lead">New hardware: use R1B and F2B first.</b> The old 12 V relay diagrams and F2 connector do not apply to the SONGLE SLA-05VDC and AICHI OF05ZAT.</div>
   <div class="box">
-    <b>How to use this manual.</b> The mechanic wires one card at a time. The tester runs that card's test while the next card is being wired. Work the cards in this order: R1, K1, X1, S1, N2, T1, R2, R3, then V1, W1 and F2 in any order. Card F1 is optional. Card N2 is optional and comes last. Do not skip a failed test.
+    <b>Original prototype.</b> Check one card at a time. Stop at any failed test. N2 is the primary RPM circuit; N1 is the fallback.
   </div>
   <div class="box stop">
     <b class="lead">Not covered: running the engine.</b> This manual ends with the first crank with the spark plugs out. Starting the engine stays locked until the load on the propeller hub and the way the engine is stopped by hand are settled.
   </div>
-  <div class="meta">Firmware revision bc672a3 · 27 November 2026</div>
+  <div class="meta">Prototype baseline 28b9bfe · Retrofit drawings are conditional, not a wiring sign-off.</div>
+</section>
+<section class="chapter">
+  <h2>R1B · Replacement relay interface</h2>
+  <div class="figure"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 715" role="img" aria-labelledby="relay-title relay-desc">
+<title id="relay-title">R1B · Bench interface for dual SONGLE SLA-05VDC-SL-C module</title>
+<desc id="relay-desc">Duplicate this proposed inverting driver on each original pin only after confirming low-level trigger operation. The five volt supply, trigger reference, input bias and contact order need independent verification.</desc>
+<rect width="900" height="715" rx="15" fill="#f3f2ec"/>
+<g font-family="Helvetica, Arial, sans-serif" fill="#172e3a" font-size="16">
+<rect width="900" height="93" rx="15" fill="#142e39"/><path fill="#142e39" d="M0 72h900v21H0z"/>
+<g fill="white"><text x="28" y="30" font-weight="bold" font-size="14" letter-spacing="2">R1B   /   EDGE BOARD                                         BENCH DESIGN   •   NOT AS-BUILT</text><text x="27" y="70" font-size="30" font-weight="bold">SONGLE SLA-05VDC-SL-C</text><text x="868" y="68" font-size="21" text-anchor="end">2 channels  /  5 V coils</text></g>
+<rect x="22" y="108" width="856" height="67" rx="8" fill="#ffe6ce"/>
+<g fill="#80360c"><text x="38" y="134" font-weight="bold">STOP · Isolate the old 12 V JD-VCC branch at its source. Do not connect it here.</text><text x="38" y="157">Verify module supply polarity, trigger COM and both selector positions. No live loads.</text></g>
+<rect x="22" y="191" width="856" height="322" rx="10" fill="white"/>
+<text x="40" y="221" font-size="20" font-weight="bold">One channel · build twice</text><text x="857" y="220" text-anchor="end" fill="#536571">Only for confirmed LOW-trigger inputs with OFF bias</text>
+<g fill="#edf3f4" stroke="#c1d1d7"><rect x="40" y="316" width="136" height="122" rx="8"/><rect x="643" y="250" width="215" height="203" rx="8"/></g>
+<g font-weight="bold"><text x="53" y="341">ESP32-S3</text><text x="53" y="376" fill="#1468a0">GPIO 7 or 10</text><text x="53" y="425">GND</text><text x="659" y="281" fill="#af3823">Supply +</text><text x="659" y="322" fill="#1468a0">IN1 or IN2</text><text x="659" y="375" fill="#80360c">Signal COM ?</text><text x="659" y="425">Supply −</text></g>
+<path d="M40 275H111M190 275H643" stroke="#b43d31" stroke-width="2.5" fill="none"/><rect x="111" y="265" width="79" height="20" fill="#fff" stroke="#b43d31" stroke-width="2"/><path d="M111 275H190" stroke="#b43d31" stroke-width="2"/>
+<text x="40" y="256" fill="#af3823" font-weight="bold">Switched 5 V</text><text x="205" y="264" fill="#af3823">Branch fuse sized for wiring and load</text>
+<g fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path stroke="#1468a0" d="M176 370H205l5-6 9 12 9-12 9 12 9-12 5 6H386M438 343V316H643"/>
+<path stroke="#263c47" d="M176 419H643M294 370v9l-5 4 10 6-10 6 10 6-5 4v14M386 346v48M397 343v12m0 9v12m0 9v12M397 349h41v-6M397 391h41v28M397 370h41v21"/></g>
+<path fill="#263c47" d="M404 370l12-6v12z"/><circle cx="294" cy="370" r="4" fill="#1468a0"/><circle cx="294" cy="419" r="4"/><circle cx="438" cy="419" r="4"/><circle cx="438" cy="391" r="3.5"/>
+<path d="M643 369h-43" fill="none" stroke="#af5c1e" stroke-width="2.5" stroke-dasharray="5 4"/><circle cx="596" cy="369" r="5" fill="white" stroke="#af5c1e" stroke-width="2"/>
+<text x="205" y="351">100 Ω</text><text x="231" y="401">10 kΩ</text><text x="342" y="360">G</text><text x="416" y="338">D</text><text x="416" y="410">S</text><text x="454" y="341" font-weight="bold">N-MOSFET</text><text x="454" y="365" fill="#80360c">Verify first</text><text x="454" y="409" font-size="14">Logic return</text><text x="454" y="306" font-size="14" fill="#1468a0">Verify idle HIGH bias</text>
+<text x="40" y="473" font-weight="bold">GPIO HIGH → transistor conducts → input LOW. No direct 5 V connection to the ESP.</text>
+<text x="40" y="497" fill="#435764">Use a device rated at the available gate voltage and measured trigger current. Not isolated.</text>
+<rect x="22" y="529" width="856" height="84" rx="10" fill="#dfeae8"/>
+<g font-weight="bold"><text x="40" y="559">GPIO7    →   driver 1   →   CH1 / IN1</text><text x="40" y="591">GPIO10  →   driver 2   →   CH2 / IN2</text></g>
+<text x="401" y="559">Starter control only · keep arm switch and fuse</text><text x="401" y="591">Ignition · retain existing protection and isolation</text>
+<text x="28" y="641">Trace COM/NO by function, not screw order. Signal COM is not a load contact.</text>
+<text x="28" y="665">Test dummy loads through power-up, reset, unplug and loss of link. Reject any false closure.</text>
+<text x="28" y="690" fill="#80360c" font-weight="bold">30 A is a relay marking, not a motor rating. Do not increase fuses or switch motor current.</text>
+</g></svg>
+</div>
+  <p>Before powering even the ESP32, isolate the starter, ignition and relay supply, release the servo linkage and switch the remote off. A saved approval survives firmware uploads. A GPIO setting cannot guarantee a safe state while unpowered.</p>
+  <p>On the isolated edge console record <code>status</code>. Disable ignition and starter outputs. Only for the verified inverting driver shown, <code>relay level high</code> sets the ESP side and clears boot approval. Check both selectors, input reference and release margin separately. Require a new dummy-load check before approval.</p>
+</section>
+<section class="chapter">
+  <h2>F2B · Replacement meter</h2>
+  <div class="figure"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 716" role="img" aria-labelledby="flow-title flow-desc">
+<title id="flow-title">F2B · AICHI OF05ZAT — choose one identified output</title>
+<desc id="flow-desc">Two alternative bench circuits. The voltage pulse version uses a load to ground and a comparator. The open collector version uses feedback and a pull-up. Both retain GPIO15. The photographed connector is not identified.</desc>
+<rect width="900" height="716" rx="15" fill="#f3f2ec"/>
+<g font-family="Helvetica, Arial, sans-serif" fill="#172e3a" font-size="16">
+<rect width="900" height="93" rx="15" fill="#142e39"/><path fill="#142e39" d="M0 72h900v21H0z"/>
+<g fill="#fff"><text x="28" y="30" font-size="14" font-weight="bold" letter-spacing="2">F2B   /   EDGE BOARD                                         BENCH DESIGN   •   NOT AS-BUILT</text><text x="27" y="70" font-size="30" font-weight="bold">AICHI OF05ZAT · pulse input</text><text x="868" y="68" font-size="21" text-anchor="end">GPIO15  ↓</text></g>
+<rect x="22" y="108" width="856" height="67" rx="8" fill="#ffe6ce"/>
+<g fill="#80360c"><text x="38" y="134" font-weight="bold">STOP · No suffix on the plate. The photographed yellow lead is not an OEM pinout.</text><text x="38" y="157">Keep unplugged until traced. Pick ONE confirmed circuit. Neither drawing is a plug face.</text></g>
+<rect x="22" y="191" width="856" height="201" rx="10" fill="white"/>
+<text x="40" y="220" font-size="20" font-weight="bold">A   /   -AR    Voltage pulses</text><text x="857" y="219" text-anchor="end" fill="#536571">3 cores · no direct GPIO connection</text>
+<g fill="#edf3f4" stroke="#c1d1d7"><rect x="40" y="242" width="147" height="118" rx="8"/><rect x="732" y="257" width="126" height="80" rx="8"/></g>
+<g text-anchor="end" font-weight="bold"><text x="174" y="267" fill="#af3823">Red  /  +</text><text x="174" y="306">White  /  OUT</text><text x="174" y="345">Black  /  0 V</text></g>
+<g stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#b43d31" d="M187 261H247"/><path stroke="#1468a0" d="M187 300H464M565 314H732"/><path stroke="#263c47" d="M187 339H277v13m-12 0h24m-19 5h14m-10 5h6M277 300v7l-5 3 10 5-10 5 10 5-5 3v11M464 283v62l101-31zM464 328h-48"/></g>
+<circle cx="277" cy="300" r="4" fill="#1468a0"/><circle cx="277" cy="339" r="4"/>
+<text x="257" y="267" fill="#af3823" font-weight="bold">3.3 V</text><text x="292" y="323">≥10 kΩ</text><text x="405" y="334" text-anchor="end">Vref</text><text x="470" y="305">+</text><text x="470" y="333">−</text><text x="478" y="267" font-weight="bold">3.3 V comparator</text><text x="580" y="303" fill="#1468a0">0–3.3 V</text><g text-anchor="middle"><text x="795" y="290" font-size="14">ESP32-S3</text><text x="795" y="319" font-weight="bold">GPIO15</text></g>
+<text x="40" y="381" font-size="15" fill="#435764">Non-inverting, push-pull output. Set hysteresis between measured LOW and HIGH. Common 0 V.</text>
+<rect x="22" y="408" width="856" height="194" rx="10" fill="white"/>
+<text x="40" y="438" font-size="20" font-weight="bold">B   /   -MR    NPN open collector</text><text x="857" y="437" text-anchor="end" fill="#536571">4 cores · same supply for sensor and pull-up</text>
+<g fill="#edf3f4" stroke="#c1d1d7"><rect x="40" y="455" width="181" height="130" rx="8"/><rect x="732" y="475" width="126" height="95" rx="8"/></g>
+<g text-anchor="end" font-weight="bold"><text x="209" y="478" fill="#af3823">Red  /  +</text><text x="209" y="515">White  /  OUT</text><text x="209" y="543">Blue  /  feedback</text><text x="209" y="573">Black  /  0 V</text></g>
+<g stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#b43d31" d="M221 472H467"/><path stroke="#1468a0" d="M221 509H732M221 537H304V509"/><path stroke="#263c47" d="M467 472v5l-5 3 10 5-10 5 10 5-5 3v11M221 567H694V550H732"/></g>
+<g fill="#1468a0"><circle cx="304" cy="509" r="4"/><circle cx="467" cy="509" r="4"/></g><circle cx="467" cy="472" r="4" fill="#b43d31"/>
+<text x="341" y="465" font-size="15" fill="#af3823" font-weight="bold">3.3 V</text><text x="486" y="493">4.7 kΩ pull-up</text><text x="325" y="542" fill="#435764">Join feedback to OUT · sink ≤6 mA total</text><g text-anchor="middle" font-weight="bold"><text x="795" y="515">GPIO15</text><text x="795" y="555">GND</text></g>
+<text x="28" y="630" font-weight="bold">Scope the signal before attaching GPIO15. Confirm one falling edge per pulse.</text>
+<text x="28" y="654">Nominal 0.46 mL/pulse · compare 1,087 pulses per 500 mL. Do not assume calibration.</text>
+<text x="28" y="677" fill="#80360c">No petrol approval inferred. Not explosion-proof. Use an approved nonflammable bench fluid.</text>
+<text x="28" y="701" font-size="13" fill="#536571">Source: Aichi FZ01-359B1 pp. 1–4 · Handling manual ver. 4 §3 · Proposed interfaces, not manufacturer schematics</text>
+</g></svg>
+</div>
+  <p>Plate vertical, arrow downstream. Keep the sensor out of petrol service pending written compatibility for the entire wetted path and a restriction check. A stopped or disconnected sensor can also show zero.</p>
+  <p>Use the isolated edge USB console. Record the prior factor. <code>flow clear</code> removes it; <code>flow zero</code> resets volume only. After a measured bench sample, <code>flow check &lt;mL&gt;</code> previews without saving. Compare a second sample before saving a verified <code>flow factor</code>. The reference value is not a default.</p>
 </section>
 
 <section class="chapter">
-  <h2>1 · What is being built</h2>
+  <h2>1 · Original prototype · not the 5 V replacement</h2>
   <p>Two small computer boards talk to each other by radio.</p>
   <ul>
     <li><b>Edge board</b> (ESP32-S3) sits at the engine. It switches two relays, moves the throttle servo and counts engine revolutions.</li>
@@ -2454,7 +2525,7 @@
 </section>
 
 <section class="chapter">
-  <h2>2 · Power</h2>
+  <h2>2 · Original 12 V relay only · not SLA-05VDC</h2>
   <p>The relay module needs two supplies, each on its own pin, and they must never touch:</p>
   <table>
     <tr><th>Supply</th><th>Pin</th><th>Job</th></tr>
@@ -3768,14 +3839,14 @@
 <section class="chapter">
   <h2>3 · Rules at the stand</h2>
   <ul>
-    <li>Jumper cap off the relay module before the battery is connected.</li>
+    <li>Only the original JD-VCC module has the supply jumper shown. Never transfer its supply to the replacement.</li>
     <li>A fuse in every wire that leaves battery +, as close to the battery as possible.</li>
     <li>The six relay screw terminals stay empty until cards R2 and R3.</li>
     <li>Fuel tap shut for every card in this manual.</li>
     <li>For any card that turns the engine: both spark plugs out of the heads, pushed into their caps and lying on bare engine metal, away from the plug holes.</li>
     <li>Hands, sleeves and tools clear of the ring gear and the propeller hub whenever the starter is connected.</li>
-    <li>The edge board has no off switch of its own. To stop from the stand, cut its power, open the starter line's arm switch, or disconnect the CDI supply.</li>
-    <li>If a relay clicks when nobody sent a command, stop and disconnect the edge board's power.</li>
+    <li>Isolate starter and CDI power independently. Cutting ESP32 power alone can trigger a relay.</li>
+    <li>If a relay clicks without a command, stop and isolate all supplies.</li>
   </ul>
   <h3>The test tool</h3>
   <p>Everything is run from the computer the control board is plugged into, in the project folder:</p>
@@ -3799,20 +3870,19 @@
     <tr><td><code>?</code></td><td>The key list and the relay wiring checks</td></tr>
     <tr><td><code>q</code></td><td>STOP, then quit</td></tr>
   </table>
-  <h3>If a relay does not move</h3>
+  <h3>Original 12 V module only · not SLA-05VDC</h3>
   <table>
     <tr><th>What you see</th><th>What it means</th><th>What to do</th></tr>
     <tr><td>The tool says the edge is not answering</td><td>The edge board has no power or is out of range</td><td>Check its red power light, bring the boards within a few metres, power it off and on</td></tr>
     <tr><td>The tool says ON, the relay's LED lights, no click</td><td>The coil has no 12 V</td><td>Measure <code>JD-VCC</code> to <code>GND</code> on the 3-pin header: about 12 V. Check the fuse and both battery wires</td></tr>
     <tr><td>The tool says ON, no LED, no click</td><td>A wire between the ESP32 and the relay module is wrong</td><td>Check each wire by the white lettering: <code>5V</code> to <code>VCC</code>, <code>7</code> to <code>IN1</code>, <code>10</code> to <code>IN2</code>. Measure relay <code>VCC</code> to an ESP32 <code>G</code> pin: about 5 V</td></tr>
     <tr><td>Relay <code>VCC</code> reads well under 5 V</td><td>The ESP32's <code>5V</code> pin gives nothing out. Boards with two USB sockets marked <code>USB</code> and <code>COM</code> are made this way</td><td>Measure the ESP32's <code>5V</code> pin to <code>G</code>. If it is low, join the two pads marked <code>IN-OUT</code> on the underside of the board with a drop of solder</td></tr>
-    <tr><td>Still nothing</td><td>The wire may be on the wrong ESP32 pin</td><td>Pull the wire off ESP32 pin <code>10</code> and touch it to an ESP32 <code>G</code> pin: relay 2 must click</td></tr>
-    <tr><td>The relay moves the opposite way to what the tool says</td><td>The relay polarity setting is wrong</td><td>Stop and report it; it is corrected with <code>relay level high</code> on the edge console</td></tr>
+    <tr><td>Unexpected contact state</td><td>Polarity or interface not confirmed</td><td>Isolate loads. Check the input reference, trigger level and measured contacts. Never short a trigger to ground.</td></tr>
   </table>
 </section>
 
 <section class="chapter"><h2>4 · Build and test cards</h2><p>One card per page. Order: R1, K1, X1, S1, N2, T1, R2, R3, then V1, W1, F2. Card F1 is optional and card N1 is a fallback for N2.</p></section>  <article class="card first">
-    <header><span class="num">R1</span><h4>Relay module to the edge ESP32</h4><span class="tag">edge on USB power · screws empty</span></header>
+    <header><span class="num">R1</span><h4>Relay module to the edge ESP32</h4><span class="tag">Legacy 12 V module only · NOT SLA-05VDC</span></header>
     <div class="body">
       <svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 560" role="img" aria-label="ESP32-S3 5V to relay VCC, GPIO7 to IN1, GPIO10 to IN2. Battery plus through a 5 A fuse to relay JD-VCC, battery minus to relay GND on the 3-pin header. The ESP32-S3 is powered from a power bank over USB. The jumper cap is removed from the relay&#x27;s 3-pin header and all six screws stay empty.">
 <rect x="0" y="0" width="680" height="560" rx="8" fill="#e9e5de"/>
@@ -4958,7 +5028,7 @@
         <span class="who build">Mechanic builds</span>
         <ol><li><label><input type="checkbox"><span>Pull the small jumper cap off the relay's 3-pin header (<code>JD-VCC</code>, <code>VCC</code>, <code>GND</code>) and keep it. Do this before anything else: with the cap on, the battery's 12 V reaches the ESP32.</span></label></li><li><label><input type="checkbox"><span>With only its USB power connected, measure the edge ESP32's <code>5V</code> pin to a <code>G</code> pin. Reading: <span class="blank"></span> V. It must be about 5 V. A board with two USB sockets marked <code>USB</code> and <code>COM</code> reads far less until the two small pads marked <code>IN-OUT</code> on its underside are joined with a drop of solder.</span></label></li><li><label><input type="checkbox"><span>Place every wire by the white lettering on the relay board, not by its position in the picture: the pin order reads the other way round when the module is turned.</span></label></li><li><label><input type="checkbox"><span>ESP32 <code>5V</code> to relay <code>VCC</code>.</span></label></li><li><label><input type="checkbox"><span>ESP32 <code>GPIO7</code> to relay <code>IN1</code> (starter relay).</span></label></li><li><label><input type="checkbox"><span>ESP32 <code>GPIO10</code> to relay <code>IN2</code> (ignition relay).</span></label></li><li><label><input type="checkbox"><span>Battery + through a 5 A fuse to relay <code>JD-VCC</code>.</span></label></li><li><label><input type="checkbox"><span>Battery − to relay <code>GND</code> on the 3-pin header.</span></label></li><li><label><input type="checkbox"><span>Leave all six screw terminals empty.</span></label></li><li><label><input type="checkbox"><span>Connect the battery while the ESP32's USB cable is unplugged: no click. Then plug in its USB power: still no click.</span></label></li></ol>
         <span class="who test">You test</span>
-        <ol><li><label><input type="checkbox"><span>Control board on the computer. Run <code>python3 scripts/stand.py</code>: the panel's top line says <code>EDGE answering</code>.</span></label></li><li><label><input type="checkbox"><span>Press <code>e</code>: the panel shows <code>outputs enabled</code>, and no relay clicks.</span></label></li><li><label><input type="checkbox"><span>Press <code>i</code>: relay 2 clicks on, its LED lights and the panel shows <code>ignition ON</code>. Press <code>i</code> again: it lets go.</span></label></li><li><label><input type="checkbox"><span>Press <code>i</code> so relay 2 is on, then hold SPACE: relay 1 clicks on. Let go: it lets go. With the rocker and button wired and switched on, use them instead: the panel then refuses <code>i</code> and SPACE.</span></label></li><li><label><input type="checkbox"><span>With relay 2 on, unplug the control board from the computer: relay 2 lets go within about a second. Plug it back in; the panel finds it again by itself.</span></label></li><li><label><input type="checkbox"><span>If the panel shows <code>ignition ON</code> and the relay does not move, press <code>?</code> and follow what it prints.</span></label></li><li><label><input type="checkbox"><span>Only when every step worked: press <code>:</code> and type <code>relay ok</code>. From now on the edge accepts relay and throttle commands as soon as it has power.</span></label></li><li><label><input type="checkbox"><span>Unplug the edge board's USB power and plug it back in: no click while it starts.</span></label></li></ol>
+        <ol><li><label><input type="checkbox"><span>Control board on the computer. Run <code>python3 scripts/stand.py</code>: the panel's top line says <code>EDGE answering</code>.</span></label></li><li><label><input type="checkbox"><span>Press <code>e</code>: the panel shows <code>outputs enabled</code>, and no relay clicks.</span></label></li><li><label><input type="checkbox"><span>Press <code>i</code>: relay 2 clicks on, its LED lights and the panel shows <code>ignition ON</code>. Press <code>i</code> again: it lets go.</span></label></li><li><label><input type="checkbox"><span>Press <code>i</code> so relay 2 is on, then hold SPACE: relay 1 clicks on. Let go: it lets go. With the rocker and button wired and switched on, use them instead: the panel then refuses <code>i</code> and SPACE.</span></label></li><li><label><input type="checkbox"><span>With relay 2 on, unplug the control board from the computer: relay 2 lets go within about a second. Plug it back in; the panel finds it again by itself.</span></label></li><li><label><input type="checkbox"><span>If the panel shows <code>ignition ON</code> and the relay does not move, press <code>?</code> and follow what it prints.</span></label></li><li><label><input type="checkbox"><span>Only after an isolated contact test passes, <code>relay ok</code> saves approval for the next power-up. A change of polarity requires a new <code>relay check</code>.</span></label></li><li><label><input type="checkbox"><span>Unplug the edge board's USB power and plug it back in: no click while it starts.</span></label></li></ol>
         <p class="pass"><b>Pass</b> the relays move only on a command, and let go when the control board disappears.</p>
         <p class="stop"><b>Stop if</b> a relay clicks by itself, moves the opposite way to what the panel shows, or stays on after the control board is unplugged.</p>
       </div>
@@ -9700,7 +9770,7 @@
     </div>
   </article>
   <article class="card">
-    <header><span class="num">R2</span><h4>Ignition relay into the CDI power lead</h4><span class="tag">on the engine · this is the stop</span></header>
+    <header><span class="num">R2</span><h4>Ignition relay into the CDI power lead</h4><span class="tag">Legacy 12 V module only · NOT SLA-05VDC</span></header>
     <div class="body">
       <svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 478" role="img" aria-label="CDI supply battery POS to a 3 A fuse, fuse to relay 2 COM, relay 2 NO to CDI PWR_RED, existing black wire from CDI PWR_BLK to battery NEG, and ESP32-S3 GPIO10 to relay module IN2.">
 <rect x="0" y="0" width="680" height="478" rx="8" fill="#e9e5de"/>
@@ -10883,7 +10953,7 @@
     </div>
   </article>
   <article class="card">
-    <header><span class="num">R3</span><h4>Starter relay and arm switch</h4><span class="tag">on the engine · arm switch off</span></header>
+    <header><span class="num">R3</span><h4>Starter relay and arm switch</h4><span class="tag">Legacy 12 V module only · NOT SLA-05VDC</span></header>
     <div class="body">
       <svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 478" role="img" aria-label="ESP32-S3 GPIO7 to relay module IN1 in blue; battery POS to a 10 A fuse, fuse to arm switch COM, arm switch ON to relay 1 COM, and relay 1 NO to the starter control wire (marked uncertain) in red.">
 <rect x="0" y="0" width="680" height="478" rx="8" fill="#e9e5de"/>
@@ -13200,7 +13270,7 @@
     </div>
   </article>
   <article class="card">
-    <header><span class="num">F2</span><h4>Fuel flow sensor in the fuel hose</h4><span class="tag">on the engine · fuel off, engine cold</span></header>
+    <header><span class="num">F2</span><h4>Fuel flow sensor in the fuel hose</h4><span class="tag">Legacy sensor only · NOT OF05ZAT</span></header>
     <div class="body">
       <svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 416" role="img" aria-label="Fuel flow sensor on the edge ESP32-S3: sensor red to 3V3, sensor yellow signal to GPIO15, sensor black to GND. The sensor sits in the fuel hose between the tank and the carburettor, its arrow pointing to the carburettor.">
 <rect x="0" y="0" width="680" height="416" rx="8" fill="#e9e5de"/>
@@ -15276,7 +15346,7 @@
     <tr><td><code>limit caught 1000</code></td><td>Speed above which the engine counts as running</td></tr>
     <tr><td><code>starter on</code>, <code>starter off</code></td><td>Starter relay test, up to the crank limit, from this console only</td></tr>
     <tr><td><code>save</code></td><td>Remembers which of rpm, button, knob, led and link are enabled</td></tr>
-    <tr><td><code>relay level high</code></td><td>Only if a relay clicks at <code>relay check</code>: reverses the relay polarity setting</td></tr>
+    <tr><td><code>relay level low|high</code></td><td>Both relay outputs must be disabled. Match the verified ESP-side driver polarity. Clears approval.</td></tr>
   </table>
   <h3>What the answers mean</h3>
   <table>

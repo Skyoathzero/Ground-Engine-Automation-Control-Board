@@ -1,5 +1,7 @@
 # Step cards
 
+**Replacement hardware:** Start with [R1B · SONGLE 5 V](relay-5v.svg), [F2B · OF05ZAT](flow-of05.svg) and the [isolated bench checks](../../README.md#replacement-hardware). Legacy diagrams below are for the original prototype only. Do not transfer the old 12 V relay feed or assume the new flow connector pinout.
+
 ## Build guide: start here
 
 The short path, one component at a time. The mechanic wires a card, the tester runs its test while the next card is being wired. Order: R1, S1, N1, R2, R3.
@@ -61,7 +63,7 @@ The cards were written before the firmware and speak of separate test programs. 
 - **C7:** with the plugs out the engine spins faster than it will when cranking for real. If the cranking speed shown is near 1000 RPM the firmware takes it for a running engine and releases the starter early. Set `limit caught` above the cranking speed you read.
 - **D3:** there is no Wi-Fi page. Lose the link by unplugging the control board instead.
 - **D5:** the speed loop is not written yet.
-- **`save`:** keeps rpm, button, knob, led and link for the next power-up. Ignition, starter, servo and the test pulse never start enabled.
+- **`save`:** keeps sensor and link settings. A separate `relay ok` persists output approval and can enable ignition, starter and servo at boot.
 
 ## Redrawing a picture
 

@@ -35,7 +35,16 @@ def picture(card_id, instance):
     return svg
 
 
+def retrofit(name):
+    with open(os.path.join(ROOT, name + ".svg")) as drawing:
+        return '<div class="figure">%s</div>' % drawing.read()
+
+
 def card(number, title, tag, layout_id, build, test, passes, stop):
+    if number in ("R1", "R2", "R3"):
+        tag = "Legacy 12 V module only · NOT SLA-05VDC"
+    elif number == "F2":
+        tag = "Legacy sensor only · NOT OF05ZAT"
     return """  <article class="card">
     <header><span class="num">%s</span><h4>%s</h4><span class="tag">%s</span></header>
     <div class="body">
@@ -72,7 +81,7 @@ SECTIONS = [
           "Press `i` so relay 2 is on, then hold SPACE: relay 1 clicks on. Let go: it lets go. With the rocker and button wired and switched on, use them instead: the panel then refuses `i` and SPACE.",
           "With relay 2 on, unplug the control board from the computer: relay 2 lets go within about a second. Plug it back in; the panel finds it again by itself.",
           "If the panel shows `ignition ON` and the relay does not move, press `?` and follow what it prints.",
-          "Only when every step worked: press `:` and type `relay ok`. From now on the edge accepts relay and throttle commands as soon as it has power.",
+          "Only after an isolated contact test passes, `relay ok` saves approval for the next power-up. A change of polarity requires a new `relay check`.",
           "Unplug the edge board's USB power and plug it back in: no click while it starts."],
          "the relays move only on a command, and let go when the control board disappears.",
          "a relay clicks by itself, moves the opposite way to what the panel shows, or stays on after the control board is unplugged."),
@@ -276,9 +285,17 @@ def main():
     head = head.replace("</style>", EXTRA_CSS + "</style>")
     lede = "The mechanic wires one card, you test it while the next one is being wired. Order across the components: R1, K1, X1, S1, N2, T1, R2, R3, then the monitoring cards V1, W1, F2 in any order. Card F1 is optional. Card N1 is a fallback. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer."
     credit = '  <p class="credit">Part drawings: servo, step-down, meter, resistor, button, potentiometer, LED, transistor, capacitor, switch and fuse from the Fritzing parts library, CC BY-SA 3.0. The rest drawn for this project.</p>\n'
+    replacements = {
+        "Relay": ("relay-5v", "SLA-05VDC: do not reuse the 12 V feed or the original input wiring."),
+        "Monitoring": ("flow-of05", "OF05ZAT: do not use the original F2 pinout or fuel procedure."),
+    }
     for section, cards in SECTIONS:
         parts = [head, "<body>\n", '<div class="tp">\n',
                  "  <h3>Build guide · %s</h3>\n" % section, '  <p class="lede">%s</p>\n' % lede]
+        if section in replacements:
+            name, warning = replacements[section]
+            parts.append('<div class="gate"><b>%s</b> Bench proposal only.</div>' % warning)
+            parts.append(retrofit(name))
         for spec in cards:
             parts.append(card(*spec))
         parts.append(credit)

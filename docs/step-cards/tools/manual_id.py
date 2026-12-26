@@ -97,13 +97,13 @@ EXTRA_CSS = """
 RULES = [
     "Kerjakan satu kartu sampai selesai. Centang tiap langkah. Urutan: R1, K1, X1, S1, N2, T1, R2, R3, lalu V1, W1, F2. F1 tidak wajib. N1 hanya cadangan.",
     "Pasang kabel menurut tulisan di papan, bukan menurut posisi di gambar.",
-    "Jumper di header 3-pin relay dilepas sebelum aki disambung.",
+    "Hanya modul lama memakai jumper JD-VCC. Jangan sambungkan jalur 12 V lama ke modul SLA-05VDC.",
     "Sekring di setiap kabel dari aki +, sedekat mungkin ke aki.",
     "Keenam sekrup relay kosong sampai kartu R2 dan R3.",
     "Keran bensin tutup di semua kartu.",
     "Kartu yang memutar mesin: kedua busi dilepas, dipasang di cop-nya, ditaruh di logam mesin.",
     "Tangan, lengan baju dan alat jauh dari ring gear dan hub baling-baling.",
-    "Relay klik sendiri: cabut daya ESP32, lapor.",
+    "Relay klik sendiri: putuskan sumber daya starter dan CDI secara terpisah. Mencabut ESP32 saja tidak aman.",
 ]
 
 EDGE_PINS = [
@@ -134,7 +134,7 @@ CONTROL_PINS = [
 
 CARDS = [
     {
-        "id": "R1", "layout": "R1", "title": "Modul relay ke ESP32 edge", "tag": "di mesin · sekrup kosong",
+        "id": "R1", "layout": "R1", "title": "Modul relay ke ESP32 edge", "tag": "relay lama saja · bukan SLA-05VDC",
         "note": "<b>Status:</b> R1 sudah jalan dengan `VCC` dari step-down. Itu hanya boleh selama sekrup kosong. Sebelum R2, kerjakan langkah 2 dan 3.",
         "build": [
             "Lepas jumper kecil di header 3-pin relay (`JD-VCC`, `VCC`, `GND`). Simpan.",
@@ -243,7 +243,7 @@ CARDS = [
         "stop": "angka turun saat dipanaskan, terbaca 0 terus, atau loncat-loncat saat mesin hidup.",
     },
     {
-        "id": "R2", "layout": "C4", "title": "Relay pengapian ke kabel daya CDI", "tag": "di mesin · ini tombol matinya",
+        "id": "R2", "layout": "C4", "title": "Relay pengapian ke kabel daya CDI", "tag": "relay lama saja · bukan SLA-05VDC",
         "note": "<b>Syarat:</b> relay `VCC` sudah dari pin `5V` ESP32 (kartu R1 langkah 2 dan 3).",
         "build": [
             "Buzzer di tiga sekrup relay 2, tanpa daya: dua yang bunyi = `COM` dan `NC`. Yang ketiga = `NO`. Tandai `NO`.",
@@ -259,7 +259,7 @@ CARDS = [
         "stop": "CDI terbaca di atas 12 V, atau ada tegangan saat relay 2 mati.",
     },
     {
-        "id": "R3", "layout": "C6", "title": "Relay starter dan saklar pengaman", "tag": "di mesin · saklar pengaman OFF",
+        "id": "R3", "layout": "C6", "title": "Relay starter dan saklar pengaman", "tag": "relay lama saja · bukan SLA-05VDC",
         "build": [
             "Cari kabel kontrol starter yang tipis, yang biasanya ke tombol start. Bukan kabel motor yang tebal.",
             "Aki dilepas. Ukur kabel itu ke aki −: [blank] Ω. Harus di atas 2 Ω.",
@@ -309,7 +309,7 @@ CARDS = [
         "stop": "angka di atas 0 saat mangkuk ditahan diam, atau loncat saat mesin hidup.",
     },
     {
-        "id": "F2", "layout": "F2", "title": "Sensor aliran bensin di selang bensin", "tag": "di mesin · bensin tutup, mesin dingin",
+        "id": "F2", "layout": "F2", "title": "Sensor aliran bensin di selang bensin", "tag": "sensor lama saja · bukan OF05ZAT",
         "build": [
             "Keran bensin tutup, mesin dingin, nampan dan lap di bawah selang. Tidak ada api atau percikan di dekatnya.",
             "Potong selang bensin di antara saringan bensin dan karburator. Panah di sensor menghadap karburator.",
@@ -424,20 +424,33 @@ def body():
 <section class="cover">
   <div class="kicker">Panduan rakit · perangkat keras saja</div>
   <h1>Stand uji mesin<br>ESP32 untuk start, stop dan gas</h1>
-  <div class="sub">Untuk mekanik. Perintah komputer tidak ada di sini; itu bagian penguji.</div>
+  <div class="sub"><b>Modul baru: lihat R1B dan F2B.</b> Jangan gunakan jalur relay 12 V atau kabel F2 lama.</div>
   <h3>Aturan di stand</h3>
   <div class="steps rules"><ol>%s</ol></div>
   %s
   %s
-  <div class="meta">Revisi %s · 27 November 2026</div>
+  <div class="meta">Acuan prototipe %s · Rangkaian baru belum diuji pada perangkat.</div>
 </section>
 <section class="chapter">
-  <h2>Rangkaian lengkap</h2>
+  <h2>R1B · Modul relay pengganti 5 V</h2>
+  %s
+  <p>Putuskan daya starter, CDI dan relay sebelum menyalakan ESP32. Lepaskan sambungan mekanis servo. Persetujuan lama bisa tetap tersimpan. Jangan sambungkan jalur JD-VCC 12 V lama.</p>
+  <p>Periksa polaritas catu, COM sinyal, kedua jumper dan kontak dengan beban uji. Gambar hanya untuk dua masukan aktif rendah dengan penggerak pembalik. Jika ada kontak menutup sendiri saat daya dipasang, dicabut atau direset, hentikan pengujian.</p>
+</section>
+<section class="chapter">
+  <h2>F2B · Sensor aliran pengganti OF05ZAT</h2>
+  %s
+  <p>Pastikan tipe AR atau MR dan telusuri setiap kabel. Jangan menebak fungsi kabel kuning. Uji bentuk pulsa sebelum menghubungkan GPIO15. Posisi label tegak, panah searah aliran.</p>
+  <p>Gunakan cairan uji yang disetujui dan tidak mudah terbakar. Kesesuaian dengan bensin dan oli 2T belum terbukti. Sensor tidak tahan ledakan. Pembacaan nol juga bisa berarti kabel terlepas.</p>
+</section>
+<section class="chapter">
+  <h2>Rangkaian prototipe lama · bukan untuk SLA-05VDC</h2>
   <div class="figure tall">%s<p class="caption">Kartu relay, servo, RPM dan tombol stop jadi satu. Garis putus-putus sudah terpasang di mesin. Papan kontrol ada di kartu K1. Sensor suhu, tegangan, angin dan timbangan bensin ada di kartu T1, V1, W1, F2 dan F1.</p></div>
 </section>
 %s
 """ % (rules, pin_table("Pin ESP32 edge (di mesin)", EDGE_PINS), pin_table("Pin ESP32 kontrol (di meja)", CONTROL_PINS),
-       manual.git_revision(), full_svg, "".join(card(spec) for spec in CARDS))
+       manual.git_revision(), manual.build_guide.retrofit("relay-5v"), manual.build_guide.retrofit("flow-of05"),
+       full_svg, "".join(card(spec) for spec in CARDS))
 
 
 def main():

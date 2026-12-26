@@ -62,15 +62,15 @@ a key that cannot work says why in one line and the panel carries on.
   + or -       throttle %d percent up or down
   0            throttle to idle
   x            STOP: ignition off, starter off, throttle idle
-  e            enable the edge's outputs (relay check). No relay should click.
+  e            enable ignition, starter and servo outputs NOW (relay check)
   s            switch the edge's RPM and temperature reading on by radio, and keep them on
   b            knob, CDI switch and starter button on, or off if they are on
   d            open the dashboard in the browser
-  :            type any board command, for example  relay ok  or  edge crank 30  or  edge guard on
+  :            type a control board command, for example  status  or  edge enable flow
   ?            this text and the relay wiring checks
   q            STOP, then quit
 
-Relay click test: press e once, then i for relay 2, then hold SPACE for relay 1.
+Before any relay check isolate both loads, disarm the starter and disconnect the servo linkage.
 The keys, the screen in the browser and the physical controls all work at the same time and
 do the same thing at the edge. The CDI switch is the boss of ignition: at O ignition is off
 and neither i nor the screen can switch it on. At I it is on, and i, the screen button or a
@@ -81,25 +81,17 @@ RPM protection off means the edge shows RPM but does not act on it. Type  edge g
 make it let the starter go when the engine runs and cut ignition on overspeed or a lost signal.
 The EDGE lines show what the edge reports, not what was sent."""
 
-WIRING_HELP = """When the panel shows a relay ON and the relay does not move,
-the radio and the program are working and the fault is in the wiring.
+WIRING_HELP = """Relay safety: the panel shows commanded states, NOT contact feedback.
+  GPIO7 = starter CH1; GPIO10 = ignition CH2. Verify both with dummy loads only.
+  Legacy SRD-12VDC: the old JD-VCC drawing applies only to that module.
+  SONGLE SLA-05VDC: isolate the old 12 V coil feed. Check the 5 V supply, COM,
+  both trigger selectors and driver polarity. Do not short a trigger to ground.
+  A previously saved relay ok can enable outputs at boot. A polarity change
+  requires a fresh relay check before relay ok. See docs/step-cards/relay-5v.svg.
 
-The relay's LED lights but it does not click: the coil has no 12 V.
-  Measure between JD-VCC and GND on the relay's 3-pin header. It must read about 12 V.
-  If it reads 0 V, check the fuse and the two battery wires.
-
-No LED and no click: check the three wires between the ESP32 and the relay module.
-  1. Read the white lettering on the relay board, not the position: VCC, IN1, IN2.
-     ESP32 pin 5V goes to VCC, pin 7 to IN1, pin 10 to IN2.
-  2. Measure between relay VCC and an ESP32 G pin. It must read about 5 V.
-     If it reads far less, measure the ESP32's own 5V pin. A board with two USB sockets
-     marked USB and COM gives no 5 V out until the two IN-OUT pads on its underside are
-     joined with a drop of solder.
-  3. Without the computer: pull the wire off ESP32 pin 10 and touch it to an ESP32 G pin.
-     Relay 2 must click. If it does, that wire was on the wrong ESP32 pin.
-
-The relay moves the opposite way to what the panel shows: the relay polarity setting is wrong.
-  It is corrected with 'relay level high' on the edge console."""
+AICHI OF05ZAT: verify suffix and signal levels before connecting GPIO15.
+  The edge USB console's flow check <mL> previews a measured factor without saving.
+  No pulses can also mean a disconnected sensor. See docs/step-cards/flow-of05.svg."""
 
 
 def open_port(path):

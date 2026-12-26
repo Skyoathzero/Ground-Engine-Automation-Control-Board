@@ -105,17 +105,30 @@ def body():
   <div class="kicker">Build and test manual</div>
   <h1>Engine test stand<br>ESP32 remote start, stop and throttle</h1>
   <div class="sub">For the mechanic who wires it and the person who tests it.</div>
+  <div class="box stop"><b class="lead">New hardware: use R1B and F2B first.</b> The old 12 V relay diagrams and F2 connector do not apply to the SONGLE SLA-05VDC and AICHI OF05ZAT.</div>
   <div class="box">
-    <b>How to use this manual.</b> The mechanic wires one card at a time. The tester runs that card's test while the next card is being wired. Work the cards in this order: R1, K1, X1, S1, N2, T1, R2, R3, then V1, W1 and F2 in any order. Card F1 is optional. Card N2 is optional and comes last. Do not skip a failed test.
+    <b>Original prototype.</b> Check one card at a time. Stop at any failed test. N2 is the primary RPM circuit; N1 is the fallback.
   </div>
   <div class="box stop">
     <b class="lead">Not covered: running the engine.</b> This manual ends with the first crank with the spark plugs out. Starting the engine stays locked until the load on the propeller hub and the way the engine is stopped by hand are settled.
   </div>
-  <div class="meta">Firmware revision %(rev)s · 27 November 2026</div>
+  <div class="meta">Prototype baseline %(rev)s · Retrofit drawings are conditional, not a wiring sign-off.</div>
+</section>
+<section class="chapter">
+  <h2>R1B · Replacement relay interface</h2>
+  %(relay)s
+  <p>Before powering even the ESP32, isolate the starter, ignition and relay supply, release the servo linkage and switch the remote off. A saved approval survives firmware uploads. A GPIO setting cannot guarantee a safe state while unpowered.</p>
+  <p>On the isolated edge console record <code>status</code>. Disable ignition and starter outputs. Only for the verified inverting driver shown, <code>relay level high</code> sets the ESP side and clears boot approval. Check both selectors, input reference and release margin separately. Require a new dummy-load check before approval.</p>
+</section>
+<section class="chapter">
+  <h2>F2B · Replacement meter</h2>
+  %(flow)s
+  <p>Plate vertical, arrow downstream. Keep the sensor out of petrol service pending written compatibility for the entire wetted path and a restriction check. A stopped or disconnected sensor can also show zero.</p>
+  <p>Use the isolated edge USB console. Record the prior factor. <code>flow clear</code> removes it; <code>flow zero</code> resets volume only. After a measured bench sample, <code>flow check &lt;mL&gt;</code> previews without saving. Compare a second sample before saving a verified <code>flow factor</code>. The reference value is not a default.</p>
 </section>
 
 <section class="chapter">
-  <h2>1 · What is being built</h2>
+  <h2>1 · Original prototype · not the 5 V replacement</h2>
   <p>Two small computer boards talk to each other by radio.</p>
   <ul>
     <li><b>Edge board</b> (ESP32-S3) sits at the engine. It switches two relays, moves the throttle servo and counts engine revolutions.</li>
@@ -145,7 +158,7 @@ def body():
 </section>
 
 <section class="chapter">
-  <h2>2 · Power</h2>
+  <h2>2 · Original 12 V relay only · not SLA-05VDC</h2>
   <p>The relay module needs two supplies, each on its own pin, and they must never touch:</p>
   <table>
     <tr><th>Supply</th><th>Pin</th><th>Job</th></tr>
@@ -188,14 +201,14 @@ def body():
 <section class="chapter">
   <h2>3 · Rules at the stand</h2>
   <ul>
-    <li>Jumper cap off the relay module before the battery is connected.</li>
+    <li>Only the original JD-VCC module has the supply jumper shown. Never transfer its supply to the replacement.</li>
     <li>A fuse in every wire that leaves battery +, as close to the battery as possible.</li>
     <li>The six relay screw terminals stay empty until cards R2 and R3.</li>
     <li>Fuel tap shut for every card in this manual.</li>
     <li>For any card that turns the engine: both spark plugs out of the heads, pushed into their caps and lying on bare engine metal, away from the plug holes.</li>
     <li>Hands, sleeves and tools clear of the ring gear and the propeller hub whenever the starter is connected.</li>
-    <li>The edge board has no off switch of its own. To stop from the stand, cut its power, open the starter line's arm switch, or disconnect the CDI supply.</li>
-    <li>If a relay clicks when nobody sent a command, stop and disconnect the edge board's power.</li>
+    <li>Isolate starter and CDI power independently. Cutting ESP32 power alone can trigger a relay.</li>
+    <li>If a relay clicks without a command, stop and isolate all supplies.</li>
   </ul>
   <h3>The test tool</h3>
   <p>Everything is run from the computer the control board is plugged into, in the project folder:</p>
@@ -219,15 +232,14 @@ def body():
     <tr><td><code>?</code></td><td>The key list and the relay wiring checks</td></tr>
     <tr><td><code>q</code></td><td>STOP, then quit</td></tr>
   </table>
-  <h3>If a relay does not move</h3>
+  <h3>Original 12 V module only · not SLA-05VDC</h3>
   <table>
     <tr><th>What you see</th><th>What it means</th><th>What to do</th></tr>
     <tr><td>The tool says the edge is not answering</td><td>The edge board has no power or is out of range</td><td>Check its red power light, bring the boards within a few metres, power it off and on</td></tr>
     <tr><td>The tool says ON, the relay's LED lights, no click</td><td>The coil has no 12 V</td><td>Measure <code>JD-VCC</code> to <code>GND</code> on the 3-pin header: about 12 V. Check the fuse and both battery wires</td></tr>
     <tr><td>The tool says ON, no LED, no click</td><td>A wire between the ESP32 and the relay module is wrong</td><td>Check each wire by the white lettering: <code>5V</code> to <code>VCC</code>, <code>7</code> to <code>IN1</code>, <code>10</code> to <code>IN2</code>. Measure relay <code>VCC</code> to an ESP32 <code>G</code> pin: about 5 V</td></tr>
     <tr><td>Relay <code>VCC</code> reads well under 5 V</td><td>The ESP32's <code>5V</code> pin gives nothing out. Boards with two USB sockets marked <code>USB</code> and <code>COM</code> are made this way</td><td>Measure the ESP32's <code>5V</code> pin to <code>G</code>. If it is low, join the two pads marked <code>IN-OUT</code> on the underside of the board with a drop of solder</td></tr>
-    <tr><td>Still nothing</td><td>The wire may be on the wrong ESP32 pin</td><td>Pull the wire off ESP32 pin <code>10</code> and touch it to an ESP32 <code>G</code> pin: relay 2 must click</td></tr>
-    <tr><td>The relay moves the opposite way to what the tool says</td><td>The relay polarity setting is wrong</td><td>Stop and report it; it is corrected with <code>relay level high</code> on the edge console</td></tr>
+    <tr><td>Unexpected contact state</td><td>Polarity or interface not confirmed</td><td>Isolate loads. Check the input reference, trigger level and measured contacts. Never short a trigger to ground.</td></tr>
   </table>
 </section>
 
@@ -266,7 +278,7 @@ def body():
     <tr><td><code>limit caught 1000</code></td><td>Speed above which the engine counts as running</td></tr>
     <tr><td><code>starter on</code>, <code>starter off</code></td><td>Starter relay test, up to the crank limit, from this console only</td></tr>
     <tr><td><code>save</code></td><td>Remembers which of rpm, button, knob, led and link are enabled</td></tr>
-    <tr><td><code>relay level high</code></td><td>Only if a relay clicks at <code>relay check</code>: reverses the relay polarity setting</td></tr>
+    <tr><td><code>relay level low|high</code></td><td>Both relay outputs must be disabled. Match the verified ESP-side driver polarity. Clears approval.</td></tr>
   </table>
   <h3>What the answers mean</h3>
   <table>
@@ -301,6 +313,8 @@ def body():
 </section>
 """ % {
         "rev": git_revision(),
+        "relay": build_guide.retrofit("relay-5v"),
+        "flow": build_guide.retrofit("flow-of05"),
         "full": figure("FULL", "MFULL", "The relay, servo, RPM and stop button circuit. Dashed wires are already on the engine. The temperature, voltage, wind and fuel sensors are on cards T1, V1, W1, F2 and F1."),
         "p1": figure("P1", "MP1", "Option B: the battery feeds the relay module directly and the ESP32 through the step-down."),
         "cards": '<section class="chapter"><h2>4 · Build and test cards</h2><p>One card per page. Order: R1, K1, X1, S1, N2, T1, R2, R3, then V1, W1, F2. Card F1 is optional and card N1 is a fallback for N2.</p></section>' + cards_in_order(),

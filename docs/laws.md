@@ -247,7 +247,7 @@ Result: 43 of 43 planted bugs are rejected by the law each names (`firmware/core
 - A `start off` is sent after the edge reports cranking, so a very short tap cranks for as long as one report takes to arrive, about a tenth of a second, plus the command's own travel.
 - The starter limits are settings the edge accepts over the radio (`edge crank`, `edge rest`, `edge tries`) and keeps. As shipped for the stand they are 30 s, no rest and no lock after failed tries; the lock is removed by clearing the try count before each step, outside the function the safety laws cover. Laws S1 and the rest and lock laws still hold for whatever values are set, and say nothing about which values are sensible for this starter motor. The link is not authenticated, so anyone who can forge frames can change them within their bounds: 1 to 120 s, 0 to 60 s, 0 to 50 tries.
 - The edge's RPM protection is switched off as shipped for the stand (`edge guard off`): the safety step is then given 0 RPM whatever the sensor reads, so the laws that depend on RPM (starter off when the engine runs, no start while turning, overspeed cuts, the lost-signal cut) never act. It was switched off because the three engine speeds are still placeholders and the stand's cranks were being cut short. `edge guard on` restores them once the speeds are set from measurements.
-- The relay board switches a relay on when its input can sink current, and an ESP32 without power sinks current. On 2026-11-24 the starter turned at power-up on the stand. No firmware can prevent that; it needs the relay board's `VCC` fed from the ESP32's own `5V` pin, or the starter line armed last.
+- With the original relay the starter turned on 2026-11-24 when the unpowered ESP32 sank input current. Firmware cannot protect the unpowered interval. The replacement SLA-05VDC uses a different interface: never transfer the original 12 V coil feed. See [R1B](step-cards/relay-5v.svg). Physical fail-off, signal COM and selector positions remain unverified. Writing a relay level clears boot approval before changing polarity; a fresh relay check is required to approve it again.
 - Nothing checks `thermocouple.cpp` against `Thermo.tla` mechanically; the C++ is checked against the model by reading only.
 - The MAX6675 bit-bang pin switching, microsecond delays and GPIO mode changes are in `firmware/edge/edge.ino` and are not covered by any law.
 - `Thermo` explores every 16-bit word across a single read and a 48-word bit-combination sample across multiple timed reads up to 6 ticks; longer spans and `millis()` wrap-around are not explored by TLC.
@@ -256,7 +256,7 @@ Result: 43 of 43 planted bugs are rejected by the law each names (`firmware/core
 - A wind sensor whose wire has fallen off gives no pulses and is reported as still air. Nothing tells the two apart.
 - An HX711 whose data line is held low reads as the number 0, which law F7 does not catch. After calibration that shows as a fixed weight.
 - A voltage module whose signal wire has fallen off leaves the pin floating, and a floating pin can show any voltage.
-- A fuel flow below what the sensor needs to turn, about 40 mL per minute for the small sensor, gives no pulses and reads as 0. Idle fuel burn can be below that.
+- A pulse meter below its starting flow can report zero. The old estimate of 40 mL/min does not apply to the OF05ZAT; the manufacturer's guaranteed range depends on viscosity.
 - Air bubbles in the hose turn the flow sensor like fuel does and are counted as fuel. Nothing tells the two apart.
 - A flow sensor whose wire has fallen off gives no pulses and reads as no flow.
 - With the tank scale fitted, its fuel flow is worked out by the panel program from the change of mass over 30 seconds. No law covers it, and a tank that is touched or refilled shows a false flow for the next 30 seconds.
@@ -287,8 +287,8 @@ Result: 43 of 43 planted bugs are rejected by the law each names (`firmware/core
 - The wind setting of 87.5 mm per pulse is that of the common 20-pulse cup sensor. The sensor bought for the stand may differ; its seller's figure has to be set with `edge wind factor`.
 - Fuel mass is turned into litres with 740 g per litre. Petrol mixed with two-stroke oil varies by a few percent around that.
 - The flow sensor's pulses per litre are assumed to be the same at every flow. Small turbine sensors read low near the bottom of their range.
-- The small flow sensor recommended to the owner is sold for water. Whether its plastic lasts in petrol with two-stroke oil is not known. It sits in the fuel hose, so a blocked or failed sensor starves the engine; no firmware detects that.
-- That sensor is listed for 3.5 to 5 V and is fed from 3.3 V so its signal cannot exceed what the pin tolerates. Whether it gives pulses at 3.3 V had not been tried when this was written.
+- The original generic sensor's colour and supply assumptions do not apply to the replacement [OF05ZAT](step-cards/flow-of05.svg). Its AR/MR output variant, cable, petrol/2T compatibility and pressure drop are not established. The manufacturer's 0.46 mL/pulse is a comparison point only. No firmware detects all fuel starvation or signal faults.
+- `flow check` calculates a candidate from a single counter snapshot without saving; `flow clear` removes the stored factor. Repeating `edge enable flow` no longer resets the pulse counter. These sketch and persistence paths are outside Q1–Q10.
 - The load cell reads the tank together with anything that pushes or pulls on it. A stiff fuel hose or a base that shakes with the engine changes the reading.
 
 ## Recheck

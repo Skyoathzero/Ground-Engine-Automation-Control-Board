@@ -4,6 +4,35 @@
 
 ESP32 control for a two-stroke boxer-twin engine on a static test stand: start, stop, throttle and RPM, with a second ESP32 as the remote.
 
+## Replacement hardware
+
+The original relay module and generic flow sensor are **not** pinout references for these replacements. [R1B: 5 V relay driver](docs/step-cards/relay-5v.svg) and [F2B: OF05 interfaces](docs/step-cards/flow-of05.svg) show conditional bench circuits, not a verified harness. Other sensors, control board, servo wiring and radio format stay unchanged.
+
+**Before powering or flashing:** isolate starter, CDI and relay supplies, disarm the starter, disconnect the servo linkage and keep the remote off. A saved `relay ok` can enable outputs at boot, and the previous relay once closed with the ESP unpowered. Never rely on software or USB removal as the disconnect.
+
+### SONGLE SLA-05VDC-SL-C
+
+Isolate the old 12 V `JD-VCC` branch at its source. Verify module supply polarity, converter capacity with both relays on, separate branch protection, signal COM, input current, OFF bias and S1/S2 settings. Identify COM/NO contacts by function, not screw position. Retain the existing protected loads and arm switch. The 30 A marking does not rate the assembly for starter motor current.
+
+Keep GPIO7 for starter CH1 and GPIO10 for ignition CH2. R1B assumes two verified low-trigger inputs with inverting drivers, not a direct GPIO connection. With relay power disconnected, run `python3 scripts/stand.py console --board edge`, record `status`, then `disable ign` and `disable starter`. **Only for that verified interface**, `relay level high` sets the ESP side and invalidates prior approval even if unchanged. Check `active_level`, `check_passed=0` and `check_running=0` before connecting the driver. If a write fails, keep everything isolated.
+
+With dummy loads only, verify neither contact closes on power sequencing, reset, unplug or disconnected signal wires. `relay check` immediately enables both channels and servo. Check measured contacts, mapping, release, STOP and link loss, not just LEDs. `relay ok` persists approval; only after successful checks, repeat the isolated power tests.
+
+### AICHI OF05ZAT
+
+The visible label lacks the output suffix. Do not plug the yellow lead into GPIO15 by colour. Confirm the exact model and cable continuity using the [specification](https://www.aichitokei.net/wp/wp-content/uploads/FZ01-359B1_spec.pdf) and [handling manual §3](https://www.aichitokei.net/wp/wp-content/uploads/of-z_7178-471-4_en_manual.pdf). Select **one** F2B circuit and scope the conditioned 0–3.3 V signal before connecting GPIO15. Verify one falling edge per pulse and no counts with relay switching alone.
+
+No petrol/2T approval is established for this meter, tubing, fittings or seals. It is not explosion-proof. Keep it out of fuel service pending material, atmosphere and pressure-drop qualification. For a compatible nonflammable bench fluid, keep the nameplate vertical, arrow downstream, no trapped air. Accuracy depends on viscosity.
+
+In the **edge USB console**, not the control panel:
+
+1. Record `status` including the previous `per_litre`. `flow clear` explicitly removes the stored factor without clearing the counter. Do not use the old factor on a different meter.
+2. `enable flow`, then `flow zero` immediately before collecting a measured sample. `status` shows total pulses and the last completed five-second window, even before calibration. Zero pulses cannot distinguish a broken wire from no flow.
+3. Stop flow and use `flow check 500` only for an actual 500 mL sample (otherwise substitute mL). This previews the candidate without writing. The OEM nominal 0.46 mL/pulse predicts about 1,087 pulses and 2,174 pulses/L, not a default or proof of identity.
+4. Repeat from zero independently. Use `flow factor <verified pulses/L>` to store the selected factor. Verify another measured volume against `used_ml`. `flow zero` clears cumulative volume only; wait a full new window for a settled rate. `save` writes the entire enabled sensor profile, not just flow.
+
+The existing control panel, dashboard and CSV use the same flow fields. No change to the controller or pairing is required for a prototype already on the 57-byte format.
+
 ## Layout
 
 | Path | What it is |
@@ -54,7 +83,7 @@ The panel shows what the edge reports (ignition, starter, throttle, RPM, pulse c
 | `?` | the key list and the relay wiring checks |
 | `q` | STOP, then quit |
 
-Nothing in the panel waits. With the edge silent it says so on the top line and keeps running; with the control board unplugged it looks for it every two seconds and carries on when it is back. A key that cannot work says why in one line. `i` acts only on a fresh report from the edge, so it cannot get out of step with the relay. The keys, the dashboard and the physical controls all work at the same time and do the same thing at the edge; the next two sections say how they are merged. A relay that does not move while the panel shows it on is a wiring fault, not a radio or program fault; `?` prints what to measure.
+The panel looks for an unplugged control board every two seconds. `i` acts only on a fresh report from the edge. The keys, dashboard and physical controls work at the same time. Reported output states are not contact feedback; press `?` for wiring precautions.
 
 ## Dashboard in the browser
 
@@ -134,7 +163,7 @@ Five additional monitoring-only readings wire to six pins on the edge board. Car
 | CDI supply voltage | GPIO2 | 0–25 V 5:1 divider module: screw `VCC` to the positive lead being measured, header `S` to GPIO2, header `-` to an ESP32 `G`, header `+` and screw `GND` left empty |
 | Servo supply voltage | GPIO3 | Same 0–25 V 5:1 divider module: screw `VCC` to the positive lead being measured, header `S` to GPIO3, header `-` to an ESP32 `G`, header `+` and screw `GND` left empty |
 | Wind speed | GPIO14 | Pulse anemometer: `VCC` to `3V3`, `GND` to `G`, signal to GPIO14 |
-| Fuel flow | GPIO15 | Pulse (hall) flow sensor in the fuel hose: red to `3V3` (never 5 V or 12 V), black to `G`, signal (usually yellow) to GPIO15 |
+| Fuel flow | GPIO15 | Qualified 3.3 V pulse input only. For OF05ZAT see F2B above, not the generic F2 connector. |
 | Fuel mass (HX711) | GPIO16, GPIO17 | HX711 amplifier: `VCC` to `3V3`, `GND` to `G`, `DT` to GPIO16, `SCK` to GPIO17 |
 
 These readings are for monitoring only: nothing acts on them and they never change ignition, starter or throttle behaviour. All four features (`volts`, `wind`, `fuel`, `flow`) start disabled at power-up with their pins left as plain inputs until enabled and saved. The tank scale (`fuel`) is optional and the flow sensor (`flow`) does not need it. Because the telemetry frame grew to carry these readings, both the edge and control boards must be flashed from the same commit. If the CDI voltage divider is tapped after the ignition relay, CDI voltage reads `0 V` while ignition is off.
@@ -178,6 +207,6 @@ Calibrate the optional fuel scale in this order:
 
 ## Using the edge console
 
-Every feature starts disabled and every engine output pin starts released. Enable one feature at a time with `enable <name>`; `status` prints one line per feature and `help` lists the commands. `save` keeps the input features and the link for the next power-up; ignition, starter and servo never start enabled.
+On a blank board outputs are released. `save` keeps the selected inputs and link. A separate saved `relay ok` enables ignition, starter and servo at power-up. Use `status` to inspect the actual configuration.
 
 Created in [T3 Code](https://t3.codes).

@@ -51,7 +51,36 @@
 <div class="tp">
   <h3>Build guide · Monitoring</h3>
   <p class="lede">The mechanic wires one card, you test it while the next one is being wired. Order across the components: R1, K1, X1, S1, N2, T1, R2, R3, then the monitoring cards V1, W1, F2 in any order. Card F1 is optional. Card N1 is a fallback. The relay cards are tested with the edge on its own USB power at the engine and the control board on the computer. The servo and sensor cards are tested with the edge on the computer.</p>
-  <article class="card">
+<div class="gate"><b>OF05ZAT: do not use the original F2 pinout or fuel procedure.</b> Bench proposal only.</div><div class="figure"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 716" role="img" aria-labelledby="flow-title flow-desc">
+<title id="flow-title">F2B · AICHI OF05ZAT — choose one identified output</title>
+<desc id="flow-desc">Two alternative bench circuits. The voltage pulse version uses a load to ground and a comparator. The open collector version uses feedback and a pull-up. Both retain GPIO15. The photographed connector is not identified.</desc>
+<rect width="900" height="716" rx="15" fill="#f3f2ec"/>
+<g font-family="Helvetica, Arial, sans-serif" fill="#172e3a" font-size="16">
+<rect width="900" height="93" rx="15" fill="#142e39"/><path fill="#142e39" d="M0 72h900v21H0z"/>
+<g fill="#fff"><text x="28" y="30" font-size="14" font-weight="bold" letter-spacing="2">F2B   /   EDGE BOARD                                         BENCH DESIGN   •   NOT AS-BUILT</text><text x="27" y="70" font-size="30" font-weight="bold">AICHI OF05ZAT · pulse input</text><text x="868" y="68" font-size="21" text-anchor="end">GPIO15  ↓</text></g>
+<rect x="22" y="108" width="856" height="67" rx="8" fill="#ffe6ce"/>
+<g fill="#80360c"><text x="38" y="134" font-weight="bold">STOP · No suffix on the plate. The photographed yellow lead is not an OEM pinout.</text><text x="38" y="157">Keep unplugged until traced. Pick ONE confirmed circuit. Neither drawing is a plug face.</text></g>
+<rect x="22" y="191" width="856" height="201" rx="10" fill="white"/>
+<text x="40" y="220" font-size="20" font-weight="bold">A   /   -AR    Voltage pulses</text><text x="857" y="219" text-anchor="end" fill="#536571">3 cores · no direct GPIO connection</text>
+<g fill="#edf3f4" stroke="#c1d1d7"><rect x="40" y="242" width="147" height="118" rx="8"/><rect x="732" y="257" width="126" height="80" rx="8"/></g>
+<g text-anchor="end" font-weight="bold"><text x="174" y="267" fill="#af3823">Red  /  +</text><text x="174" y="306">White  /  OUT</text><text x="174" y="345">Black  /  0 V</text></g>
+<g stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#b43d31" d="M187 261H247"/><path stroke="#1468a0" d="M187 300H464M565 314H732"/><path stroke="#263c47" d="M187 339H277v13m-12 0h24m-19 5h14m-10 5h6M277 300v7l-5 3 10 5-10 5 10 5-5 3v11M464 283v62l101-31zM464 328h-48"/></g>
+<circle cx="277" cy="300" r="4" fill="#1468a0"/><circle cx="277" cy="339" r="4"/>
+<text x="257" y="267" fill="#af3823" font-weight="bold">3.3 V</text><text x="292" y="323">≥10 kΩ</text><text x="405" y="334" text-anchor="end">Vref</text><text x="470" y="305">+</text><text x="470" y="333">−</text><text x="478" y="267" font-weight="bold">3.3 V comparator</text><text x="580" y="303" fill="#1468a0">0–3.3 V</text><g text-anchor="middle"><text x="795" y="290" font-size="14">ESP32-S3</text><text x="795" y="319" font-weight="bold">GPIO15</text></g>
+<text x="40" y="381" font-size="15" fill="#435764">Non-inverting, push-pull output. Set hysteresis between measured LOW and HIGH. Common 0 V.</text>
+<rect x="22" y="408" width="856" height="194" rx="10" fill="white"/>
+<text x="40" y="438" font-size="20" font-weight="bold">B   /   -MR    NPN open collector</text><text x="857" y="437" text-anchor="end" fill="#536571">4 cores · same supply for sensor and pull-up</text>
+<g fill="#edf3f4" stroke="#c1d1d7"><rect x="40" y="455" width="181" height="130" rx="8"/><rect x="732" y="475" width="126" height="95" rx="8"/></g>
+<g text-anchor="end" font-weight="bold"><text x="209" y="478" fill="#af3823">Red  /  +</text><text x="209" y="515">White  /  OUT</text><text x="209" y="543">Blue  /  feedback</text><text x="209" y="573">Black  /  0 V</text></g>
+<g stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#b43d31" d="M221 472H467"/><path stroke="#1468a0" d="M221 509H732M221 537H304V509"/><path stroke="#263c47" d="M467 472v5l-5 3 10 5-10 5 10 5-5 3v11M221 567H694V550H732"/></g>
+<g fill="#1468a0"><circle cx="304" cy="509" r="4"/><circle cx="467" cy="509" r="4"/></g><circle cx="467" cy="472" r="4" fill="#b43d31"/>
+<text x="341" y="465" font-size="15" fill="#af3823" font-weight="bold">3.3 V</text><text x="486" y="493">4.7 kΩ pull-up</text><text x="325" y="542" fill="#435764">Join feedback to OUT · sink ≤6 mA total</text><g text-anchor="middle" font-weight="bold"><text x="795" y="515">GPIO15</text><text x="795" y="555">GND</text></g>
+<text x="28" y="630" font-weight="bold">Scope the signal before attaching GPIO15. Confirm one falling edge per pulse.</text>
+<text x="28" y="654">Nominal 0.46 mL/pulse · compare 1,087 pulses per 500 mL. Do not assume calibration.</text>
+<text x="28" y="677" fill="#80360c">No petrol approval inferred. Not explosion-proof. Use an approved nonflammable bench fluid.</text>
+<text x="28" y="701" font-size="13" fill="#536571">Source: Aichi FZ01-359B1 pp. 1–4 · Handling manual ver. 4 §3 · Proposed interfaces, not manufacturer schematics</text>
+</g></svg>
+</div>  <article class="card">
     <header><span class="num">V1</span><h4>CDI and servo voltage to the edge ESP32</h4><span class="tag">on the engine · two small modules</span></header>
     <div class="body">
       <svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 470" role="img" aria-label="Two voltage sensor modules on the edge ESP32-S3. Module 1: screw VCC to the CDI red wire at relay 2 NO, header S to GPIO2, header minus to GND. Module 2: screw VCC to the servo red wire at step-down OUT+, header S to GPIO3, header minus to GND. On both modules the header plus pin and the screw GND stay empty.">
@@ -1342,7 +1371,7 @@
     </div>
   </article>
   <article class="card">
-    <header><span class="num">F2</span><h4>Fuel flow sensor in the fuel hose</h4><span class="tag">on the engine · fuel off, engine cold</span></header>
+    <header><span class="num">F2</span><h4>Fuel flow sensor in the fuel hose</h4><span class="tag">Legacy sensor only · NOT OF05ZAT</span></header>
     <div class="body">
       <svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 416" role="img" aria-label="Fuel flow sensor on the edge ESP32-S3: sensor red to 3V3, sensor yellow signal to GPIO15, sensor black to GND. The sensor sits in the fuel hose between the tank and the carburettor, its arrow pointing to the carburettor.">
 <rect x="0" y="0" width="680" height="416" rx="8" fill="#e9e5de"/>
