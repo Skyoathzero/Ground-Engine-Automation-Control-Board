@@ -12,10 +12,10 @@ enum class Kind : uint8_t { None, IgnitionOn, Stop, Start, StartRelease, Throttl
 struct Settings {
   uint16_t knob_valid_min_us = 700;
   uint16_t knob_valid_max_us = 2300;
-  uint16_t knob_idle_below_us = 1100;
+  uint16_t knob_idle_below_us = 1010;
   uint32_t knob_timeout_ms = 100;
-  uint16_t resend_step_us = 10;
-  uint32_t resend_every_ms = 100;
+  uint16_t resend_step_us = 2;
+  uint32_t resend_every_ms = 50;
 };
 
 struct KnobVoltage {
@@ -30,6 +30,7 @@ struct KnobReading {
 };
 
 constexpr uint16_t kKnobIdleWidthUs = 1000;
+constexpr uint16_t kKnobMidWidthUs = 1180;
 constexpr uint16_t kKnobFullWidthUs = 2000;
 constexpr uint16_t kKnobHighestReadingMv = 4095;
 constexpr uint16_t kKnobFullLevelsMv[] = {1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800,
@@ -43,8 +44,14 @@ constexpr KnobReading knob_reading(uint16_t millivolts, const KnobVoltage& volta
   if (millivolts >= voltage.full_at_mv) return {true, kKnobFullWidthUs};
   const uint32_t span_mv = static_cast<uint32_t>(voltage.full_at_mv - voltage.idle_below_mv);
   const uint32_t above_idle_mv = static_cast<uint32_t>(millivolts - voltage.idle_below_mv);
-  const uint32_t span_us = static_cast<uint32_t>(kKnobFullWidthUs - kKnobIdleWidthUs);
-  return {true, static_cast<uint16_t>(kKnobIdleWidthUs + above_idle_mv * span_us / span_mv)};
+  const uint32_t mid_mv = span_mv / 2;
+  const uint32_t low_span_us = static_cast<uint32_t>(kKnobMidWidthUs - kKnobIdleWidthUs);
+  const uint32_t high_span_us = static_cast<uint32_t>(kKnobFullWidthUs - kKnobMidWidthUs);
+  const uint32_t offset_us =
+      above_idle_mv <= mid_mv
+          ? above_idle_mv * low_span_us / mid_mv
+          : low_span_us + (above_idle_mv - mid_mv) * high_span_us / (span_mv - mid_mv);
+  return {true, static_cast<uint16_t>(kKnobIdleWidthUs + offset_us)};
 }
 
 constexpr bool knob_full_level_allowed(uint32_t full_at_mv) {

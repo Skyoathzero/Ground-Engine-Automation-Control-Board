@@ -20,18 +20,18 @@ detects LowReadingIsIdle
 
 mutation the width overshoots the servo range
 detects WidthStaysInServoRange
--   return {true, static_cast<uint16_t>(kKnobIdleWidthUs + above_idle_mv * span_us / span_mv)};
-+   return {true, static_cast<uint16_t>(kKnobIdleWidthUs + above_idle_mv * span_us * 2 / span_mv)};
+-   return {true, static_cast<uint16_t>(kKnobIdleWidthUs + offset_us)};
++   return {true, static_cast<uint16_t>(kKnobIdleWidthUs + offset_us * 2)};
 
 mutation turning the knob up closes the throttle
 detects MoreVoltageNeverLessThrottle
--   return {true, static_cast<uint16_t>(kKnobIdleWidthUs + above_idle_mv * span_us / span_mv)};
-+   return {true, static_cast<uint16_t>(kKnobFullWidthUs - above_idle_mv * span_us / span_mv)};
+-   return {true, static_cast<uint16_t>(kKnobIdleWidthUs + offset_us)};
++   return {true, static_cast<uint16_t>(kKnobFullWidthUs - offset_us)};
 
 mutation the width is rounded to coarse steps that jump
 detects MoreVoltageNeverLessThrottle
--   return {true, static_cast<uint16_t>(kKnobIdleWidthUs + above_idle_mv * span_us / span_mv)};
-+   return {true, static_cast<uint16_t>(kKnobIdleWidthUs + above_idle_mv * span_us / span_mv / 50 * 50)};
+-   return {true, static_cast<uint16_t>(kKnobIdleWidthUs + offset_us)};
++   return {true, static_cast<uint16_t>(kKnobIdleWidthUs + offset_us / 50 * 50)};
 
 mutation the top of the knob drops to idle
 detects FullLevelGivesFullWidth

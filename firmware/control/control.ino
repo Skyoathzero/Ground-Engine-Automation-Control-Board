@@ -32,7 +32,7 @@ namespace knob_sampling {
 constexpr uint32_t kSampleEveryMs = 5;
 constexpr uint8_t kReadsPerSample = 8;
 constexpr uint8_t kWindowSamples = 20;
-constexpr uint16_t kSteadyBandUs = 10;
+constexpr uint16_t kSteadyBandUs = 2;
 }
 
 namespace telemetry_step {
