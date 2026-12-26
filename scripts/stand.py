@@ -10,9 +10,9 @@ import time
 import tty
 import webbrowser
 
+import stand_sessions
 import stand_view
 import stand_web
-
 PORT_PATTERN = "/dev/cu.usbmodem*"
 BAUD = termios.B115200
 IDENTIFY_SECONDS = 1.2
@@ -38,7 +38,7 @@ LOGGED_FIELDS = ("board", "edge_alive", "ignition", "starter", "rocker", "igniti
                  "wind_state", "wind_m_s", "fuel_state", "fuel_grams",
                  "flow_state", "flow_ml_min", "flow_used_ml")
 LOGGED_STEPS = {"cdi_volts": 0.5, "servo_volts": 0.5, "wind_m_s": 1.0, "fuel_grams": 10,
-                "flow_ml_min": 10, "flow_used_ml": 50}
+                "flow_ml_min": 1, "flow_used_ml": 1}
 FUEL_GRAMS_PER_LITRE = 740.0
 FUEL_FLOW_WINDOW_SECONDS = 30.0
 FUEL_FLOW_MIN_SECONDS = 10.0
@@ -305,6 +305,8 @@ class Panel:
     def __init__(self, wanted_port, idle_us, max_us, web_port, keyboard, open_browser):
         self.keyboard = keyboard
         self.log = self.open_log()
+        stand_sessions.import_stand_logs()
+        self.recorder = stand_sessions.SessionRecorder()
         self.logged = {}
         coloured = keyboard is not None and "NO_COLOR" not in os.environ and os.environ.get("TERM") != "dumb"
         self.paint = stand_view.Painter(coloured)
@@ -319,7 +321,7 @@ class Panel:
         self.crank_sent_at = 0.0
         self.stopped_at_ms = 0.0
         self.turning_seconds = 0.0
-        self.ticked_at = time.time()
+        self.ticked_at = time.monotonic()
         self.wanted_port = wanted_port
         self.idle_us = idle_us
         self.max_us = max_us
@@ -419,9 +421,8 @@ class Panel:
         width = self.sections.get("edge", {}).get("throttle_us", "")
         span = self.max_us - self.idle_us
         if not width.isdigit() or span <= 0:
-            return 0
-        return max(0, min(100, (int(width) - self.idle_us) * 100 // span))
-
+            return 0.0
+        return round(max(0.0, min(100.0, (int(width) - self.idle_us) * 100.0 / span)), 1)
     def number(self, section, name, fallback=0):
         text = self.sections.get(section, {}).get(name, "")
         return int(text) if text.isdigit() else fallback
@@ -524,13 +525,14 @@ class Panel:
             "edge_silent_seconds": int(now - self.edge_silent_since),
             "firmware_old": self.firmware_is_old(),
             "turning_seconds": round(self.turning_seconds, 1),
+            "session": self.recorder.status(),
             "notice": OLD_FIRMWARE_NOTE if self.firmware_is_old() else (
                 self.notice if (now - self.notice_at) < NOTICE_SECONDS else None),
         }
 
     def count_turning(self):
-        now = time.time()
-        elapsed = now - self.ticked_at
+        now = time.monotonic()
+        elapsed = max(0.0, min(2.0, now - self.ticked_at))
         self.ticked_at = now
         edge = self.sections.get("edge", {})
         turning = edge.get("ign") == "1" and edge.get("starter") == "off" and self.number("edge", "rpm") > 0
@@ -543,7 +545,7 @@ class Panel:
             return
         for port in range(self.web_port, self.web_port + stand_web.PORTS_TO_TRY):
             try:
-                self.web = stand_web.WebLink(port, lambda: self.shown)
+                self.web = stand_web.WebLink(port, lambda: self.shown, self.recorder)
                 break
             except OSError:
                 continue
@@ -588,6 +590,7 @@ class Panel:
     def serve_screen(self):
         self.shown = self.view()
         self.record_changes(self.shown)
+        self.recorder.record(self.shown)
         if self.web is None:
             return
         for command, answer in self.web.waiting_commands():
@@ -848,6 +851,7 @@ class Panel:
         self.draw()
 
     def leave(self):
+        self.recorder.close()
         self.erase()
         if self.board is None:
             print("No control board on USB, so nothing was sent on the way out.")

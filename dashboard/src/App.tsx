@@ -11,7 +11,7 @@ import { WindCard } from './components/WindCard';
 import { GpsStatusCard } from './components/GpsStatusCard';
 import { TelemetryTrendChart } from './components/TelemetryTrendChart';
 import { EngineControlDeck } from './components/EngineControlDeck';
-
+import { ReplayBar } from './components/ReplayBar';
 export function App() {
   const [daylightMode, setDaylightMode] = useState(false);
 
@@ -24,12 +24,23 @@ export function App() {
     lastAck,
     recording,
     recordingSeconds,
+    sessions,
+    loadedSession,
+    replayIndex,
+    replayPlaying,
+    replaySpeed,
+    replayLoading,
     switchSourceMode,
     sendCommand,
     toggleChartPaused,
     toggleRecording,
+    refreshSessions,
+    selectReplaySession,
+    applyReplayFrame,
+    setReplayPlaying,
+    setReplaySpeed,
+    stepReplaySeconds,
   } = useTelemetry();
-
   const ambientTone = snapshot.interlocks.estopLatched
     ? 'ambient-danger'
     : snapshot.enginePhase === 'WOT'
@@ -63,11 +74,43 @@ export function App() {
         onClearEstop={() => sendCommand({ type: 'CLEAR_ESTOP' })}
         onEnableOutputs={() => sendCommand({ type: 'ENABLE_OUTPUTS' })}
       />
+      {sourceMode === 'REPLAY' && (
+        <ReplayBar
+          sessions={sessions}
+          loadedSession={loadedSession}
+          replayIndex={replayIndex}
+          playing={replayPlaying}
+          speed={replaySpeed}
+          loading={replayLoading}
+          onRefresh={() => void refreshSessions()}
+          onSelectSession={(id) => void selectReplaySession(id)}
+          onSeek={(idx) => {
+            setReplayPlaying(false);
+            applyReplayFrame(idx);
+          }}
+          onTogglePlay={() => {
+            if (loadedSession && replayIndex >= loadedSession.frames.length - 1) {
+              applyReplayFrame(0);
+            }
+            setReplayPlaying((p) => !p);
+          }}
+          onSetSpeed={setReplaySpeed}
+          onStepSeconds={(delta) => {
+            setReplayPlaying(false);
+            stepReplaySeconds(delta);
+          }}
+        />
+      )}
 
       <main className="gcs-grid">
         <section className="telemetry-row">
-          <RpmGaugeCard snapshot={snapshot} />
-          <SpeedCard snapshot={snapshot} />
+          <RpmGaugeCard
+            snapshot={snapshot}
+            onResetPeak={
+              sourceMode === 'REPLAY' ? undefined : () => sendCommand({ type: 'RESET_PEAK_RPM' })
+            }
+          />
+          <FuelCard snapshot={snapshot} />
           <TemperatureCard snapshot={snapshot} />
           <PowerCard snapshot={snapshot} />
           <ThrottleCard
@@ -90,12 +133,11 @@ export function App() {
 
           <div className="middle-stack">
             <div className="env-pair-row">
-              <FuelCard snapshot={snapshot} />
               <WindCard snapshot={snapshot} />
+              <SpeedCard snapshot={snapshot} />
             </div>
             <GpsStatusCard snapshot={snapshot} />
           </div>
-
           <EngineControlDeck
             snapshot={snapshot}
             sourceMode={sourceMode}

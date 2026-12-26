@@ -51,8 +51,9 @@ function standNotes(stand: StandStatus | null): string[] {
 }
 
 function formatDuration(totalSeconds: number): string {
-  const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
-  const secs = String(totalSeconds % 60).padStart(2, '0');
+  const whole = Math.max(0, Math.floor(totalSeconds));
+  const mins = String(Math.floor(whole / 60)).padStart(2, '0');
+  const secs = String(whole % 60).padStart(2, '0');
   return `${mins}:${secs}`;
 }
 
@@ -60,6 +61,9 @@ function getOverallStatus(
   snapshot: TelemetrySnapshot,
   watchdogStale: boolean
 ): { label: string; tone: 'go' | 'warn' | 'danger' | 'neutral' } {
+  if (snapshot.source === 'REPLAY') {
+    return { label: 'Session Replay', tone: 'neutral' };
+  }
   if (snapshot.interlocks.estopLatched) {
     return { label: 'Emergency Stopped', tone: 'danger' };
   }
@@ -206,8 +210,14 @@ export const CommandHeader: React.FC<CommandHeaderProps> = ({
           >
             Live
           </button>
+          <button
+            type="button"
+            className={sourceMode === 'REPLAY' ? 'source-btn active' : 'source-btn'}
+            onClick={() => onSwitchSource('REPLAY')}
+          >
+            Replay
+          </button>
         </div>
-
         <div className={`overall-status status-${overall.tone}`} data-testid="watchdog-status">
           <span className={`dot dot-${overall.tone}`} />
           <span>{overall.label}</span>
@@ -249,16 +259,32 @@ export const CommandHeader: React.FC<CommandHeaderProps> = ({
 
         <button
           type="button"
-          className={recording ? 'rec-btn is-recording' : 'rec-btn'}
+          className={
+            recording || (sourceMode === 'ESP32' && snapshot.stand?.session?.recording)
+              ? 'rec-btn is-recording'
+              : 'rec-btn'
+          }
           onClick={onToggleRecord}
+          title={
+            sourceMode === 'ESP32' && snapshot.stand?.session?.recording
+              ? 'Session is auto-recording to disk — click to download CSV'
+              : 'Record CSV log'
+          }
           data-testid="record-csv-btn"
         >
-          {recording ? <Square size={13} /> : <Circle size={13} />}
+          {recording || (sourceMode === 'ESP32' && snapshot.stand?.session?.recording) ? (
+            <Square size={13} />
+          ) : (
+            <Circle size={13} />
+          )}
           <span className="num">
-            {recording ? `Recording ${formatDuration(recordingSeconds)}` : 'Record'}
+            {sourceMode === 'ESP32' && snapshot.stand?.session?.recording
+              ? `Auto-REC ${formatDuration(snapshot.stand.session.durationSeconds)}`
+              : recording
+              ? `Recording ${formatDuration(recordingSeconds)}`
+              : 'Record'}
           </span>
         </button>
-
         {snapshot.interlocks.estopLatched && (
           <button
             type="button"

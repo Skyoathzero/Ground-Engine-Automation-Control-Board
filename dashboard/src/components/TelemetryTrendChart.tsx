@@ -24,12 +24,13 @@ export interface TelemetryTrendChartProps {
 
 type ChartMetric =
   | 'rpm'
-  | 'speedKmh'
+  | 'flowMlPerMin'
+  | 'fuelUsedMl'
   | 'temperatureC'
   | 'throttlePercent'
   | 'fuelPercent'
-  | 'windSpeedKmh';
-
+  | 'windSpeedKmh'
+  | 'speedKmh';
 const METRIC_OPTIONS: {
   key: ChartMetric;
   label: string;
@@ -46,7 +47,20 @@ const METRIC_OPTIONS: {
     max: DEFAULT_THRESHOLDS.rpmMaxScale,
     limit: DEFAULT_THRESHOLDS.rpmRedline,
   },
-  { key: 'speedKmh', label: 'Speed', unit: 'km/h', color: '#60a5fa', max: DEFAULT_THRESHOLDS.speedMaxKmh },
+  {
+    key: 'flowMlPerMin',
+    label: 'Fuel Flow',
+    unit: 'mL/min',
+    color: '#10b981',
+    max: 100,
+  },
+  {
+    key: 'fuelUsedMl',
+    label: 'Fuel Used',
+    unit: 'mL',
+    color: '#34d399',
+    max: 100,
+  },
   {
     key: 'temperatureC',
     label: 'Temp',
@@ -58,12 +72,13 @@ const METRIC_OPTIONS: {
   { key: 'throttlePercent', label: 'Throttle', unit: '%', color: '#22c55e', max: 100 },
   {
     key: 'fuelPercent',
-    label: 'Fuel',
+    label: 'Tank %',
     unit: '%',
     color: '#10b981',
     max: 100,
     limit: DEFAULT_THRESHOLDS.fuelLowPercent,
   },
+  { key: 'speedKmh', label: 'Speed', unit: 'km/h', color: '#60a5fa', max: DEFAULT_THRESHOLDS.speedMaxKmh },
   {
     key: 'windSpeedKmh',
     label: 'Wind',
@@ -91,12 +106,15 @@ export const TelemetryTrendChart: React.FC<TelemetryTrendChartProps> = ({
 
   const latestRaw = numericValues.length > 0 ? numericValues[numericValues.length - 1] : 0;
   const peakRaw = numericValues.length > 0 ? Math.max(...numericValues) : 0;
+  const yMax =
+    active.key === 'flowMlPerMin' || active.key === 'fuelUsedMl'
+      ? Math.max(50, Math.ceil((peakRaw * 1.25) / 10) * 10)
+      : Math.max(active.max, Math.ceil(peakRaw * 1.1));
 
   const formatMetric = (val: number) =>
-    active.key === 'rpm'
+    active.key === 'rpm' || active.key === 'flowMlPerMin' || active.key === 'fuelUsedMl'
       ? Math.round(val).toLocaleString()
-      : val.toFixed(active.key === 'throttlePercent' || active.key === 'fuelPercent' ? 0 : 1);
-
+      : val.toFixed(active.key === 'fuelPercent' ? 0 : 1);
   return (
     <PanelCard
       title={`Live Graph · ${formatMetric(latestRaw)} ${active.unit}`}
@@ -152,7 +170,7 @@ export const TelemetryTrendChart: React.FC<TelemetryTrendChartProps> = ({
                 tickLine={false}
               />
               <YAxis
-                domain={[0, active.max]}
+                domain={[0, yMax]}
                 stroke="var(--text-muted)"
                 tick={{ fill: 'var(--text-muted)', fontSize: 13, fontFamily: 'Inter, Segoe UI, sans-serif' }}
                 width={52}

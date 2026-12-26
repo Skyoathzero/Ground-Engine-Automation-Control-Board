@@ -5,8 +5,8 @@ import { DEFAULT_THRESHOLDS, type TelemetrySnapshot } from '../telemetry/telemet
 
 export interface RpmGaugeCardProps {
   snapshot: TelemetrySnapshot;
+  onResetPeak?: () => void;
 }
-
 const CENTER_X = 108;
 const CENTER_Y = 106;
 const START_ANGLE = 135;
@@ -43,7 +43,7 @@ function formatPhase(phase: TelemetrySnapshot['enginePhase']): { label: string; 
   }
 }
 
-export const RpmGaugeCard: React.FC<RpmGaugeCardProps> = ({ snapshot }) => {
+export const RpmGaugeCard: React.FC<RpmGaugeCardProps> = ({ snapshot, onResetPeak }) => {
   const maxRpm = DEFAULT_THRESHOLDS.rpmMaxScale;
   const redline = DEFAULT_THRESHOLDS.rpmRedline;
   const ratio = Math.max(0, Math.min(1, snapshot.rpm / maxRpm));
@@ -198,7 +198,14 @@ export const RpmGaugeCard: React.FC<RpmGaugeCardProps> = ({ snapshot }) => {
 
         <div className="card-footer-line">
           <span className="muted-label">Peak</span>
-          <span className="footer-val num">{snapshot.peakRpm.toLocaleString()} RPM</span>
+          <span className="footer-val num">
+            {snapshot.peakRpm.toLocaleString()} RPM
+            {onResetPeak && snapshot.peakRpm > 0 && (
+              <button type="button" className="peak-reset-btn" onClick={onResetPeak}>
+                Reset
+              </button>
+            )}
+          </span>
         </div>
       </div>
     </PanelCard>

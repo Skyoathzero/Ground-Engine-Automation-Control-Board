@@ -1427,3 +1427,135 @@ body,
   font-weight: 500;
   color: var(--text-muted);
 }
+
+.fuel-stats-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.fuel-stat-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-panel);
+}
+
+.fuel-stat-val {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.peak-reset-btn {
+  margin-left: 8px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-well);
+  border: 1px solid var(--border-panel);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.peak-reset-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.replay-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--bg-panel);
+  border: 1px solid var(--accent);
+}
+
+.replay-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.replay-tag {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.18);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.replay-select {
+  max-width: 380px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--bg-well);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  font-size: 13px;
+  font-family: var(--font-sans);
+}
+
+.replay-transport {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.replay-play-btn,
+.replay-icon-btn,
+.replay-speed-btn,
+.replay-csv-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.replay-play-btn:disabled,
+.replay-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.replay-scrubber {
+  flex: 1;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.replay-clock {
+  font-size: 13px;
+  color: var(--text-secondary);
+  min-width: 96px;
+  text-align: right;
+}
+
+.replay-speeds {
+  display: flex;
+  gap: 4px;
+}
+
+.replay-speed-btn.active {
+  background: var(--accent-deep);
+  border-color: var(--accent);
+  color: #ffffff;
+}

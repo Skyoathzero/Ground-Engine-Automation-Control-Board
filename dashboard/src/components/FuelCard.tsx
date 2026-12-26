@@ -71,62 +71,67 @@ export const FuelCard: React.FC<FuelCardProps> = ({ snapshot }) => {
     const scaleFuel =
       fuelState === 'OK' && fuelPercent !== null ? Math.max(0, Math.min(100, fuelPercent)) : null;
     const scaleStatus = scaleFuel !== null ? getFuelStatus(scaleFuel) : null;
+    const flowing = (fuelFlowSensorMlPerMin ?? 0) > 0;
 
-    let badgeLabel = 'OK';
-    let badgeTone: PillTone = 'go';
+    let badgeLabel = flowing ? 'Flowing' : 'Ready';
+    let badgeTone: PillTone = flowing ? 'go' : 'accent';
     let cardClass: string | undefined;
     if (scaleStatus !== null) {
       badgeLabel = scaleStatus.label;
       badgeTone = scaleStatus.tone;
-    } else if (fuelState === 'NO_READING') {
-      badgeLabel = 'Scale offline';
-      badgeTone = 'warn';
-      cardClass = 'card-aura-warn';
-    } else if (fuelState === 'UNCALIBRATED') {
-      badgeLabel = 'Scale uncalibrated';
-      badgeTone = 'warn';
-      cardClass = 'card-aura-warn';
+      if (scaleStatus.tone === 'danger') cardClass = 'card-aura-danger';
+      else if (scaleStatus.tone === 'warn') cardClass = 'card-aura-warn';
     }
 
     return (
       <PanelCard
-        title="Fuel"
+        title="Fuel Flow"
         testId="fuel-card"
         className={cardClass}
         badge={<StatusPill label={badgeLabel} tone={badgeTone} dot />}
       >
-        <div className="fuel-sight-layout">
-          <div className="fuel-readout-col">
-            <div className="compact-hero-row">
-              <span className="compact-number num text-tone-go" data-testid="fuel-flow-lph">
-                {sensorLph !== null ? sensorLph.toFixed(2) : '--'}
-              </span>
-              <span className="compact-unit">L/h</span>
-              <span className="fuel-meta-line num" data-testid="fuel-flow-ml-min">
-                {fuelFlowSensorMlPerMin !== null ? `${fuelFlowSensorMlPerMin} mL/min` : '-- mL/min'}
+        <div className="simple-metric-body">
+          <div className="big-value-group">
+            <span
+              className={`big-number num ${flowing ? 'text-tone-go' : ''}`}
+              data-testid="fuel-flow-ml-min"
+            >
+              {fuelFlowSensorMlPerMin !== null ? fuelFlowSensorMlPerMin : '--'}
+            </span>
+            <span className="big-unit">mL/min</span>
+          </div>
+
+          <div className="fuel-stats-strip">
+            <div className="fuel-stat-box">
+              <span className="muted-label">Total Used</span>
+              <span className="fuel-stat-val num" data-testid="fuel-used-ml">
+                {fuelUsedMillilitres !== null ? `${fuelUsedMillilitres} mL` : '-- mL'}
               </span>
             </div>
-            <span className="muted-label num" data-testid="fuel-used-ml">
-              used {fuelUsedMillilitres !== null ? fuelUsedMillilitres : '--'} mL
-            </span>
-            {fuelState === 'OK' && scaleFuel !== null && (
-              <span className="fuel-meta-line num" data-testid="fuel-grams">
-                {gramsText} · <span data-testid="fuel-pct">{scaleFuel.toFixed(0)}%</span>
+            <div className="fuel-stat-box">
+              <span className="muted-label">Rate</span>
+              <span className="fuel-stat-val num" data-testid="fuel-flow-lph">
+                {sensorLph !== null ? `${sensorLph.toFixed(2)} L/h` : '-- L/h'}
               </span>
-            )}
-            {fuelState === 'OK' && scaleFuel === null && (
-              <span className="fuel-meta-line num" data-testid="fuel-grams">
-                {gramsText}
-              </span>
-            )}
-            {fuelState === 'NO_READING' && (
-              <span className="fuel-meta-line">Scale not answering</span>
-            )}
-            {fuelState === 'UNCALIBRATED' && (
-              <span className="fuel-meta-line">Scale calibration needed</span>
-            )}
+            </div>
           </div>
-          {scaleFuel !== null && scaleStatus !== null && renderSightGlass(scaleFuel, scaleStatus.tone)}
+
+          <div className="card-footer-line">
+            <span className="muted-label">
+              {scaleFuel !== null ? 'Tank Scale' : 'Flow Sensor'}
+            </span>
+            <span className="footer-val num" data-testid="fuel-grams">
+              {scaleFuel !== null ? (
+                <>
+                  {gramsText} · <span data-testid="fuel-pct">{scaleFuel.toFixed(0)}%</span>
+                </>
+              ) : fuelState === 'OK' ? (
+                gramsText
+              ) : (
+                'OF05ZAT · GPIO15'
+              )}
+            </span>
+          </div>
         </div>
       </PanelCard>
     );

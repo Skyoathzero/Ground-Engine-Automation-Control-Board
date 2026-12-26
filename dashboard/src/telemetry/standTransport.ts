@@ -5,6 +5,7 @@ import {
   type EspTelemetryTransport,
   type FuelFlowSensorState,
   type FuelState,
+  type SessionSummary,
   type StandLink,
   type TelemetryCommand,
   type TelemetrySnapshot,
@@ -60,7 +61,14 @@ class RollingLow {
   }
 }
 
-interface StandView {
+export interface StandSessionInfo {
+  session_id: string | null;
+  recording: boolean;
+  duration_s: number;
+  samples: number;
+}
+
+export interface StandView {
   status_count: number;
   board: 'connected' | 'silent' | 'missing';
   edge_alive: boolean;
@@ -103,9 +111,21 @@ interface StandView {
   knob: string;
   knob_us: number;
   turning_seconds: number;
+  session?: StandSessionInfo | null;
   notice: string | null;
 }
 
+export interface RecordedFrame {
+  ts_ms: number;
+  t_ms: number;
+  view: StandView;
+}
+
+export interface LoadedSession {
+  id: string;
+  summary: SessionSummary;
+  frames: RecordedFrame[];
+}
 type StandOrder =
   | { type: 'stop' }
   | { type: 'ignition'; on: boolean }
@@ -149,6 +169,131 @@ export function stopStandNow(): void {
 
 export async function standIsReachable(): Promise<boolean> {
   return (await readStand()) !== null;
+}
+
+export async function fetchSessions(): Promise<SessionSummary[]> {
+  try {
+    const response = await fetch('/sessions', {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!response.ok) return [];
+    const data = (await response.json()) as { sessions?: SessionSummary[] };
+    return Array.isArray(data.sessions) ? data.sessions : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchSession(sessionId: string): Promise<LoadedSession | null> {
+  try {
+    const response = await fetch(`/sessions/${encodeURIComponent(sessionId)}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as LoadedSession;
+    return data && Array.isArray(data.frames) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export function standViewToReplaySnapshot(
+  frame: RecordedFrame,
+  peakRpmSoFar: number
+): TelemetrySnapshot {
+  const view = frame.view;
+  const idleUs = view.idle_us ?? DEFAULT_IDLE_US;
+  const maxUs = view.max_us ?? DEFAULT_MAX_US;
+  const edgeKnown = view.edge_heard;
+  const rpm = edgeKnown ? view.rpm : 0;
+  const temperatureFault: TemperatureFault = edgeKnown ? temperatureFaultOf(view) : 'NO_READING';
+  const temperatureC = edgeKnown && view.temp_state === 'ok' ? view.temp_celsius : null;
+  const cdiVoltsOverRange = edgeKnown && view.cdi_volts_state === 'over';
+  const cdiVolts = edgeKnown && view.cdi_volts_state === 'ok' ? (view.cdi_volts ?? null) : null;
+  const servoVoltsOverRange = edgeKnown && view.servo_volts_state === 'over';
+  const servoVolts = edgeKnown && view.servo_volts_state === 'ok' ? (view.servo_volts ?? null) : null;
+  const windSpeedKmh =
+    edgeKnown && view.wind_state === 'ok' && view.wind_m_s !== null && view.wind_m_s !== undefined
+      ? view.wind_m_s * 3.6
+      : null;
+  const fuelFlowSensorState: FuelFlowSensorState = edgeKnown ? flowSensorStateOf(view) : 'OFF';
+  const fuelFlowSensorMlPerMin = fuelFlowSensorState === 'OK' ? (view.flow_ml_min ?? null) : null;
+  const fuelUsedMillilitres = fuelFlowSensorState === 'OK' ? (view.flow_used_ml ?? null) : null;
+  const sensorFlowLitresPerHour = fuelFlowSensorState === 'OK' ? (view.flow_l_h ?? null) : null;
+  const fuelState: FuelState = edgeKnown ? fuelStateOf(view) : 'OFF';
+  const fuelGrams = fuelState === 'OK' ? (view.fuel_grams ?? null) : null;
+  const fuelPercent = fuelState === 'OK' ? (view.fuel_percent ?? null) : null;
+  const fuelFlowGramsPerMinute = fuelState === 'OK' ? (view.fuel_flow_g_min ?? null) : null;
+  const scaleFlowLitresPerHour = fuelState === 'OK' ? (view.fuel_flow_l_h ?? null) : null;
+  const fuelFlowLitresPerHour =
+    fuelFlowSensorState === 'OK' ? sensorFlowLitresPerHour : scaleFlowLitresPerHour;
+  const link = linkOf(view);
+
+  return {
+    timestampMs: frame.ts_ms,
+    source: 'REPLAY',
+    stand: {
+      link,
+      physicalControlsOn: view.inputs_on,
+      rockerAtOn: view.rocker,
+      ignitionWanted: view.ignition_wanted,
+      starterButtonDown: view.starter_button,
+      outputsEnabled: view.outputs_enabled,
+      rpmProtectionOn: view.rpm_guard,
+      rpmPulses: view.pulses,
+      throttleLatched: view.throttle_latched,
+      starterLocked: view.starter_locked,
+      notice: view.notice ?? null,
+      session: null,
+    },
+    heartbeatMs: 0,
+    enginePhase: edgeKnown ? phaseOf(view) : 'STOPPED',
+    runTimeSeconds: view.turning_seconds ?? 0,
+    speedKmh: null,
+    speedKnots: null,
+    rpm,
+    rawRpm: rpm,
+    hallRpm: rpm,
+    peakRpm: Math.max(peakRpmSoFar, rpm),
+    temperatureC,
+    temperatureTrendCPerSec: 0,
+    temperatureFault,
+    throttlePercent: view.throttle_percent ?? 0,
+    throttleUs: view.throttle_us ?? idleUs,
+    knobUs: view.inputs_on && view.knob !== 'none' ? view.knob_us : idleUs,
+    knobIdleUs: idleUs,
+    throttleMaxUs: maxUs,
+    throttleAuthority: 'HW_KNOB',
+    cdiVolts,
+    cdiVoltsOverRange,
+    cdiVoltsLowest10s: cdiVolts,
+    servoVolts,
+    servoVoltsOverRange,
+    servoVoltsLowest10s: servoVolts,
+    fuelPercent,
+    fuelGrams,
+    fuelState,
+    fuelFlowLitresPerHour,
+    fuelFlowGramsPerMinute,
+    fuelFlowSensorState,
+    fuelFlowSensorMlPerMin,
+    fuelUsedMillilitres,
+    windSpeedKmh,
+    windDirectionDegrees: null,
+    gps: null,
+    interlocks: {
+      edgeLinkOnline: link === 'OK',
+      knobAtIdle: view.throttle_us <= idleUs,
+      armed: false,
+      ignitionOn: edgeKnown && view.ignition,
+      starterCranking: edgeKnown && view.starter !== 'off',
+      estopLatched: false,
+      buttonACdi: view.rocker ? 'DOWN' : 'up',
+      buttonBStarter: view.starter_button ? 'DOWN' : 'up',
+    },
+  };
 }
 
 function linkOf(view: StandView | null): StandLink {
@@ -275,8 +420,8 @@ export class StandTransport implements EspTelemetryTransport {
 
       case 'RESET_PEAK_RPM':
         this.peakRpm = this.lastView?.rpm ?? 0;
+        this.onSnapshot?.(this.toSnapshot(this.lastView));
         return { accepted: true, reason: 'Peak RPM reset' };
-
       case 'SET_THROTTLE_AUTHORITY':
         return { accepted: false, reason: 'The knob and the screen both work' };
 
@@ -423,6 +568,14 @@ export class StandTransport implements EspTelemetryTransport {
         throttleLatched: view?.throttle_latched ?? false,
         starterLocked: view?.starter_locked ?? false,
         notice: fresh?.notice ?? null,
+        session: view?.session
+          ? {
+              sessionId: view.session.session_id,
+              recording: view.session.recording,
+              durationSeconds: view.session.duration_s,
+              samples: view.session.samples,
+            }
+          : null,
       },
       heartbeatMs: Math.round(nowMs - this.lastHeardMs),
       enginePhase: edgeKnown ? phaseOf(view) : 'STOPPED',

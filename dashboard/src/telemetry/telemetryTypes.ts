@@ -1,4 +1,4 @@
-export type TelemetrySource = 'SIM' | 'ESP32';
+export type TelemetrySource = 'SIM' | 'ESP32' | 'REPLAY';
 
 export type EnginePhase =
   | 'STOPPED'
@@ -50,6 +50,26 @@ export interface InterlockTelemetry {
 
 export type StandLink = 'OK' | 'EDGE_SILENT' | 'BOARD_SILENT' | 'BOARD_UNPLUGGED' | 'PANEL_STOPPED';
 
+export interface SessionRecordingStatus {
+  sessionId: string | null;
+  recording: boolean;
+  durationSeconds: number;
+  samples: number;
+}
+
+export interface SessionSummary {
+  id: string;
+  started_at_ms: number | null;
+  updated_at_ms: number | null;
+  duration_s: number;
+  samples: number;
+  peak_rpm: number;
+  max_temp_c: number | null;
+  max_flow_ml_min: number;
+  fuel_used_ml: number;
+  active?: boolean;
+}
+
 export interface StandStatus {
   link: StandLink;
   physicalControlsOn: boolean;
@@ -62,6 +82,7 @@ export interface StandStatus {
   throttleLatched: boolean;
   starterLocked: boolean;
   notice: string | null;
+  session: SessionRecordingStatus | null;
 }
 
 export interface TelemetrySnapshot {
@@ -114,6 +135,8 @@ export interface TelemetryHistoryPoint {
   temperatureC: number | null;
   throttlePercent: number;
   fuelPercent: number | null;
+  flowMlPerMin: number | null;
+  fuelUsedMl: number | null;
   windSpeedKmh: number | null;
 }
 

@@ -44,7 +44,7 @@ export const ThrottleCard: React.FC<ThrottleCardProps> = ({
       <div className="simple-metric-body">
         <div className="big-value-group">
           <span className="big-number num" data-testid="throttle-pct">
-            {snapshot.throttlePercent.toFixed(0)}
+            {snapshot.throttlePercent.toFixed(1)}
           </span>
           <span className="big-unit">%</span>
         </div>
@@ -70,7 +70,7 @@ export const ThrottleCard: React.FC<ThrottleCardProps> = ({
               className="ruler-input"
               min={snapshot.knobIdleUs}
               max={snapshot.throttleMaxUs}
-              step={5}
+              step={2}
               value={snapshot.throttleUs}
               disabled={sliderDisabled}
               onChange={(event) => onSetThrottleUs(Number(event.target.value))}
@@ -86,12 +86,12 @@ export const ThrottleCard: React.FC<ThrottleCardProps> = ({
         </div>
 
         <div className="card-footer-line">
-          <span className="muted-label">Control</span>
+          <span className="muted-label num">{Math.round(snapshot.throttleUs)} µs</span>
           <span className="footer-val" data-testid="throttle-us">
             {onRealStand
               ? snapshot.stand?.throttleLatched
-                ? 'Latched: bring it to idle'
-                : 'Last one moved wins'
+                ? 'Latched: bring to idle'
+                : 'Knob & screen'
               : isScreenControl
               ? snapshot.interlocks.armed
                 ? 'Active on screen'

@@ -8,6 +8,7 @@ import subprocess
 import sys
 import threading
 
+import stand_sessions
 WEB_HOST = "127.0.0.1"
 DEFAULT_WEB_PORT = 8791
 PORTS_TO_TRY = 10
@@ -61,9 +62,10 @@ def built_file(request_path):
 
 
 class WebLink:
-    def __init__(self, port, read_view):
+    def __init__(self, port, read_view, recorder=None):
         self.commands = queue.Queue()
         self.read_view = read_view
+        self.recorder = recorder
         self.server = http.server.ThreadingHTTPServer((WEB_HOST, port), self.handler_class())
         self.server.daemon_threads = True
         self.port = self.server.server_address[1]
@@ -117,8 +119,31 @@ class WebLink:
             def do_GET(self):
                 if not self.from_this_computer():
                     return self.reply_json(403, {"reason": "only this computer may read the stand"})
-                if self.path.split("?", 1)[0] == "/state":
+                route = self.path.split("?", 1)[0]
+                if route == "/state":
                     return self.reply_json(200, link.read_view())
+                if route == "/sessions":
+                    active_id = link.recorder.session_id if link.recorder is not None else None
+                    return self.reply_json(200, {"sessions": stand_sessions.list_sessions(active_id=active_id)})
+                if route.startswith("/sessions/"):
+                    target = route[len("/sessions/"):]
+                    if target.endswith(".csv"):
+                        session_id = target[:-4]
+                        csv_bytes = stand_sessions.session_to_csv(session_id)
+                        if csv_bytes is None:
+                            return self.reply_json(404, {"reason": "session not found"})
+                        self.send_response(200)
+                        self.send_header("Content-Type", "text/csv; charset=utf-8")
+                        self.send_header("Content-Disposition", 'attachment; filename="%s.csv"' % session_id)
+                        self.send_header("Content-Length", str(len(csv_bytes)))
+                        self.send_header("Cache-Control", "no-store")
+                        self.end_headers()
+                        self.wfile.write(csv_bytes)
+                        return
+                    loaded = stand_sessions.load_session(target)
+                    if loaded is None:
+                        return self.reply_json(404, {"reason": "session not found"})
+                    return self.reply_json(200, loaded)
                 path = built_file(self.path)
                 if path is None and not os.path.isfile(BUILT_PAGE):
                     return self.reply(200, "text/html", NOT_BUILT_PAGE)
