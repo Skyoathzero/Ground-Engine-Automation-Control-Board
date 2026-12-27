@@ -102,7 +102,7 @@ def empty_summary(session_id):
 
 def write_meta(meta_path, summary):
     tmp_path = meta_path + ".tmp"
-    with open(tmp_path, "w") as handle:
+    with open(tmp_path, "w", encoding="utf-8") as handle:
         json.dump(summary, handle)
     os.replace(tmp_path, meta_path)
 
@@ -111,7 +111,7 @@ def scan_summary(session_id, data_path):
     summary = empty_summary(session_id)
     temperature = TemperatureSignal()
     try:
-        with open(data_path) as handle:
+        with open(data_path, encoding="utf-8") as handle:
             for line in handle:
                 line = line.strip()
                 if not line:
@@ -150,7 +150,7 @@ class SessionRecorder:
             self.session_id = candidate
             self.data_path = os.path.join(self.sessions_dir, candidate + ".jsonl")
             self.meta_path = os.path.join(self.sessions_dir, candidate + ".meta.json")
-            self.handle = open(self.data_path, "a")
+            self.handle = open(self.data_path, "a", encoding="utf-8")
             self.started_mono = now_mono
             self.summary = empty_summary(candidate)
             return True
@@ -217,7 +217,7 @@ def list_sessions(active_id=None, sessions_dir=SESSIONS_DIR):
         summary = None
         if os.path.isfile(meta_path):
             try:
-                with open(meta_path) as handle:
+                with open(meta_path, encoding="utf-8") as handle:
                     summary = json.load(handle)
             except (OSError, ValueError):
                 summary = None
@@ -246,7 +246,7 @@ def load_session(session_id, sessions_dir=SESSIONS_DIR):
     summary = empty_summary(session_id)
     temperature = TemperatureSignal()
     try:
-        with open(data_path) as handle:
+        with open(data_path, encoding="utf-8") as handle:
             for line in handle:
                 line = line.strip()
                 if not line:
@@ -360,7 +360,7 @@ def import_stand_logs(log_dir=LOG_DIR, sessions_dir=SESSIONS_DIR):
         first_ts_ms = None
         last_ts_ms = None
         try:
-            with open(os.path.join(log_dir, name)) as handle:
+            with open(os.path.join(log_dir, name), encoding="utf-8") as handle:
                 for raw in handle:
                     hit = line_re.match(raw.strip())
                     if not hit:
@@ -409,7 +409,7 @@ def import_stand_logs(log_dir=LOG_DIR, sessions_dir=SESSIONS_DIR):
             continue
         summary = empty_summary(session_id)
         try:
-            with open(data_path, "w") as out:
+            with open(data_path, "w", encoding="utf-8") as out:
                 for frame in frames:
                     out.write(json.dumps(frame, separators=(",", ":")) + "\n")
                     update_summary(summary, frame["ts_ms"], frame["t_ms"], frame["view"])

@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
 import argparse
-import glob
+import contextlib
 import os
+import queue
 import select
 import shutil
 import sys
-import termios
+import threading
 import time
-import tty
 import webbrowser
 
+import stand_serial
 import stand_sessions
 from stand_temperature import TemperatureSignal
 import stand_view
 import stand_web
-PORT_PATTERN = "/dev/cu.usbmodem*"
-BAUD = termios.B115200
 IDENTIFY_SECONDS = 1.2
 REPLY_SECONDS = 1.5
 STATUS_SECONDS = 0.6
@@ -95,19 +94,6 @@ AICHI OF05ZAT: verify suffix and signal levels before connecting GPIO15.
   No pulses can also mean a disconnected sensor. See docs/step-cards/flow-of05.svg."""
 
 
-def open_port(path):
-    descriptor = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
-    settings = termios.tcgetattr(descriptor)
-    settings[0] = 0
-    settings[1] = 0
-    settings[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
-    settings[3] = 0
-    settings[4] = BAUD
-    settings[5] = BAUD
-    termios.tcsetattr(descriptor, termios.TCSANOW, settings)
-    return descriptor
-
-
 def status_fields(text):
     if not text.startswith("[") or "]" not in text:
         return None
@@ -172,14 +158,14 @@ def logged_values(view, logged):
 class Board:
     def __init__(self, path):
         self.path = path
-        self.descriptor = open_port(path)
+        self.serial = stand_serial.SerialPort(path)
         self.pending = b""
 
     def close(self):
-        os.close(self.descriptor)
+        self.serial.close()
 
     def send(self, line):
-        os.write(self.descriptor, (line.strip() + "\n").encode())
+        self.serial.write((line.strip() + "\n").encode("utf-8"))
 
     def split_pending(self):
         collected = []
@@ -191,12 +177,9 @@ class Board:
         return collected
 
     def read_ready(self):
-        try:
-            received = os.read(self.descriptor, 4096)
-        except BlockingIOError:
+        received = self.serial.read_ready()
+        if not received:
             return []
-        if received == b"":
-            raise OSError("the board is gone")
         self.pending += received
         return self.split_pending()
 
@@ -207,11 +190,9 @@ class Board:
             remaining = deadline - time.time()
             if remaining <= 0:
                 break
-            ready, _, _ = select.select([self.descriptor], [], [], min(0.05, remaining))
-            if ready:
+            if self.serial.wait_readable(min(0.05, remaining)):
                 collected.extend(self.read_ready())
         return collected
-
     def role(self):
         self.send("status")
         text = "\n".join(self.lines(IDENTIFY_SECONDS))
@@ -268,9 +249,10 @@ def describe(report):
         "" if report["outputs_enabled"] else ", outputs not enabled yet (needs 'relay check')")
 
 
-def find_boards():
+def find_boards_with_warnings():
+    ports, warnings = stand_serial.discover_ports()
     found = []
-    for path in sorted(glob.glob(PORT_PATTERN)):
+    for path in ports:
         try:
             board = Board(path)
             role = board.role()
@@ -278,19 +260,24 @@ def find_boards():
         except OSError:
             continue
         found.append((path, role))
+    return found, warnings
+
+
+def find_boards():
+    found, _ = find_boards_with_warnings()
     return found
 
 
 def choose_port(wanted_port, wanted_role):
     if wanted_port:
         return wanted_port
-    boards = find_boards()
+    boards, warnings = find_boards_with_warnings()
     matching = [path for path, role in boards if role == wanted_role]
     if matching:
         return matching[0]
     listed = ", ".join("%s (%s)" % entry for entry in boards) or "none"
-    sys.exit("No %s board found on USB. Boards seen: %s" % (wanted_role, listed))
-
+    extra = ("\n" + "\n".join(warnings)) if warnings else ""
+    sys.exit("No %s board found on USB. Boards seen: %s%s" % (wanted_role, listed, extra))
 
 def marked(text):
     alert = any(word in text for word in ALERT_WORDS)
@@ -348,7 +335,7 @@ class Panel:
     def open_log(self):
         try:
             os.makedirs(LOG_DIR, exist_ok=True)
-            return open(os.path.join(LOG_DIR, time.strftime("stand-%Y%m%d.log")), "a")
+            return open(os.path.join(LOG_DIR, time.strftime("stand-%Y%m%d.log")), "a", encoding="utf-8")
         except OSError:
             return None
 
@@ -631,8 +618,9 @@ class Panel:
         self.scanned_at = now
         path = self.wanted_port
         others = []
+        warnings = []
         if path is None:
-            boards = find_boards()
+            boards, warnings = find_boards_with_warnings()
             matching = [found for found, role in boards if role == "control"]
             others = ["%s (%s)" % entry for entry in boards if entry[1] != "control"]
             path = matching[0] if matching else None
@@ -641,6 +629,8 @@ class Panel:
             if others:
                 self.note("Only this is on USB: %s. The panel works through the control board." %
                           ", ".join(others))
+            elif warnings:
+                self.note(warnings[0])
             return
         try:
             self.board = Board(path)
@@ -858,6 +848,10 @@ class Panel:
     def leave(self):
         self.recorder.close()
         self.erase()
+        if self.web is not None:
+            with contextlib.suppress(OSError):
+                self.web.close()
+            self.web = None
         if self.board is None:
             print("No control board on USB, so nothing was sent on the way out.")
             return
@@ -871,43 +865,63 @@ class Panel:
 
     def run(self):
         keyboard = self.keyboard
-        keyboard_settings = termios.tcgetattr(keyboard) if keyboard is not None else None
         print(STARTING_LINE if keyboard is not None else
               "No keyboard here, so the stand is run from the screen and the physical controls. Ctrl-C quits.")
         try:
-            if keyboard is not None:
-                tty.setcbreak(keyboard)
-            self.start_web()
-            while not self.leaving:
-                watched = ([keyboard] if keyboard is not None else []) + (
-                    [self.board.descriptor] if self.board is not None else [])
-                ready, _, _ = select.select(watched, [], [], PANEL_TICK_SECONDS)
-                if self.board is not None and self.board.descriptor in ready:
-                    self.read_board()
-                if keyboard is not None and keyboard in ready:
-                    keys = os.read(keyboard, 64).decode("utf-8", "replace")
-                    if keys == "":
-                        break
-                    self.take_keys(keys)
-                self.tick()
+            with stand_serial.TerminalSession(keyboard is not None) as terminal:
+                self.start_web()
+                while not self.leaving:
+                    serial_port = self.board.serial if self.board is not None else None
+                    board_ready, key_ready = terminal.wait_events(serial_port, PANEL_TICK_SECONDS)
+                    if board_ready and self.board is not None:
+                        self.read_board()
+                    if key_ready:
+                        keys = terminal.read_keys()
+                        if keys is None:
+                            break
+                        if keys:
+                            self.take_keys(keys)
+                    self.tick()
         except KeyboardInterrupt:
             pass
         finally:
-            if keyboard_settings is not None:
-                termios.tcsetattr(keyboard, termios.TCSADRAIN, keyboard_settings)
             self.leave()
 
 
 def console(board, role):
     print("Connected to the %s board on %s. Type help, or quit to leave." % (role, board.path))
     show(board.lines(0.3))
+    if os.name != "nt":
+        while True:
+            ready, _, _ = select.select([sys.stdin, board.serial.fileno()], [], [])
+            if board.serial.fileno() in ready:
+                show(board.read_ready())
+            if sys.stdin not in ready:
+                continue
+            line = sys.stdin.readline()
+            if line == "":
+                return
+            command = line.strip()
+            if command in ("quit", "exit"):
+                return
+            if command:
+                board.send(command)
+    incoming = queue.Queue()
+
+    def read_stdin():
+        while True:
+            line = sys.stdin.readline()
+            incoming.put(line)
+            if line == "":
+                return
+
+    threading.Thread(target=read_stdin, daemon=True).start()
     while True:
-        ready, _, _ = select.select([sys.stdin, board.descriptor], [], [])
-        if board.descriptor in ready:
-            show(board.read_ready())
-        if sys.stdin not in ready:
+        show(board.read_ready())
+        try:
+            line = incoming.get(timeout=0.02)
+        except queue.Empty:
             continue
-        line = sys.stdin.readline()
         if line == "":
             return
         command = line.strip()
@@ -918,12 +932,13 @@ def console(board, role):
 
 
 def main():
+    stand_serial.configure_console()
     parser = argparse.ArgumentParser(
         description="Run the engine stand from one panel, or talk to one of its boards over USB.")
     parser.add_argument("action", nargs="?", default="panel",
                         choices=["panel", "dashboard", "console", "send", "list"],
                         help="panel: the whole stand on single keys, through the control board (default). "
-                             "dashboard: the panel, and the browser screen built and opened. "
+                             "dashboard: the panel, and the browser screen opened automatically. "
                              "console: type commands to one board and read its replies. "
                              "send: one command. list: show connected boards.")
     parser.add_argument("command", nargs="*", help="words of the command for 'send'")
@@ -938,10 +953,16 @@ def main():
                         help="port of the browser screen on this computer (default %d, the next free one "
                              "is taken if it is in use), 0 for no screen"
                              % stand_web.DEFAULT_WEB_PORT)
+    parser.add_argument("--no-browser", action="store_true",
+                        help="start the browser screen without automatically opening a browser tab")
+    parser.add_argument("--rebuild", action="store_true",
+                        help="force rebuilding the dashboard from dashboard/src (requires Node.js)")
     arguments = parser.parse_args()
 
     if arguments.action == "list":
-        boards = find_boards()
+        boards, warnings = find_boards_with_warnings()
+        for warning in warnings:
+            print("  ! " + warning)
         if not boards:
             print("No boards on USB.")
         for path, role in boards:
@@ -954,12 +975,11 @@ def main():
         if keyboard is None and not with_screen:
             sys.exit("The panel needs a terminal. For the browser screen use: stand.py dashboard. "
                      "For one command use: stand.py send <command>")
-        if with_screen:
-            stand_web.build_dashboard()
+        if with_screen or arguments.rebuild:
+            stand_web.build_dashboard(force=arguments.rebuild)
         Panel(arguments.port, arguments.idle_us, arguments.max_us, arguments.web_port or None,
-              keyboard, with_screen).run()
+              keyboard, with_screen and not arguments.no_browser).run()
         return
-
     board = Board(choose_port(arguments.port, arguments.board))
     try:
         if arguments.action == "send":

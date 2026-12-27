@@ -12,27 +12,36 @@ Single-screen, high-legibility Ground Control Station UI for a twin-cylinder gas
 - **Wind Speed**: Ambient wind speed (`km/h` and `m/s`) with Calm/Breeze/Strong/High status; direction dial is shown when a direction sensor is present and hidden otherwise.
 - **GPS**: Lock state, satellite signal bars, Latitude, Longitude, Altitude (`m`), and live heading compass.
 
-## Run on the stand
+## Run on the stand (no Node.js required)
+
+A prebuilt copy of this page is committed in `dashboard/dist/`. From the repository root, run:
 
 ```shell
+./start-dashboard.sh          # macOS / Linux
+start-dashboard.bat           # Windows
 python3 scripts/stand.py dashboard
 ```
 
-That builds this page when its sources changed, starts the stand's panel program and opens `http://127.0.0.1:8791/`. The panel program is the only thing that talks to the control board over USB. The page reads `/state` from it and posts to `/command`.
+That starts the stand's panel program and opens `http://127.0.0.1:8791/` using only Python 3 (no Node.js, no `npm install`, no internet connection required). The panel program is the only thing that talks to the control board over USB. The page reads `/state` and `/sessions` from it and posts commands to `/command`.
 
 The page starts in **Live** when the panel program answers, and in **Demo** (the built-in simulator) when it does not. EMERGENCY STOP and Esc send a real stop in both.
 
 In Live every number is what the engine board reports. Speed and GPS always show "Not fitted" because the stand has no such sensors. Power, wind and fuel show "Not fitted" whenever their features (`volts`, `wind`, `fuel`, `flow`) are switched off on the edge board, and never display invented numbers. The buttons do the same thing at the engine board as the rocker switch, the starter button and the knob, and those show up on the page when they are used.
 
-## Work on the page
+## Work on the page (optional, requires Node.js)
+
+Only needed if you edit files in `dashboard/src/`:
 
 ```shell
-npm install
+npm ci
 npm run dev
 ```
 
-`npm run dev` serves the page with hot reload on port 5173 and passes `/state` and `/command` on to a panel program running on port 8791, so the page can be changed while it shows the real stand. Without a panel program it stays in Demo.
+`npm run dev` serves the page with hot reload on port 5173 and proxies `/state`, `/command`, and `/sessions` to a panel program running on port 8791. After editing, rebuild the committed static bundle from the repository root with:
 
+```shell
+python3 scripts/stand.py dashboard --rebuild
+```
 ## Where the stand connects
 
 - `src/telemetry/standTransport.ts`: reads the stand's state, turns it into a `TelemetrySnapshot`, and sends the page's commands. Fields the stand cannot measure are `null`.

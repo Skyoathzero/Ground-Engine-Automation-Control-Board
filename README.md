@@ -1,226 +1,358 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# MilitaryDroneAdapt
+# Ground Engine Automation Control Board
 
-ESP32 control for a two-stroke boxer-twin engine on a static test stand: start, stop, throttle and RPM, with a second ESP32 as the remote.
+ESP32-S3 control and monitoring system for a two-stroke boxer-twin engine on a static test stand: ignition, starter cranking, throttle, RPM, cylinder head temperature, supply voltages, wind speed, fuel flow, and automatic session recording/replay — controlled by a wireless remote ESP32-S3 box and a local browser dashboard.
 
-## Replacement hardware
+---
 
-The original relay module and generic flow sensor are **not** pinout references for these replacements. [R1B: 5 V relay driver](docs/step-cards/relay-5v.svg) and [F2B: OF05 interfaces](docs/step-cards/flow-of05.svg) show conditional bench circuits, not a verified harness. Other sensors, control board, servo wiring and radio format stay unchanged.
+## Quick Start (Boards Already Flashed — 3 Steps)
 
-**Before powering or flashing:** isolate starter, CDI and relay supplies, disarm the starter, disconnect the servo linkage and keep the remote off. A saved `relay ok` can enable outputs at boot, and the previous relay once closed with the ESP unpowered. Never rely on software or USB removal as the disconnect.
+If both ESP32-S3 boards are already flashed and paired, you do **not** need Arduino IDE, Node.js, `npm`, `pip`, external packages, accounts, or an internet connection.
 
-### SONGLE SLA-05VDC-SL-C
+### What you need on your computer
+- **Python 3.8 or newer** (standard library only — zero packages to install)
+  - **macOS / Linux:** usually preinstalled (`python3 --version`).
+  - **Windows:** install from [python.org/downloads](https://www.python.org/downloads/) and check **"Add Python to PATH"**.
+- Any modern web browser (Chrome, Edge, Firefox, or Safari).
 
-Isolate the old 12 V `JD-VCC` branch at its source. Verify module supply polarity, converter capacity with both relays on, separate branch protection, signal COM, input current, OFF bias and S1/S2 settings. Identify COM/NO contacts by function, not screw position. Retain the existing protected loads and arm switch. The 30 A marking does not rate the assembly for starter motor current.
+### Step 1 — Get this folder on your computer
+Clone the repository, or click **Code → Download ZIP** on GitHub and extract it anywhere.
 
-Keep GPIO7 for starter CH1 and GPIO10 for ignition CH2. R1B assumes two verified low-trigger inputs with inverting drivers, not a direct GPIO connection. With relay power disconnected, run `python3 scripts/stand.py console --board edge`, record `status`, then `disable ign` and `disable starter`. **Only for that verified interface**, `relay level high` sets the ESP side and invalidates prior approval even if unchanged. Check `active_level`, `check_passed=0` and `check_running=0` before connecting the driver. If a write fails, keep everything isolated.
+```shell
+git clone https://github.com/Skyoathzero/Ground-Engine-Automation-Control-Board.git
+cd Ground-Engine-Automation-Control-Board
+```
 
-With dummy loads only, verify neither contact closes on power sequencing, reset, unplug or disconnected signal wires. `relay check` immediately enables both channels and servo. Check measured contacts, mapping, release, STOP and link loss, not just LEDs. `relay ok` persists approval; only after successful checks, repeat the isolated power tests.
+### Step 2 — Connect the hardware
+1. Make sure the **physical CDI rocker switch is at `O` (OFF)**, the **throttle knob is turned all the way down (0% / idle)**, and the engine/propeller area is clear.
+2. Plug **only the Control Board** (the remote box with the rocker switch, starter button, and throttle knob) into your computer with a **USB-C data cable** (avoid charge-only cables).
+3. Power on the **Engine (Edge) Board** on the test stand. The two boards talk directly over ESP-NOW wireless radio — no Wi-Fi router or password is needed.
 
-### AICHI OF05ZAT
+### Step 3 — Launch the web dashboard
+- **macOS / Linux:**
+  ```shell
+  ./start-dashboard.sh
+  ```
+- **Windows:**
+  Double-click **`start-dashboard.bat`** (or run `start-dashboard.bat` in Command Prompt / PowerShell).
+- **Direct command (any OS):**
+  ```shell
+  python3 scripts/stand.py dashboard
+  ```
 
-The visible label lacks the output suffix. Do not plug the yellow lead into GPIO15 by colour. Confirm the exact model and cable continuity using the [specification](https://www.aichitokei.net/wp/wp-content/uploads/FZ01-359B1_spec.pdf) and [handling manual §3](https://www.aichitokei.net/wp/wp-content/uploads/of-z_7178-471-4_en_manual.pdf). Select **one** F2B circuit and scope the conditioned 0–3.3 V signal before connecting GPIO15. Verify one falling edge per pulse and no counts with relay switching alone.
+Your browser opens **`http://127.0.0.1:8791/`** automatically. The website is served from the prebuilt static bundle in `dashboard/dist/` using Python's built-in HTTP server — **no build step, no Node.js, works 100% offline**.
 
-No petrol/2T approval is established for this meter, tubing, fittings or seals. It is not explosion-proof. Keep it out of fuel service pending material, atmosphere and pressure-drop qualification. For a compatible nonflammable bench fluid, keep the nameplate vertical, arrow downstream, no trapped air. Accuracy depends on viscosity.
+> **Want to test the website before plugging in any hardware?** Run the same command without any boards plugged in and click **Demo** in the top-left bar to try the built-in simulator.
 
-In the **edge USB console**, not the control panel:
+---
 
-1. Record `status` including the previous `per_litre`. `flow clear` explicitly removes the stored factor without clearing the counter. Do not use the old factor on a different meter.
-2. `enable flow`, then `flow zero` immediately before collecting a measured sample. `status` shows total pulses and the last completed five-second window, even before calibration. Zero pulses cannot distinguish a broken wire from no flow.
-3. Stop flow and use `flow check 500` only for an actual 500 mL sample (otherwise substitute mL). This previews the candidate without writing. The OEM nominal 0.46 mL/pulse predicts about 1,087 pulses and 2,174 pulses/L, not a default or proof of identity.
-4. Repeat from zero independently. Use `flow factor <verified pulses/L>` to store the selected factor. Verify another measured volume against `used_ml`. `flow zero` clears cumulative volume only; wait a full new window for a settled rate. `save` writes the entire enabled sensor profile, not just flow.
+## Complete Operator Guide
 
-The existing control panel, dashboard and CSV use the same flow fields. No change to the controller or pairing is required for a prototype already on the 57-byte format.
+### 1. System Overview
 
-## Layout
+```text
+[Computer Browser: http://127.0.0.1:8791/]
+                 ↕  HTTP (localhost only)
+       [scripts/stand.py  (Python 3 stdlib)]
+                 ↕  USB Serial (115200 baud)
+          [Control ESP32-S3]  ← physical CDI rocker, starter button, throttle knob
+                 ↕  ESP-NOW 2.4 GHz wireless link (no router)
+       [Engine / Edge ESP32-S3]  → ignition relay, starter relay, throttle servo, sensors
+```
+
+- **One bridge:** `scripts/stand.py` is the only program talking to the Control Board over USB. Keep its terminal window open while running the stand.
+- **Physical + Web + Keyboard all stay in sync:** Flipping the physical rocker switch, pressing the physical starter button, turning the throttle knob, using the web dashboard, or pressing keys in the terminal panel all operate the same state on the Engine Board, and every change immediately appears on screen.
+- **Loss-of-link protection:** If the Control Board is unplugged or loses power, the Engine Board automatically stops on its own.
+
+### 2. Pre-Run Safety Checklist
+
+Before every run:
+1. Verify propeller/load clearance and confirm the test stand is mechanically secured.
+2. Confirm the **starter hardware arm/disconnect switch** is OFF until ready to crank.
+3. Confirm the **physical CDI rocker switch is at `O` (OFF)** and the **throttle knob is at `0%` (idle)**.
+4. Start the dashboard (`./start-dashboard.sh` or `start-dashboard.bat`) and verify the top status banner shows **`Standby`** (Control Board connected + Engine Board answering).
+5. Verify your **stop paths** work:
+   - Red **EMERGENCY STOP** button in the web header (or **`Esc`** key in the browser)
+   - **`x`** key (or **`q`** to stop and quit) in the terminal panel
+   - Physical **CDI rocker switch → `O`**
+   - Physical hardware power/fuel cutoffs (**never** rely on software or USB alone as an electrical disconnect)
+
+### 3. Understanding the Top Status Banner
+
+| Banner Status | Meaning | What to Do |
+|---|---|---|
+| **Control Board Unplugged** | No Control ESP32-S3 detected on USB | Plug the Control Board into USB with a data cable; auto-connects within 2 seconds |
+| **Control Board Silent** | USB port opened, board not replying | Check you plugged in the Control Board (not Edge); unplug/replug USB |
+| **Engine Board Not Answering** | Control Board is connected, no wireless packets from Edge | Power on the Engine Board and keep boards within radio range |
+| **Standby** | Link healthy, ignition off, ready | Check whether the yellow **Enable Outputs** button is visible |
+| **Ignition On** | Engine Board reports ignition relay ON | Ready to crank with **Hold Start**, physical starter button, or `SPACE` |
+| **Starter Cranking** | Starter relay active | Release as soon as engine fires |
+| **Engine Turning** | Engine spinning with RPM protection OFF | Edge reports RPM for monitoring only; does not auto-cut on RPM |
+| **Engine Running** | Engine running with RPM protection ON | Monitor RPM, Temp, Power, and Fuel cards |
+| **Temp Warning** | Overheat, open probe, or unstable thermocouple reading | Stop engine and inspect thermocouple probe and wiring |
+| **Emergency Stopped** | STOP latched | Verify stand is safe, return throttle to idle, then reset/re-enable ignition |
+
+### 4. Starting, Controlling, and Stopping the Engine
+
+#### Enabling outputs (when required)
+If the yellow **Enable Outputs** button appears in the header (or the terminal says `outputs not enabled: press e`), the Engine Board booted with relays and servo safely disabled.
+1. Make sure loads are clear and rocker is at `O`.
+2. Click **Enable Outputs** (or press **`e`** in the terminal). This sends `relay check`. **No relay should click.**
+
+#### Ignition (CDI rocker switch is the boss)
+- **Rocker at `O` (or wire disconnected):** Ignition stays OFF regardless of web or keyboard commands. Starter and throttle knob are blocked.
+- **Rocker at `I`:** Ignition is requested ON automatically.
+- **Stopping from screen/keyboard while rocker is at `I`:** Clicking **Ignition On**, **EMERGENCY STOP**, pressing `Esc`, or pressing `x` switches ignition OFF and **holds it OFF** until you either click **Ignition** again, press `i`, or flip the physical rocker to `O` and back to `I`.
+
+#### Starter cranking (deadman hold)
+- Hold the **Hold Start** tile on the dashboard, hold **`SPACE`** in the terminal, or hold the **physical starter button**.
+- **Safety release:** The starter cannot get stuck ON if the browser freezes or closes — the page sends a heartbeat 5×/second, the panel releases 0.7 s after the last heartbeat, and the Control Board releases 0.8 s after the last repeat. Letting go stops only the starter and leaves ignition ON.
+
+#### Throttle (knob + slider + keys)
+- **Last-moved-wins:** Turning the physical knob sends its position; dragging the **Throttle** slider (or pressing `+`, `-`, `0`) holds that command until the physical knob moves again.
+- **Knob arming:** After power-up or ignition-off, the physical knob must be turned down to **0% (idle)** once before it will open the throttle (`knob not armed: turn it to the bottom once`).
+- **Broken-wire protection:** If the knob wire opens near 3.3 V, the firmware automatically commands idle.
+
+#### Stopping the engine
+- Click **EMERGENCY STOP** or press **`Esc`** in the browser (works even in Demo mode and immediately sends `stop` to the real stand).
+- Or press **`x`** in the terminal panel (`q` sends `stop` and exits cleanly).
+- Or flip the physical **CDI rocker switch to `O`**.
+
+### 5. Reading the Dashboard Cards
+
+- **RPM:** Radial tachometer (`0–10,000 RPM`), peak RPM tracker (click reset to clear), and engine phase. When RPM protection (`edge guard`) is OFF, a spinning engine is labeled **`Turning`** instead of `Running`.
+- **Fuel:** Shows the pulse fuel flow sensor (**`L/h`**, **`mL/min`**, and cumulative **`used mL`**) when enabled, and optional tank weight/level (**`g`**, **`%`**) if a load-cell scale is fitted. Shows **"Not fitted"** when disabled.
+- **Temperature:** Cylinder head temperature (`°C`) from the MAX6675 K-type thermocouple.
+  - Uses a **3-second stability check** at startup and after any dropout; a jump of ≥20 °C within 1 second marks the signal unstable and restarts the 3-second wait.
+  - **Raw temp** remains visible alongside the filtered reading. A high raw reading still warrants stopping and checking the probe.
+  - A zero reading (`0 °C`) is treated as unavailable.
+- **Power:** CDI and servo rail voltages (`V`) plus each rail's lowest voltage seen over the last 10 seconds and over-range alerts. Shows **"Not fitted"** when `volts` is disabled.
+- **Throttle:** Commanded servo pulse width (`1000–2000 µs`), percentage (`0–100%`), and interactive slider.
+- **Wind, Speed, GPS:** Wind shows **`km/h`** and **`m/s`** when enabled; Speed and GPS show **"Not fitted"** on the static stand. No invented numbers are ever shown in Live mode.
+- **Sun / Moon button:** Switches between Dark indoor mode and high-contrast **Daylight** outdoor mode.
+
+### 6. Automatic Recording, Replay, and CSV Export
+
+Every live session is recorded **automatically** — no manual start needed:
+- **Session files:** `logs/sessions/session-YYYYMMDD-HHMMSS.jsonl` (5 Hz while Engine Board is live, 1 Hz while idle) + `.meta.json` summary.
+- **Event text log:** `logs/stand-YYYYMMDD.log` (state transitions, commands sent, board messages).
+- **Download CSV during Live:** Click the **`Auto-REC`** button in the top-right header to immediately download the current session as CSV (or toggle manual recording in Demo mode).
+- **Replay past runs:** Click **`Replay`** in the top-left mode switch:
+  - Choose any saved session from the dropdown (newest first, showing duration, Peak RPM, and fuel used).
+  - Play/Pause, scrub the timeline, step **`-5 s` / `+5 s`**, change speed (**`0.5×`**, **`1×`**, **`2×`**, **`4×`**), or click **Download CSV** for that session.
+  - Replaying older recordings automatically applies the temperature stability filter without overwriting original files.
+
+### 7. Terminal Panel Keys & Command-Line Reference
+
+While `start-dashboard.sh` / `start-dashboard.bat` / `python3 scripts/stand.py dashboard` is running, the terminal window also accepts instant single-key commands (no Enter needed):
+
+| Key | Action |
+|---|---|
+| `i` | Toggle ignition ON / OFF (acts only on a fresh report from the Engine Board) |
+| hold `SPACE` | Crank starter while held; release stops starter and leaves ignition ON |
+| `+` / `-` / `0` | Throttle +5%, −5%, or 0% (idle) |
+| `x` | **STOP:** ignition off, starter off, throttle idle |
+| `e` | Enable engine outputs now (`relay check`) |
+| `s` | Switch on Edge RPM + temperature sensors over radio and save |
+| `b` | Toggle physical control-box inputs (rocker, starter button, knob) ON / OFF |
+| `d` | Open the web dashboard in your browser again |
+| `:` | Type any raw board command (e.g. `status`, `edge flow zero`, `edge enable volts`) |
+| `?` | Show full key help and relay/flow safety checks |
+| `q` | Send **STOP** and quit cleanly |
+
+#### Helpful CLI commands
+
+```shell
+# Detect which USB ports have the Control and/or Edge boards connected
+python3 scripts/stand.py list
+
+# Start dashboard without auto-opening a browser tab (great for headless use)
+python3 scripts/stand.py dashboard --no-browser
+
+# Use a specific port or web port
+python3 scripts/stand.py dashboard --port /dev/ttyACM0 --web-port 9000
+python3 scripts/stand.py dashboard --port COM4
+
+# Terminal-only panel (still serves web UI on 127.0.0.1:8791 unless --web-port 0)
+python3 scripts/stand.py
+
+# Send a single command to the Control Board
+python3 scripts/stand.py send status
+python3 scripts/stand.py send stop
+
+# Open a direct interactive USB console to the Engine (Edge) Board (when Edge is on USB)
+python3 scripts/stand.py console --board edge
+```
+
+### 8. Troubleshooting (No AI Agent Needed)
+
+| Symptom | Likely Cause | Fix |
+|---|---|---|
+| **"Control Board Unplugged"** even though USB is connected | Charge-only USB cable, wrong board plugged in, or OS port permission | 1. Run `python3 scripts/stand.py list`.<br>2. Swap to a known **USB data cable**.<br>3. On **Linux**, if you see `Permission denied on /dev/ttyACM0`, add your user to the `dialout` group (`usermod -aG dialout $USER` with root privileges), then log out and back in.<br>4. On **Windows**, check Device Manager → **Ports (COM & LPT)** and pass `--port COMx` if needed. |
+| **"Only this is on USB: ... (edge)"** | You plugged the Engine (Edge) Board into the computer instead of the Control Board | Unplug the Edge Board from the computer, power it on the stand, and plug the **Control Board** into the computer USB port. |
+| **"Engine Board Not Answering"** | Edge Board unpowered, out of range, or boards lost ESP-NOW pairing | 1. Confirm Edge Board power LED is ON and within a few metres.<br>2. If pairing was wiped, plug Edge into USB and run `python3 scripts/stand.py console --board edge`, type `link mac` (note its MAC address). Then plug Control into USB, run `python3 scripts/stand.py console --board control`, type `link mac` (note Control MAC) and `link peer <EDGE_MAC>`. Finally set `link peer <CONTROL_MAC>` and `save` on Edge. |
+| **Ignition won't turn on / "Rocker to I first"** | Physical CDI rocker is at `O`, or ignition is held off after a previous STOP | Flip physical rocker to **`I`**. If it was already at `I` when STOP happened, click **Ignition**, press `i`, or flip rocker `O → I`. |
+| **"knob not armed: turn it to the bottom once"** | Safety interlock requires knob at idle before opening throttle | Turn the physical throttle knob all the way down to **0%**, then turn it up. |
+| **"BROKEN WIRE range, check the three knob wires"** | Knob voltage reading is near 3.3 V (open ground or wiper wire) | Stop and inspect the 3 potentiometer wires and series resistor on Control Board pin 4 (`K1`). |
+| **"outputs not enabled: press e"** | Engine Board booted with outputs safely released (`relay ok` not saved) | With stand safe and loads clear, click **Enable Outputs** or press **`e`**. |
+| **"starter locked: cut the edge's power to reset"** | Max failed crank attempts reached (only when `edge tries > 0`) | Power-cycle the Engine Board to reset the starter lock. |
+| **Port 8791 already in use** | Another copy of `stand.py` is already running | Close the other terminal window, or let `stand.py` auto-pick the next port (`8791–8800`), or pass `--web-port 9000`. Check the printed `Dashboard: http://127.0.0.1:...` line. |
+| **Temperature says `Checking`, `Unstable`, or `Open Probe`** | Startup 3 s stability filter, loose K-type thermocouple, or probe touching grounded engine metal | Wait 3 seconds after connect. If it stays open/unstable, inspect MAX6675 wiring (pins 11/12/13) and make sure the thermocouple junction is not shorting to grounded engine metal. |
+| **Windows: `start-dashboard.bat` says Python not found** | Python 3 is not installed or not in `PATH` | Install Python 3 from [python.org/downloads](https://www.python.org/downloads/), tick **"Add Python to PATH"**, and double-click `start-dashboard.bat` again. |
+
+---
+
+## Hardware Wiring, Controls & Sensor Calibration Reference
+
+> Printed/HTML wiring manuals and step cards live in `docs/step-cards/`:
+> - English complete manual: `docs/step-cards/manual.pdf` / `docs/step-cards/manual.html`
+> - Indonesian complete manual: `docs/step-cards/panduan-rakit.pdf` / `docs/step-cards/panduan-rakit.html`
+> - Quick build guides: `build-relay.html`, `build-servo.html`, `build-sensor.html`, `build-monitoring.html`, `build-control.html`, `build-temperature.html`
+
+### Buttons and knob on the Control Board
+
+Card `K1` wires a CDI rocker switch, starter button, and throttle knob to the Control Board:
+- **GPIO12:** CDI rocker switch (`I` / `O`)
+- **GPIO13:** Starter momentary button (use the two pins that close only while pressed, wired to GPIO13 and `G`; leave third pin empty)
+- **GPIO4:** 10 kΩ (`B10K`) potentiometer wiper (one end to `3V3` through a 3.3 kΩ–10 kΩ resistor — the stand uses three 1 kΩ in series with `knob full 2600` — other end to `G`)
+
+Starter limits and RPM guard live on the Edge Board and can be adjusted by radio from the Control Board console (or `:` in the panel):
+
+```text
+edge crank 30      # longest crank in seconds, 1 to 120
+edge rest 0        # rest between cranks in seconds, 0 to 60
+edge tries 0       # failed cranks before starter locks (0 = never, up to 50)
+edge guard off     # off: RPM is displayed only; on: auto-release starter & overspeed/loss cut
+```
+
+If enabling `edge guard on`, set the engine speed limits first on the edge console with `limit caught|soft|hard <rpm>`.
+
+Control Board input setup commands:
+
+```text
+enable inputs      # start reading rocker, starter button, and knob
+status             # [inputs] line shows buttons, knob_mv, and armed state
+knob full 2200     # knob reading for full throttle (1000..2600 mV in steps of 100)
+knob idle 1100     # knob width below this counts as idle (1010..1500 us)
+save               # keep inputs enabled at every power-up
+```
+
+Set `knob full` slightly below `knob_mv` at full knob travel (about 2400 mV with a 3.3 kΩ series resistor, so 2200 fits; below 3.3 kΩ the top of travel can reach the broken-wire threshold). The rules are laws O1–O23, V1–V5, and H1–H3 in `docs/laws.md`.
+
+#### Match potentiometer travel to fuel-lever angle (offline)
+
+The potentiometer senses the controller knob, **not the lever**. The standard curve requests 18% of the servo pulse span halfway through the knob's usable range. If the mechanism does not reliably return to physical idle at 1000 µs, inspect servo supply, orientation, stops, and linkage before using a matched profile.
+
+With the engine isolated from fuel, ignition, and starter power, measure knob voltage (`mV`) and corresponding servo pulse (`µs`) at three matching angle marks: closed, intermediate, and end of travel. On the **Control Board alone**, before the edge connects, with inputs enabled, rocker off, starter released, and knob at idle:
+
+```text
+knob match <idle_mV> <mid_mV> <mid_us> <end_mV> <end_us>
+```
+
+Constraints: `idle_mV >= 150`, strictly increasing voltages up to `2700 mV`, strictly increasing pulses from `1000 µs` up to `2000 µs` (≤ 2 µs/mV), `mid_us` above idle threshold. Saved separately and active after reboot (`lever=matched` in `status`). Restore the standard curve offline with `knob match clear` + reboot. An unreadable or invalid profile disables the knob.
+
+### Temperature sensor on the Edge Board
+
+K-type thermocouple via MAX6675 wired to Edge Board pins **`GPIO12` (`SCK`)**, **`GPIO11` (`CS`)**, and **`GPIO13` (`SO`)** (monitoring only; off at boot until enabled and saved):
+
+```text
+enable temp        # sample MAX6675 every 250 ms (or `edge enable temp` from control)
+status             # [temp] enabled=<0|1> state=<none|ok|open|stale> c=<deg> raw=0x<hex> pins=12,11,13
+save               # persist across power-up (or `edge save` from control)
+```
+
+### Supply voltage, wind, fuel scale, and fuel flow sensors on the Edge Board
+
+All monitoring-only (never alter ignition, starter, or throttle; start disabled until enabled and saved). See cards `V1`, `W1`, `F2`, and optional `F1` in `docs/step-cards/build-monitoring.html` and "Stand sensor laws" in `docs/laws.md`.
+
+| Reading | Edge Pin | Wiring |
+|---|---|---|
+| CDI supply voltage | `GPIO2` | 0–25 V 5:1 divider: screw `VCC` to positive lead, header `S` → GPIO2, header `-` → `G`, leave header `+` and screw `GND` empty |
+| Servo supply voltage | `GPIO3` | Same 0–25 V 5:1 divider: screw `VCC` to positive lead, header `S` → GPIO3, header `-` → `G`, leave header `+` and screw `GND` empty |
+| Wind speed | `GPIO14` | Pulse anemometer: `VCC` → `3V3`, `GND` → `G`, signal → GPIO14 |
+| Fuel flow | `GPIO15` | Qualified 3.3 V pulse input only (for AICHI OF05ZAT see F2B below, not generic F2) |
+| Fuel mass (HX711) | `GPIO16`, `GPIO17` | HX711 amplifier: `VCC` → `3V3`, `GND` → `G`, `DT` → GPIO16, `SCK` → GPIO17 |
+
+Control Board console commands (drop the `edge ` prefix when connected directly to Edge USB):
+
+```text
+edge enable volts|wind|fuel|flow
+edge disable volts|wind|fuel|flow
+edge wind factor <1..65535>         # 0.1 mm of wind per pulse (default 875)
+edge flow factor <1..65535>         # pulses per litre (up to 10000000 on edge USB console)
+edge flow zero                      # reset cumulative fuel used counter
+edge flow measured <1..65535>       # calibrate pulses/L from mL passed since flow zero
+edge fuel empty                     # store empty-tank scale count
+edge fuel weight <grams>            # calibrate counts/kg with known weight on empty tank
+edge fuel full                      # store current mass as 100% tank level
+edge save                           # save enabled sensor profile for power-up
+```
+
+If the CDI voltage divider is tapped after the ignition relay, CDI voltage reads `0 V` while ignition is off.
+
+### Replacement hardware bench notes (SONGLE SLA-05VDC & AICHI OF05ZAT)
+
+The legacy relay module and generic flow sensor drawings are **not** pinout references for these replacements. [R1B: 5 V relay driver](docs/step-cards/relay-5v.svg) and [F2B: OF05 interfaces](docs/step-cards/flow-of05.svg) show conditional bench circuits, not a verified harness.
+
+**Before powering or rewiring:** isolate starter, CDI, and relay supplies, disarm the starter, disconnect the servo linkage, and keep the remote off. A saved `relay ok` enables outputs at boot, and the previous relay once closed with the ESP unpowered. Never rely on software or USB removal as an electrical disconnect.
+
+- **SONGLE SLA-05VDC-SL-C:** Isolate the old 12 V `JD-VCC` branch at its source. Keep `GPIO7` for starter CH1 and `GPIO10` for ignition CH2. R1B assumes two verified low-trigger inputs with inverting drivers, not a direct GPIO connection. With relay power disconnected, inspect `status` on the edge USB console, run `disable ign` and `disable starter`, then **only for that verified inverting interface** run `relay level high` (which clears prior approval). Verify `active_level`, `check_passed=0`, `check_running=0` before connecting drivers. Test contacts with dummy loads across power sequencing, reset, unplug, STOP, and link loss before running `relay check` and `relay ok`.
+- **AICHI OF05ZAT:** Confirm the exact suffix and cable continuity against the [Aichi specification](https://www.aichitokei.net/wp/wp-content/uploads/FZ01-359B1_spec.pdf) and [handling manual §3](https://www.aichitokei.net/wp/wp-content/uploads/of-z_7178-471-4_en_manual.pdf). Select one F2B circuit and scope the conditioned 0–3.3 V signal before connecting `GPIO15`. Keep out of petrol/2T service pending material, atmosphere, and pressure-drop qualification. On the **edge USB console**, use `flow clear` to wipe an old factor, `enable flow` + `flow zero`, collect a measured sample, preview with `flow check <mL>` (OEM nominal 0.46 mL/pulse ≈ 2,174 pulses/L), verify independently, then save with `flow factor <pulses/L>` and `save`.
+
+---
+
+## Optional: Developer & Reflashing Reference
+
+*Skip this entire section if your boards are already flashed and you only need to operate the stand.*
+
+### Repository layout
 
 | Path | What it is |
 |---|---|
-| `firmware/core` | Hardware-independent C++: engine safety sequencer, link protocol, pulse meter |
-| `firmware/edge` | Sketch for the board on the engine |
-| `firmware/control` | Sketch for the remote board |
-| `tla` | TLA+ models of the safety sequencer and the link, with planted-bug files |
-| `docs/laws.md` | Every law, its proof label, the open holes and the assumptions |
-| `scripts/check.sh` | The local checks: host compile, both firmware builds, both models and their mutations |
+| `start-dashboard.sh` / `start-dashboard.bat` | One-command / double-click dashboard launchers (macOS, Linux, Windows) |
+| `scripts/stand.py` | Main USB panel & web bridge (Python 3 standard library only) |
+| `scripts/stand_serial.py` | Cross-platform USB serial & terminal layer (macOS, Linux, Windows — zero pip packages) |
+| `scripts/stand_web.py` | Localhost HTTP server serving `dashboard/dist/`, `/state`, `/command`, `/sessions` |
+| `scripts/stand_sessions.py` | Automatic JSONL session recorder, replay loader, and CSV exporter |
+| `scripts/stand_temperature.py` | 3-second thermocouple stability filter |
+| `dashboard/dist/` | Prebuilt static web dashboard (committed so end users never need Node.js) |
+| `dashboard/src/` | React + TypeScript + Vite source for the dashboard |
+| `firmware/core` | Hardware-independent C++: engine safety sequencer, ESP-NOW protocol, pulse meter, knob curve |
+| `firmware/edge` | ESP32-S3 sketch for the Engine (Edge) Board |
+| `firmware/control` | ESP32-S3 sketch for the Control (Remote) Board |
+| `tla/` | TLA+ formal models of the safety sequencer, link, operator controls, and thermocouple filter |
+| `docs/laws.md` | System safety laws, proof labels, open holes, and assumptions |
+| `docs/step-cards/` | Wiring diagrams, interactive step cards, and EN/ID printable PDF manuals |
+| `scripts/check.sh` | Full local verification script (host C++ mutations, both ESP32 builds, Python compile, dashboard build) |
 
-## Build and flash
+### Editing and rebuilding the web dashboard (requires Node.js)
+
+If you modify files in `dashboard/src/`:
 
 ```shell
+# Live hot-reload dev server on http://127.0.0.1:5173 (run stand.py in another terminal)
+cd dashboard && npm ci && npm run dev
+
+# Rebuild the committed prebuilt static bundle in dashboard/dist/
+python3 scripts/stand.py dashboard --rebuild
+```
+
+### Building and flashing firmware (requires `arduino-cli` + ESP32 core)
+
+Both `firmware/edge` and `firmware/control` must always be flashed from the same commit so the 57-byte radio telemetry frame matches.
+
+```shell
+# Run all local verification checks
 bash scripts/check.sh
+
+# Compile & upload Engine (Edge) Board
 arduino-cli compile --fqbn esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc --library firmware/core firmware/edge
 arduino-cli upload -p <port> --fqbn esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc firmware/edge
-arduino-cli monitor -p <port> -c baudrate=115200
+
+# Compile & upload Control (Remote) Board
+arduino-cli compile --fqbn esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc --library firmware/core firmware/control
+arduino-cli upload -p <port> --fqbn esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc firmware/control
 ```
 
-Use `firmware/control` in place of `firmware/edge` for the remote board. A board that has never run this firmware needs BOOT held while RESET is tapped before the first upload, and one RESET tap after it.
-
-## Testing by hand
-
-```shell
-python3 scripts/stand.py                         # the panel: the whole stand on one screen
-python3 scripts/stand.py dashboard               # the panel, and the dashboard built and opened in the browser
-python3 scripts/stand.py send ign on             # one command
-python3 scripts/stand.py list                    # which boards are plugged in
-python3 scripts/stand.py console --board edge    # plain console on the edge board, when it is on USB
-```
-
-It finds the board by itself and needs nothing installed beyond Python 3. The dashboard also needs Node.js, once, to be built.
-
-The panel shows what the edge reports (ignition, starter, throttle, RPM, pulse count, temperature) and the control board's knob and buttons, and takes single keys:
-
-| Key | What it does |
-|---|---|
-| `i` | ignition on, or off if the edge reports it on |
-| hold SPACE | crank while held; letting go stops the starter and leaves ignition on |
-| `+` `-` `0` | throttle 5 percent up, 5 percent down, idle |
-| `x` | STOP: ignition off, starter off, throttle idle |
-| `e` | enable the edge's outputs (`relay check`) |
-| `s` | switch the edge's RPM and temperature reading on by radio, and save them |
-| `b` | knob, CDI switch and starter button on or off (leave them on; off is for bench tests) |
-| `d` | open the dashboard in the browser; its address is always on the panel's third line |
-| `:` | type any board command |
-| `?` | the key list and the relay wiring checks |
-| `q` | STOP, then quit |
-
-The panel looks for an unplugged control board every two seconds. `i` acts only on a fresh report from the edge. The keys, dashboard and physical controls work at the same time. Reported output states are not contact feedback; press `?` for wiring precautions.
-
-## Dashboard in the browser
-
-`dashboard/` is the screen from `cloudydog67/drone-test` (copied at its commit `62ed64f`), connected to the stand. `python3 scripts/stand.py dashboard` builds it when its sources changed, starts the panel and opens `http://127.0.0.1:8791/`. The plain panel serves the same page whenever it runs.
-
-The panel program is the only thing that talks to the control board. The page reads `/state` from it a few times a second and posts commands to `/command`; both answer only to this computer. The page starts in Live when the panel program answers and in Demo (its built-in simulator) when it does not. EMERGENCY STOP and the Esc key send a real `stop` in both.
-
-| On the screen | Is | Same as |
-|---|---|---|
-| EMERGENCY STOP, Esc | `stop`: ignition off, starter off, throttle idle. It holds until the next ignition on. | `x` |
-| Ignition tile | ignition off, and on again, while the CDI switch is at `I` | `i` |
-| Hold Start tile | cranks while it is held | SPACE, the starter button |
-| Throttle slider | sets the throttle | `+` `-`, the knob |
-| Enable Outputs (shown only when needed) | `relay check` | `e` |
-
-Everything on the screen shows what the edge reports, so a flip of the rocker, a press of the starter button or a turn of the knob shows up there as well. Speed and GPS say "Not fitted": the stand has no such sensors. Power, fuel and wind also say "Not fitted" while their features are switched off on the edge board, and the page shows no invented numbers in Live. With the RPM protection off the page says so and calls a moving engine "Turning", because the edge does not judge the engine as running then.
-
-The starter cannot be left cranking by a stuck page or a dead program: the page repeats "held" five times a second, the panel program lets go 0.7 s after the last one, and the control board lets go 0.8 s after the panel program's last repeat.
-
-The packages the dashboard came with stay: React, Vite and TypeScript to build the page, recharts for the graph, lucide-react for the icons. Rewriting the page without them would be a rewrite of the dashboard. `clsx` was replaced by four lines of our own.
-
-## Buttons and knob on the control board
-
-Card K1 wires a CDI rocker switch, a starter button and a throttle knob to the control board: pin `12` CDI switch, pin `13` starter button, pin `4` knob. They are off at power-up unless saved as on. The starter button is a three-pin button module: the two pins that a beeper joins only while the button is pressed go to pin `13` and `G`, and the third pin stays empty.
-
-While these inputs are on, the control board merges them with what the keys and the dashboard ask for, and sends the edge one stream of commands.
-
-The CDI switch is the boss of ignition. At `O`, or with its wire off, ignition is not wanted whatever a key or the screen asks: the control board sends `stop` for as long as the edge reports ignition on, the starter and the knob do nothing, and `ign on` is refused. At `I` ignition is wanted, also right after power-up: the control board sends `ign on` whenever the edge reports ignition off. With the switch at `I`, `ign off` or `stop` from a key or the screen ends that and holds, until `ign on` from a key or the screen, or the switch flipped to `O` and back to `I`.
-
-The starter cranks while the button or a `start` from a key or the screen holds it. A `start` holds for 0.8 s and has to be repeated; the panel program does that while SPACE or the screen tile is held. With nothing holding it, a reported crank is ended with `start off`.
-
-The throttle follows whichever moved last: the knob sends its position when it moves, and a throttle command from a key or the screen stays until the knob moves again.
-
-The starter limits and the RPM protection live in the edge and are set by radio:
-
-```
-edge crank 30      # longest crank in seconds, 1 to 120
-edge rest 0        # rest between cranks in seconds, 0 to 60
-edge tries 0       # failed cranks before the starter locks, 0 is never, up to 50
-edge guard off     # off: RPM is shown but the edge does not act on it
-```
-
-Those are the values the stand runs with. `edge guard on` makes the edge let the starter go when the engine runs and cut ignition on overspeed or a lost pulse signal; set the three engine speeds with `limit caught|soft|hard` on the edge console first.
-
-The knob is a 10 kΩ potentiometer (`B10K`) on a small board with three screws. One end goes to `3V3` through a resistor of 3.3 kΩ to 10 kΩ (the stand uses three 1 kΩ in series, and `knob full 2600`), the wiper goes to pin `4`, the other end goes to `G`. The resistor keeps the knob's highest reading well under 3.3 V, so a reading near 3.3 V can only mean a broken wire, and the firmware then sends idle.
-
-```
-enable inputs      # start reading them
-status             # the [inputs] line shows each button, the knob reading (knob_mv) and whether the knob is armed
-knob full 2200     # the reading that means full throttle, 1000 to 2600 in steps of 100
-knob idle 1100     # a knob width below this counts as idle, 1010 to 1500
-save               # keep the inputs on at every power-up
-```
-
-Set `knob full` a little below what `knob_mv` shows with the knob turned all the way up. With a 3.3 kΩ resistor that is about 2400 mV, so the default of 2200 fits. A resistor from 3.3 kΩ to 10 kΩ works: read `knob_mv` and set it. Below 3.3 kΩ the top of the knob can reach the broken-wire level.
-
-The knob opens the throttle only after it has been at idle with ignition wanted, and sends idle when its reading is in the broken-wire range. The rules are laws O1 to O23, V1 to V5 and H1 to H3 in `docs/laws.md`.
-
-### Match potentiometer travel to fuel-lever angle
-
-The potentiometer senses the controller knob, **not the lever**. The standard curve requests 18% of the servo pulse span halfway through the knob's usable range. RPM and fuel consumption cannot determine the lever angle. If the mechanism does not reliably return to physical idle at 1000 µs, do not use this profile. Inspect the servo supply, orientation, stops and linkage first.
-
-With the engine isolated from fuel, ignition and starter power, measure the knob voltage and corresponding servo pulse at three matching angle marks: closed, an intermediate angle and the intended end of travel. Use a separate, current-limited bench setup for lever measurements. Check the return to closed and ensure the linkage never binds. Do not infer these marks from a running engine.
-
-On the **control board alone**, before the edge has connected, with inputs enabled, rocker off, starter released and knob at idle, use `knob match <idle_mV> <mid_mV> <mid_us> <end_mV> <end_us>`. The idle mark is the end of the idle deadband, at least 150 mV. Voltages must increase up to at most 2700 mV. Pulses must increase from 1000 µs up to at most 2000 µs, by no more than 2 µs per mV. The middle pulse must clear the idle threshold. The profile interpolates between those marks and clamps at the end. It changes only the physical knob, not screen commands or the edge's own limits.
-
-The profile is saved separately and takes effect after a control-board reboot. Check `lever=matched` in `status` and verify the entire travel in both directions with loads isolated. `knob match clear` under the same offline conditions restores the standard curve on reboot. An unreadable or invalid stored profile disables the knob.
-
-## Temperature sensor on the edge board
-
-A K-type thermocouple through a MAX6675 module wires to the edge board on pin `12` (`SCK`), pin `11` (`CS`) and pin `13` (`SO`). The `temp` feature is off at power-up with all three pins left as inputs, and is for monitoring only.
-
-```
-enable temp        # start reading the MAX6675 every 250 ms
-status             # prints [temp] enabled=<0|1> state=<none|ok|open|stale> c=<deg> raw=0x<hex> pins=12,11,13
-save               # keep temp on at every power-up
-```
-
-On the control board, the `[edge]` telemetry line ends with `temp=<state>` (or `temp=ok:<deg>`, for example `temp=ok:153.25`, `temp=open`). The telemetry frame size changed to carry the temperature fields, so both the edge and control boards must be flashed together.
-
-The temperature card and **Temp** graph use only fresh, stable measurements. The panel waits for three seconds of readings at startup and after a dropout. A change of 20°C or more within one second marks the signal unstable and restarts that wait. These are signal checks, not engine limits or a calibration. The stand treats a zero code as unavailable, so it cannot measure an ice bath. A high raw reading still warrants stopping and checking the probe, even if the signal is unstable.
-
-**Raw temp** and `temp_raw_celsius` retain the reported values. A blank `temp_celsius` is a gap, not zero. Replay checks older recordings without rewriting them. `max_temp_c` covers only stable samples, which may all be from before the engine started; `max_raw_temp_c` includes suspect readings. If the card says **Raw only**, the running panel predates these checks. Restart it only once the stand is safely shut down.
-
-## Supply voltage, wind, fuel scale and fuel flow sensors on the edge board
-
-Five additional monitoring-only readings wire to six pins on the edge board. Cards V1, W1, F2 and the optional F1 in `docs/step-cards/build-monitoring.html` show the wiring and the test for voltage, wind and the fuel scale; the laws all five obey are in `docs/laws.md` under "Stand sensor laws".
-
-| Reading | Edge pin | Wiring |
-|---|---|---|
-| CDI supply voltage | GPIO2 | 0–25 V 5:1 divider module: screw `VCC` to the positive lead being measured, header `S` to GPIO2, header `-` to an ESP32 `G`, header `+` and screw `GND` left empty |
-| Servo supply voltage | GPIO3 | Same 0–25 V 5:1 divider module: screw `VCC` to the positive lead being measured, header `S` to GPIO3, header `-` to an ESP32 `G`, header `+` and screw `GND` left empty |
-| Wind speed | GPIO14 | Pulse anemometer: `VCC` to `3V3`, `GND` to `G`, signal to GPIO14 |
-| Fuel flow | GPIO15 | Qualified 3.3 V pulse input only. For OF05ZAT see F2B above, not the generic F2 connector. |
-| Fuel mass (HX711) | GPIO16, GPIO17 | HX711 amplifier: `VCC` to `3V3`, `GND` to `G`, `DT` to GPIO16, `SCK` to GPIO17 |
-
-These readings are for monitoring only: nothing acts on them and they never change ignition, starter or throttle behaviour. All four features (`volts`, `wind`, `fuel`, `flow`) start disabled at power-up with their pins left as plain inputs until enabled and saved. The tank scale (`fuel`) is optional and the flow sensor (`flow`) does not need it. Because the telemetry frame grew to carry these readings, both the edge and control boards must be flashed from the same commit. If the CDI voltage divider is tapped after the ignition relay, CDI voltage reads `0 V` while ignition is off.
-
-Commands from the control board console (or on the edge console without the `edge` prefix):
-
-```
-edge enable volts                   # enable both CDI and servo voltage channels
-edge enable wind                    # enable the pulse anemometer on GPIO14
-edge enable fuel                    # enable the HX711 load cell on GPIO16/17
-edge enable flow                    # enable the pulse fuel flow sensor on GPIO15
-edge disable volts|wind|fuel|flow   # disable a feature and release its pins
-edge wind factor <1..65535>         # tenth of a millimetre of wind per pulse (default 875)
-edge fuel empty                     # store the empty-tank scale count
-edge fuel weight <grams>            # calibrate counts per kilogram with a known weight on the empty tank
-edge fuel full                      # store the current mass as 100% tank level
-edge flow factor <1..65535>         # pulses per litre from the seller's sheet (up to 10000000 on the edge console)
-edge flow zero                      # reset the used-fuel pulse counter to zero
-edge flow measured <1..65535>       # calibrate pulses per litre from the millilitres run through since flow zero
-edge save                           # keep the enabled monitoring features for every power-up
-```
-
-Calibrate the fuel flow sensor by measuring a known volume:
-
-1. `edge enable flow`
-2. `edge flow zero`
-3. Run a known volume such as 200 mL through the sensor into a measuring cup
-4. `edge flow measured 200`
-5. `edge save`
-
-Or set the factor directly from the seller's sheet with `edge flow factor <pulses per litre>` and `edge save`.
-
-Calibrate the optional fuel scale in this order:
-
-1. `edge enable fuel`
-2. Place the empty tank on the scale and run `edge fuel empty`
-3. Add a known weight such as a 1 kg pack and run `edge fuel weight 1000`
-4. Remove the known weight
-5. Fill the tank and run `edge fuel full`
-6. `edge save`
-
-## Using the edge console
-
-On a blank board outputs are released. `save` keeps the selected inputs and link. A separate saved `relay ok` enables ignition, starter and servo at power-up. Use `status` to inspect the actual configuration.
-
-Created in [T3 Code](https://t3.codes).
+A blank board that has never run this firmware needs `BOOT` held while tapping `RESET` before the first upload, then one `RESET` tap after upload.
