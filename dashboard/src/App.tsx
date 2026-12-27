@@ -32,8 +32,10 @@ export function App() {
     replayLoading,
     switchSourceMode,
     sendCommand,
+    resetStand,
     toggleChartPaused,
     toggleRecording,
+    downloadCurrentCsv,
     refreshSessions,
     selectReplaySession,
     applyReplayFrame,
@@ -70,6 +72,8 @@ export function App() {
         onToggleDaylight={() => setDaylightMode((v) => !v)}
         onSwitchSource={switchSourceMode}
         onToggleRecord={toggleRecording}
+        onDownloadCsv={downloadCurrentCsv}
+        onResetStand={resetStand}
         onEstop={() => sendCommand({ type: 'ESTOP' })}
         onClearEstop={() => sendCommand({ type: 'CLEAR_ESTOP' })}
         onEnableOutputs={() => sendCommand({ type: 'ENABLE_OUTPUTS' })}
@@ -140,7 +144,6 @@ export function App() {
           </div>
           <EngineControlDeck
             snapshot={snapshot}
-            sourceMode={sourceMode}
             onToggleArm={() =>
               sendCommand({ type: 'SET_ARMED', armed: !snapshot.interlocks.armed })
             }
@@ -155,6 +158,7 @@ export function App() {
             onSimKnobChange={(microseconds) =>
               sendCommand({ type: 'SET_SIM_KNOB_US', microseconds })
             }
+            onEnableInputs={() => sendCommand({ type: 'ENABLE_INPUTS' })}
           />
         </section>
       </main>

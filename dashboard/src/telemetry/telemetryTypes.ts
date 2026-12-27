@@ -57,6 +57,7 @@ export type StandLink = 'OK' | 'EDGE_SILENT' | 'BOARD_SILENT' | 'BOARD_UNPLUGGED
 export interface SessionRecordingStatus {
   sessionId: string | null;
   recording: boolean;
+  enabled: boolean;
   durationSeconds: number;
   samples: number;
 }
@@ -77,10 +78,14 @@ export interface SessionSummary {
 
 export interface StandStatus {
   link: StandLink;
+  edgeHeard: boolean;
   physicalControlsOn: boolean;
   rockerAtOn: boolean;
   ignitionWanted: boolean;
   starterButtonDown: boolean;
+  knobStatus: 'none' | 'idle' | 'open';
+  knobMv: number;
+  knobArmed: boolean;
   outputsEnabled: boolean;
   rpmProtectionOn: boolean;
   rpmPulses: number;
@@ -89,7 +94,6 @@ export interface StandStatus {
   notice: string | null;
   session: SessionRecordingStatus | null;
 }
-
 export interface TelemetrySnapshot {
   timestampMs: number;
   source: TelemetrySource;
@@ -150,6 +154,9 @@ export interface TelemetryHistoryPoint {
 export type TelemetryCommand =
   | { type: 'ESTOP' }
   | { type: 'CLEAR_ESTOP' }
+  | { type: 'RESET_STAND' }
+  | { type: 'SET_RECORDING'; on: boolean }
+  | { type: 'ENABLE_INPUTS' }
   | { type: 'SET_ARMED'; armed: boolean }
   | { type: 'SET_IGNITION'; on: boolean }
   | { type: 'SET_STARTER'; active: boolean }
@@ -159,7 +166,6 @@ export type TelemetryCommand =
   | { type: 'RESET_PEAK_RPM' }
   | { type: 'ENABLE_OUTPUTS' }
   | { type: 'RAW_SERIAL'; line: string };
-
 export interface CommandAck {
   accepted: boolean;
   reason: string;

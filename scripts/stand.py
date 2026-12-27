@@ -70,6 +70,8 @@ a key that cannot work says why in one line and the panel carries on.
   e            enable ignition, starter and servo outputs NOW (relay check)
   s            switch the edge's RPM and temperature reading on by radio, and keep them on
   b            knob, CDI switch and starter button on, or off if they are on
+  c            start or stop session recording
+  r            reset to initial state (STOP, clear timers, fresh status check)
   d            open the dashboard in the browser
   :            type a control board command, for example  status  or  edge enable flow
   ?            this text and the relay wiring checks
@@ -628,6 +630,12 @@ class Panel:
         self.said = None
         if kind == "stop":
             self.stop()
+        elif kind == "reset":
+            self.reset_stand()
+        elif kind == "recording" and isinstance(command.get("on"), bool):
+            self.set_recording(command["on"])
+        elif kind == "enable_inputs":
+            self.enable_inputs()
         elif type(sent_at_ms) not in (int, float) or sent_at_ms < self.stopped_at_ms:
             self.say("  ! A screen command from before the last STOP was dropped.")
         elif kind == "ignition" and isinstance(command.get("on"), bool):
@@ -644,7 +652,6 @@ class Panel:
             self.say("  ! The screen sent a command the panel does not know.")
         answer = self.said or ""
         return {"accepted": not answer.startswith("  !"), "reason": answer.strip(" !")}
-
     def serve_screen(self):
         self.shown = self.view()
         self.record_changes(self.shown)
@@ -789,6 +796,42 @@ class Panel:
         if self.send("stop"):
             self.say("  STOP sent")
 
+    def reset_stand(self):
+        self.queue = []
+        self.cranking = False
+        self.percent = 0
+        self.turning_seconds = 0.0
+        self.fuel_points = []
+        self.temperature.reset()
+        self.notice = None
+        self.notice_at = 0.0
+        self.last_note = None
+        self.stopped_at_ms = time.time() * 1000
+        if self.recorder.enabled:
+            self.recorder.start_recording()
+        if self.board is None:
+            self.scanned_at = 0.0
+            self.connect()
+            if self.board is None:
+                self.say("  Reset to initial state (waiting for control board).")
+                return
+        self.send("stop")
+        with contextlib.suppress(OSError):
+            self.board.send("status")
+        self.say("  Reset to initial state (STOP sent, timers cleared).")
+
+    def set_recording(self, on):
+        if on:
+            self.recorder.start_recording()
+            self.say("  Recording started.")
+        else:
+            self.recorder.stop_recording()
+            self.say("  Recording stopped and saved.")
+
+    def enable_inputs(self):
+        if self.send("enable inputs"):
+            self.say("  Physical control box inputs enabled.")
+
     def set_throttle_us(self, width_us):
         span = self.max_us - self.idle_us
         width_us = max(self.idle_us, min(self.max_us, width_us))
@@ -869,6 +912,10 @@ class Panel:
             self.say("  switching the edge's RPM and temperature reading on")
         elif key in ("b", "B"):
             self.toggle_inputs()
+        elif key in ("c", "C"):
+            self.set_recording(not self.recorder.enabled)
+        elif key in ("r", "R"):
+            self.reset_stand()
         elif key in ("d", "D"):
             self.open_dashboard()
         elif key in (":", "\n", "\r"):

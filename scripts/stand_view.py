@@ -14,8 +14,8 @@ DOT = "●"
 TYPING_LINE = "Enter sends   Esc cancels   Ctrl-C is STOP and quit"
 KEY_ROWS = (
     (("i", "ignition"), ("SPACE", "crank while held"), ("+ -", "throttle"), ("0", "idle"), ("x", "STOP")),
-    (("e", "outputs"), ("s", "sensors"), ("b", "inputs"), ("d", "dashboard"), (":", "command"),
-     ("?", "help"), ("q", "quit")),
+    (("e", "outputs"), ("s", "sensors"), ("b", "inputs"), ("c", "rec on/off"), ("r", "reset"),
+     ("d", "dashboard"), (":", "command"), ("?", "help"), ("q", "quit")),
 )
 
 

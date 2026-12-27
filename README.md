@@ -130,12 +130,13 @@ If the yellow **Enable Outputs** button appears in the header (or the terminal s
 - **Wind, Speed, GPS:** Wind shows **`km/h`** and **`m/s`** when enabled; Speed and GPS show **"Not fitted"** on the static stand. No invented numbers are ever shown in Live mode.
 - **Sun / Moon button:** Switches between Dark indoor mode and high-contrast **Daylight** outdoor mode.
 
-### 6. Automatic Recording, Replay, and CSV Export
+### 6. Start / Stop Recording, Reset, Replay, and CSV Export
 
-Every live session is recorded **automatically** — no manual start needed:
-- **Session files:** `logs/sessions/session-YYYYMMDD-HHMMSS.jsonl` (5 Hz while Engine Board is live, 1 Hz while idle) + `.meta.json` summary.
-- **Event text log:** `logs/stand-YYYYMMDD.log` (state transitions, commands sent, board messages).
-- **Download CSV during Live:** Click the **`Auto-REC`** button in the top-right header to immediately download the current session as CSV (or toggle manual recording in Demo mode).
+Every live session starts recording **automatically** when a board connects, and you have full 1-click control from the top bar:
+- **Start Rec / Stop Rec:** Click **`Stop Rec`** to finish and save the current run cleanly (or **`Start Rec`** to start a fresh recording session). Terminal shortcut: **`c`**.
+- **Download CSV:** Click **`CSV`** in the header anytime to download the active or most recent recording as a spreadsheet.
+- **Sanity Reset:** Click **`Reset`** in the header (or press **`r`** in the terminal) to send `STOP`, zero the run timer, clear Peak RPM and the trend chart, and start a clean fresh check.
+- **Session files:** Saved to `logs/sessions/session-YYYYMMDD-HHMMSS.jsonl` (5 Hz while Engine Board is live, 1 Hz while idle) + `.meta.json` summary, plus event log in `logs/stand-YYYYMMDD.log`.
 - **Replay past runs:** Click **`Replay`** in the top-left mode switch:
   - Choose any saved session from the dropdown (newest first, showing duration, Peak RPM, and fuel used).
   - Play/Pause, scrub the timeline, step **`-5 s` / `+5 s`**, change speed (**`0.5×`**, **`1×`**, **`2×`**, **`4×`**), or click **Download CSV** for that session.
@@ -143,7 +144,7 @@ Every live session is recorded **automatically** — no manual start needed:
 
 ### 7. Terminal Panel Keys & Command-Line Reference
 
-While `start-dashboard.sh` / `start-dashboard.bat` / `python3 scripts/stand.py dashboard` is running, the terminal window also accepts instant single-key commands (no Enter needed):
+While `start-dashboard.sh` / `start-dashboard.bat` / `Start-Dashboard.command` / `python3 scripts/stand.py dashboard` is running, the terminal window also accepts instant single-key commands (no Enter needed):
 
 | Key | Action |
 |---|---|
@@ -154,11 +155,12 @@ While `start-dashboard.sh` / `start-dashboard.bat` / `python3 scripts/stand.py d
 | `e` | Enable engine outputs now (`relay check`) |
 | `s` | Switch on Edge RPM + temperature sensors over radio and save |
 | `b` | Toggle physical control-box inputs (rocker, starter button, knob) ON / OFF |
+| `c` | Start or stop session recording |
+| `r` | Reset to initial state (`STOP`, zero timer, fresh status check) |
 | `d` | Open the web dashboard in your browser again |
 | `:` | Type any raw board command (e.g. `status`, `edge flow zero`, `edge enable volts`) |
 | `?` | Show full key help and relay/flow safety checks |
 | `q` | Send **STOP** and quit cleanly |
-
 #### Helpful CLI commands
 
 ```shell

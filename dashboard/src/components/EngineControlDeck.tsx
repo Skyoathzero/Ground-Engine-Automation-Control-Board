@@ -2,18 +2,17 @@ import React from 'react';
 import { Check, Flame, Lock, Unlock, Zap } from 'lucide-react';
 import { PanelCard } from './ui/PanelCard';
 import { MomentaryButton } from './ui/MomentaryButton';
-import type { TelemetrySnapshot, TelemetrySource } from '../telemetry/telemetryTypes';
+import type { TelemetrySnapshot } from '../telemetry/telemetryTypes';
 
 export interface EngineControlDeckProps {
   snapshot: TelemetrySnapshot;
-  sourceMode: TelemetrySource;
   onToggleArm: () => void;
   onToggleIgnition: () => void;
   onStarterStart: () => void;
   onStarterStop: () => void;
   onSimKnobChange: (microseconds: number) => void;
+  onEnableInputs: () => void;
 }
-
 function formatRunTime(seconds: number): string {
   const total = Math.floor(seconds);
   const mm = String(Math.floor(total / 60)).padStart(2, '0');
@@ -23,12 +22,12 @@ function formatRunTime(seconds: number): string {
 
 export const EngineControlDeck: React.FC<EngineControlDeckProps> = ({
   snapshot,
-  sourceMode,
   onToggleArm,
   onToggleIgnition,
   onStarterStart,
   onStarterStop,
   onSimKnobChange,
+  onEnableInputs,
 }) => {
   const { interlocks, stand } = snapshot;
   const rockerHoldsOff = stand !== null && stand.physicalControlsOn && !stand.rockerAtOn;
@@ -164,27 +163,101 @@ export const EngineControlDeck: React.FC<EngineControlDeckProps> = ({
           </MomentaryButton>
         </div>
 
-        <div className="handle-bar">
-          <div className="handle-header">
-            <span className="muted-label">
-              {sourceMode === 'SIM' ? 'Demo Handle' : 'Physical Knob'}
-            </span>
-            <span className="footer-val num">
-              {stand !== null && !stand.physicalControlsOn ? 'off' : `${handlePct}%`}
-            </span>
-          </div>
-          {sourceMode === 'SIM' && (
-            <input
-              type="range"
-              className="tactical-slider"
-              min={snapshot.knobIdleUs}
-              max={snapshot.throttleMaxUs}
-              step={5}
-              value={snapshot.knobUs}
-              onChange={(event) => onSimKnobChange(Number(event.target.value))}
-              aria-label="Demo physical throttle handle"
-              data-testid="sim-knob-slider"
-            />
+        <div className="handle-bar" data-testid="control-box-inputs">
+          {stand !== null ? (
+            <>
+              <div className="handle-header">
+                <span className="muted-label">Control Box Inputs</span>
+                {!stand.physicalControlsOn ? (
+                  <button
+                    type="button"
+                    className="inline-toggle"
+                    onClick={onEnableInputs}
+                    data-testid="enable-inputs-btn"
+                  >
+                    Enable Inputs
+                  </button>
+                ) : (
+                  <span
+                    className={
+                      stand.knobStatus === 'none'
+                        ? 'footer-val text-tone-danger'
+                        : 'footer-val num'
+                    }
+                  >
+                    {stand.knobStatus === 'none'
+                      ? `Check knob wire (${stand.knobMv} mV)`
+                      : `${handlePct}% · ${stand.knobMv} mV · ${
+                          stand.knobArmed
+                            ? 'Armed'
+                            : stand.knobStatus === 'idle'
+                            ? 'Idle'
+                            : 'Turn to 0%'
+                        }`}
+                  </span>
+                )}
+              </div>
+              {stand.physicalControlsOn && (
+                <>
+                  <div className="control-input-pills">
+                    <span
+                      className={
+                        stand.rockerAtOn
+                          ? 'control-input-chip is-warn'
+                          : 'control-input-chip'
+                      }
+                      data-testid="rocker-state-chip"
+                    >
+                      Rocker: {stand.rockerAtOn ? 'I (ON)' : 'O (OFF)'}
+                    </span>
+                    <span
+                      className={
+                        stand.starterButtonDown
+                          ? 'control-input-chip is-accent'
+                          : 'control-input-chip'
+                      }
+                      data-testid="starter-btn-chip"
+                    >
+                      Start Btn: {stand.starterButtonDown ? 'HELD' : 'Up'}
+                    </span>
+                  </div>
+                  <div className="control-knob-track" aria-hidden="true">
+                    <div
+                      className={
+                        stand.knobStatus === 'none'
+                          ? 'control-knob-fill is-danger'
+                          : 'control-knob-fill'
+                      }
+                      style={{
+                        width: `${
+                          stand.knobStatus === 'none'
+                            ? 100
+                            : Math.max(0, Math.min(100, handlePct))
+                        }%`,
+                      }}
+                    />
+                  </div>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="handle-header">
+                <span className="muted-label">Demo Handle</span>
+                <span className="footer-val num">{handlePct}%</span>
+              </div>
+              <input
+                type="range"
+                className="tactical-slider"
+                min={snapshot.knobIdleUs}
+                max={snapshot.throttleMaxUs}
+                step={5}
+                value={snapshot.knobUs}
+                onChange={(event) => onSimKnobChange(Number(event.target.value))}
+                aria-label="Demo physical throttle handle"
+                data-testid="sim-knob-slider"
+              />
+            </>
           )}
         </div>
       </div>

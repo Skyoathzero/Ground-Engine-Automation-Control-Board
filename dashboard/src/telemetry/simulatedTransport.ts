@@ -183,6 +183,38 @@ export class SimulatedEspTransport implements EspTelemetryTransport {
         this.peakRpm = this.rpm;
         return { accepted: true, reason: 'Peak RPM reset' };
 
+      case 'RESET_STAND':
+        this.rpm = 0;
+        this.rawRpm = 0;
+        this.hallRpm = 0;
+        this.peakRpm = 0;
+        this.speedKmh = 0;
+        this.temperatureC = 28.4;
+        this.temperatureTrendCPerSec = 0;
+        this.cdiVolts = 12.6;
+        this.servoVolts = 5.05;
+        this.cdiLowWindow = [];
+        this.servoLowWindow = [];
+        this.fuelPercent = 86;
+        this.fuelFlowGramsPerMinute = 0;
+        this.fuelUsedMillilitres = 0;
+        this.knobUs = this.knobIdleUs;
+        this.softwareThrottleUs = this.knobIdleUs;
+        this.armed = false;
+        this.ignitionOn = false;
+        this.starterCranking = false;
+        this.estopLatched = false;
+        this.engineRunning = false;
+        this.crankElapsedSeconds = 0;
+        this.runTimeSeconds = 0;
+        return { accepted: true, reason: 'Demo reset to initial state' };
+
+      case 'SET_RECORDING':
+        return { accepted: true, reason: command.on ? 'Recording started' : 'Recording stopped' };
+
+      case 'ENABLE_INPUTS':
+        return { accepted: true, reason: 'Demo inputs active' };
+
       case 'ENABLE_OUTPUTS':
         return { accepted: true, reason: 'Outputs enabled' };
 

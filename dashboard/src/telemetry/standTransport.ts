@@ -64,10 +64,10 @@ class RollingLow {
 export interface StandSessionInfo {
   session_id: string | null;
   recording: boolean;
+  enabled?: boolean;
   duration_s: number;
   samples: number;
 }
-
 export interface StandView {
   status_count: number;
   board: 'connected' | 'silent' | 'missing';
@@ -111,6 +111,8 @@ export interface StandView {
   screen_hold: boolean;
   knob: string;
   knob_us: number;
+  knob_mv?: number;
+  knob_armed?: boolean;
   turning_seconds: number;
   session?: StandSessionInfo | null;
   notice: string | null;
@@ -129,11 +131,13 @@ export interface LoadedSession {
 }
 type StandOrder =
   | { type: 'stop' }
+  | { type: 'reset' }
+  | { type: 'recording'; on: boolean }
+  | { type: 'enable_inputs' }
   | { type: 'ignition'; on: boolean }
   | { type: 'crank'; held: boolean }
   | { type: 'throttle'; us: number }
   | { type: 'relay_check' };
-
 const ACCEPTED: CommandAck = { accepted: true, reason: 'Sent' };
 
 async function readStand(): Promise<StandView | null> {
@@ -235,10 +239,14 @@ export function standViewToReplaySnapshot(
     source: 'REPLAY',
     stand: {
       link,
+      edgeHeard: view.edge_heard,
       physicalControlsOn: view.inputs_on,
       rockerAtOn: view.rocker,
       ignitionWanted: view.ignition_wanted,
       starterButtonDown: view.starter_button,
+      knobStatus: view.knob === 'idle' || view.knob === 'open' ? view.knob : 'none',
+      knobMv: view.knob_mv ?? 0,
+      knobArmed: view.knob_armed ?? false,
       outputsEnabled: view.outputs_enabled,
       rpmProtectionOn: view.rpm_guard,
       rpmPulses: view.pulses,
@@ -409,6 +417,27 @@ export class StandTransport implements EspTelemetryTransport {
       case 'SET_ARMED':
         return { accepted: true, reason: 'The stand needs no unlock' };
 
+      case 'RESET_STAND':
+        this.orders = [];
+        if (this.crankTimer !== null) {
+          window.clearInterval(this.crankTimer);
+          this.crankTimer = null;
+        }
+        this.peakRpm = 0;
+        this.echoThrottleUntilMs = 0;
+        this.cdiLow.clear();
+        this.servoLow.clear();
+        this.queue({ type: 'reset' });
+        return { accepted: true, reason: 'Reset to initial state' };
+
+      case 'SET_RECORDING':
+        this.queue({ type: 'recording', on: command.on });
+        return { accepted: true, reason: command.on ? 'Recording started' : 'Recording stopped' };
+
+      case 'ENABLE_INPUTS':
+        this.queue({ type: 'enable_inputs' });
+        return { accepted: true, reason: 'Enabling physical inputs' };
+
       case 'SET_IGNITION':
         this.queue({ type: 'ignition', on: command.on });
         return ACCEPTED;
@@ -567,10 +596,14 @@ export class StandTransport implements EspTelemetryTransport {
       source: 'ESP32',
       stand: {
         link,
+        edgeHeard: view?.edge_heard ?? false,
         physicalControlsOn: view?.inputs_on ?? false,
         rockerAtOn: view?.rocker ?? false,
         ignitionWanted: view?.ignition_wanted ?? false,
         starterButtonDown: view?.starter_button ?? false,
+        knobStatus: view?.knob === 'idle' || view?.knob === 'open' ? view.knob : 'none',
+        knobMv: view?.knob_mv ?? 0,
+        knobArmed: view?.knob_armed ?? false,
         outputsEnabled: view?.outputs_enabled ?? false,
         rpmProtectionOn: view?.rpm_guard ?? false,
         rpmPulses: view?.pulses ?? 0,
@@ -581,6 +614,7 @@ export class StandTransport implements EspTelemetryTransport {
           ? {
               sessionId: view.session.session_id,
               recording: view.session.recording,
+              enabled: view.session.enabled ?? view.session.recording,
               durationSeconds: view.session.duration_s,
               samples: view.session.samples,
             }

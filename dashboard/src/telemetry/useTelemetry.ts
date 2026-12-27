@@ -289,14 +289,25 @@ export function useTelemetry() {
     });
   }, []);
 
+  const downloadCurrentCsv = useCallback(() => {
+    const id = snapshot.stand?.session?.sessionId;
+    if (!id) {
+      setLastAck({ accepted: false, reason: 'No recorded session yet' });
+      return;
+    }
+    const link = document.createElement('a');
+    link.href = `/sessions/${encodeURIComponent(id)}.csv`;
+    link.download = `${id}.csv`;
+    link.click();
+    setLastAck({ accepted: true, reason: `Exported ${id}.csv` });
+  }, [snapshot]);
+
   const toggleRecording = useCallback(() => {
-    if (sourceModeRef.current === 'ESP32' && snapshot.stand?.session?.sessionId) {
-      const id = snapshot.stand.session.sessionId;
-      const link = document.createElement('a');
-      link.href = `/sessions/${encodeURIComponent(id)}.csv`;
-      link.download = `${id}.csv`;
-      link.click();
-      setLastAck({ accepted: true, reason: `Exported ${id}.csv` });
+    if (sourceModeRef.current === 'ESP32') {
+      const currentlyOn = snapshot.stand?.session?.enabled ?? snapshot.stand?.session?.recording ?? false;
+      const ack = espTelemetryBus.sendCommand({ type: 'SET_RECORDING', on: !currentlyOn });
+      setLastAck(ack);
+      window.setTimeout(() => void refreshSessions(), 350);
       return;
     }
 
@@ -323,8 +334,22 @@ export function useTelemetry() {
       setRecordingSeconds(0);
       setLastAck({ accepted: true, reason: 'Recording started' });
     }
-  }, [snapshot]);
+  }, [snapshot, refreshSessions]);
 
+  const resetStand = useCallback(() => {
+    if (sourceModeRef.current === 'REPLAY') {
+      setReplayPlaying(false);
+      applyReplayFrame(0);
+      setLastAck({ accepted: true, reason: 'Replay reset to start' });
+      return;
+    }
+    setHistory([]);
+    const ack = espTelemetryBus.sendCommand({ type: 'RESET_STAND' });
+    setLastAck(ack);
+    if (sourceModeRef.current === 'ESP32') {
+      window.setTimeout(() => void refreshSessions(), 350);
+    }
+  }, [applyReplayFrame, refreshSessions]);
   const stepReplaySeconds = useCallback(
     (deltaSeconds: number) => {
       if (!loadedSession || loadedSession.frames.length === 0) return;
@@ -368,8 +393,10 @@ export function useTelemetry() {
     replayLoading,
     switchSourceMode,
     sendCommand,
+    resetStand,
     toggleChartPaused,
     toggleRecording,
+    downloadCurrentCsv,
     refreshSessions,
     selectReplaySession,
     applyReplayFrame,

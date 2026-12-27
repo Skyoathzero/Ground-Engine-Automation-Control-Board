@@ -127,7 +127,9 @@ def scan_summary(session_id, data_path):
 class SessionRecorder:
     def __init__(self, sessions_dir=SESSIONS_DIR):
         self.sessions_dir = sessions_dir
+        self.enabled = True
         self.session_id = None
+        self.last_session_id = None
         self.data_path = None
         self.meta_path = None
         self.handle = None
@@ -148,6 +150,7 @@ class SessionRecorder:
                 candidate = "%s-%d" % (base, suffix)
                 suffix += 1
             self.session_id = candidate
+            self.last_session_id = candidate
             self.data_path = os.path.join(self.sessions_dir, candidate + ".jsonl")
             self.meta_path = os.path.join(self.sessions_dir, candidate + ".meta.json")
             self.handle = open(self.data_path, "a", encoding="utf-8")
@@ -159,6 +162,8 @@ class SessionRecorder:
             return False
 
     def record(self, view):
+        if not self.enabled:
+            return
         if view.get("board") == "missing" and not view.get("edge_alive"):
             return
         now_mono = time.monotonic()
@@ -181,12 +186,28 @@ class SessionRecorder:
         except OSError:
             return
 
+    def stop_recording(self):
+        self.enabled = False
+        self.close()
+
+    def start_recording(self):
+        self.close()
+        self.enabled = True
+        self.last_written_mono = 0.0
+
     def status(self):
         if self.summary is None or self.summary["samples"] == 0:
-            return {"session_id": None, "recording": False, "duration_s": 0.0, "samples": 0}
+            return {
+                "session_id": self.last_session_id,
+                "recording": False,
+                "enabled": self.enabled,
+                "duration_s": 0.0,
+                "samples": 0,
+            }
         return {
             "session_id": self.session_id,
-            "recording": True,
+            "recording": self.enabled and self.handle is not None,
+            "enabled": self.enabled,
             "duration_s": self.summary["duration_s"],
             "samples": self.summary["samples"],
         }
@@ -196,11 +217,16 @@ class SessionRecorder:
             try:
                 if self.summary is not None and self.summary["samples"] > 0:
                     write_meta(self.meta_path, self.summary)
+                    self.last_session_id = self.session_id
                 self.handle.close()
             except OSError:
                 pass
             self.handle = None
-
+        self.session_id = None
+        self.data_path = None
+        self.meta_path = None
+        self.started_mono = None
+        self.summary = None
 
 def list_sessions(active_id=None, sessions_dir=SESSIONS_DIR):
     if not os.path.isdir(sessions_dir):

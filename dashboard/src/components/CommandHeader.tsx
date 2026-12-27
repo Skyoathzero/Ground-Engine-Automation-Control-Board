@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Circle, Moon, OctagonAlert, RotateCcw, Square, Sun } from 'lucide-react';
+import { Circle, Download, Moon, OctagonAlert, RotateCcw, Square, Sun } from 'lucide-react';
 import {
   DEFAULT_THRESHOLDS,
   type CommandAck,
@@ -19,27 +19,29 @@ export interface CommandHeaderProps {
   onToggleDaylight: () => void;
   onSwitchSource: (source: TelemetrySource) => void;
   onToggleRecord: () => void;
+  onDownloadCsv: () => void;
+  onResetStand: () => void;
   onEstop: () => void;
   onClearEstop: () => void;
   onEnableOutputs: () => void;
 }
-
-function standTrouble(stand: StandStatus | null): string | null {
+function standTrouble(stand: StandStatus | null): { label: string; tone: 'warn' | 'danger' } | null {
   if (stand === null) return null;
   switch (stand.link) {
     case 'PANEL_STOPPED':
-      return 'Stand Program Not Running';
+      return { label: 'Stand Program Not Running', tone: 'danger' };
     case 'BOARD_UNPLUGGED':
-      return 'Control Board Unplugged';
+      return { label: 'Control Board Unplugged', tone: 'danger' };
     case 'BOARD_SILENT':
-      return 'Control Board Silent';
+      return { label: 'Control Board Silent', tone: 'danger' };
     case 'EDGE_SILENT':
-      return 'Engine Board Not Answering';
+      return stand.edgeHeard
+        ? { label: 'Engine Board Not Answering', tone: 'danger' }
+        : { label: 'Control Ready · Waiting for Edge', tone: 'warn' };
     case 'OK':
       return null;
   }
 }
-
 function standNotes(stand: StandStatus | null): string[] {
   if (stand === null || stand.link !== 'OK') return [];
   const notes: string[] = [];
@@ -69,7 +71,7 @@ function getOverallStatus(
   }
   const trouble = standTrouble(snapshot.stand);
   if (trouble !== null) {
-    return { label: trouble, tone: 'danger' };
+    return trouble;
   }
   if (watchdogStale || !snapshot.interlocks.edgeLinkOnline) {
     return { label: 'Signal Lost', tone: 'danger' };
@@ -126,6 +128,8 @@ export const CommandHeader: React.FC<CommandHeaderProps> = ({
   onToggleDaylight,
   onSwitchSource,
   onToggleRecord,
+  onDownloadCsv,
+  onResetStand,
   onEstop,
   onClearEstop,
   onEnableOutputs,
@@ -264,43 +268,57 @@ export const CommandHeader: React.FC<CommandHeaderProps> = ({
         <button
           type="button"
           className={
-            recording || (sourceMode === 'ESP32' && snapshot.stand?.session?.recording)
+            recording || (sourceMode === 'ESP32' && (snapshot.stand?.session?.enabled ?? snapshot.stand?.session?.recording))
               ? 'rec-btn is-recording'
               : 'rec-btn'
           }
           onClick={onToggleRecord}
           title={
-            sourceMode === 'ESP32' && snapshot.stand?.session?.recording
-              ? 'Session is auto-recording to disk — click to download CSV'
-              : 'Record CSV log'
+            sourceMode === 'ESP32'
+              ? (snapshot.stand?.session?.enabled ?? snapshot.stand?.session?.recording)
+                ? 'Stop and save current recording'
+                : 'Start a new recording session'
+              : 'Start or stop Demo CSV recording'
           }
           data-testid="record-csv-btn"
         >
-          {recording || (sourceMode === 'ESP32' && snapshot.stand?.session?.recording) ? (
+          {recording || (sourceMode === 'ESP32' && (snapshot.stand?.session?.enabled ?? snapshot.stand?.session?.recording)) ? (
             <Square size={13} />
           ) : (
             <Circle size={13} />
           )}
           <span className="num">
-            {sourceMode === 'ESP32' && snapshot.stand?.session?.recording
-              ? `Auto-REC ${formatDuration(snapshot.stand.session.durationSeconds)}`
+            {sourceMode === 'ESP32'
+              ? (snapshot.stand?.session?.enabled ?? snapshot.stand?.session?.recording)
+                ? `Stop Rec ${formatDuration(snapshot.stand?.session?.durationSeconds ?? 0)}`
+                : 'Start Rec'
               : recording
-              ? `Recording ${formatDuration(recordingSeconds)}`
-              : 'Record'}
+              ? `Stop Rec ${formatDuration(recordingSeconds)}`
+              : 'Start Rec'}
           </span>
         </button>
-        {snapshot.interlocks.estopLatched && (
+        {sourceMode === 'ESP32' && snapshot.stand?.session?.sessionId && (
           <button
             type="button"
             className="reset-estop-btn"
-            onClick={onClearEstop}
-            data-testid="clear-estop-btn"
+            onClick={onDownloadCsv}
+            title="Download latest recorded session as CSV"
+            data-testid="download-csv-btn"
           >
-            <RotateCcw size={15} />
-            <span>Reset</span>
+            <Download size={15} />
+            <span>CSV</span>
           </button>
         )}
-
+        <button
+          type="button"
+          className="reset-estop-btn"
+          onClick={sourceMode === 'SIM' && snapshot.interlocks.estopLatched ? onClearEstop : onResetStand}
+          title="Reset to initial state (STOP, zero timer & chart, fresh check)"
+          data-testid="reset-stand-btn"
+        >
+          <RotateCcw size={15} />
+          <span>Reset</span>
+        </button>
         <button
           type="button"
           className={snapshot.interlocks.estopLatched ? 'estop-trigger latched' : 'estop-trigger'}
