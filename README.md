@@ -167,6 +167,9 @@ While `start-dashboard.sh` / `start-dashboard.bat` / `Start-Dashboard.command` /
 # Detect which USB ports have the Control and/or Edge boards connected
 python3 scripts/stand.py list
 
+# Print a complete read-only hardware + software debug report (safe to paste to an AI agent; full AI context is in AGENTS.md)
+python3 scripts/stand.py diagnose
+
 # Start dashboard without auto-opening a browser tab (great for headless use)
 python3 scripts/stand.py dashboard --no-browser
 

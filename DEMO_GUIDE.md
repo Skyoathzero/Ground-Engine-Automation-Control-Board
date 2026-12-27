@@ -96,3 +96,13 @@ Only **3 inputs + USB cable** are needed:
 - **Cable bumped / unplugged:** plug it back in — auto-reconnects within 2 seconds.
 - **Want a clean restart between checks:** click **`Reset`** in the top bar (or press `r`).
 - **Need an offline backup visual with no hardware:** click **`Demo`** in the top-left bar.
+
+---
+
+## AI Agent Debug Failsafe
+
+If anything unexpected happens, run this single read-only command and paste the output into any AI coding agent (or open an AI agent directly in this folder — full debugging context is in **`AGENTS.md`** / **`CLAUDE.md`**):
+
+```shell
+python3 scripts/stand.py diagnose
+```

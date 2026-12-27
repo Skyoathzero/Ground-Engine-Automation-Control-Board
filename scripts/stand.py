@@ -3,6 +3,8 @@ import argparse
 import contextlib
 import json
 import os
+import platform
+import subprocess
 import queue
 import select
 import shutil
@@ -336,6 +338,160 @@ def existing_dashboard_url(port):
             return url if isinstance(payload, dict) and "status_count" in payload else None
     except (OSError, ValueError, urllib.error.URLError):
         return None
+
+def probe_running_dashboards(base_port):
+    found = []
+    for port in range(base_port, base_port + stand_web.PORTS_TO_TRY):
+        url = "http://%s:%d/" % (stand_web.WEB_HOST, port)
+        try:
+            with urllib.request.urlopen(url + "state", timeout=0.4) as response:
+                if response.status != 200:
+                    continue
+                payload = json.loads(response.read().decode("utf-8"))
+                if isinstance(payload, dict) and "status_count" in payload:
+                    found.append({"url": url, "port": port, "state": payload})
+        except (OSError, ValueError, urllib.error.URLError):
+            continue
+    return found
+
+
+def git_info():
+    repo = stand_web.REPOSITORY
+    head = None
+    dirty = []
+    with contextlib.suppress(OSError, subprocess.SubprocessError):
+        head = subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"], cwd=repo, stderr=subprocess.DEVNULL
+        ).decode("utf-8", "replace").strip()
+        status_out = subprocess.check_output(
+            ["git", "status", "--short"], cwd=repo, stderr=subprocess.DEVNULL
+        ).decode("utf-8", "replace")
+        dirty = [line for line in status_out.splitlines() if line.strip()][:20]
+    return {"head": head, "dirty": dirty}
+
+
+def latest_log_tail(max_lines=20):
+    log_dir = stand_sessions.LOG_DIR
+    if not os.path.isdir(log_dir):
+        return {"file": None, "lines": []}
+    logs = sorted(
+        name for name in os.listdir(log_dir)
+        if name.startswith("stand-") and name.endswith(".log")
+    )
+    if not logs:
+        return {"file": None, "lines": []}
+    path = os.path.join(log_dir, logs[-1])
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            lines = [line.rstrip("\r\n") for line in handle.readlines()[-max_lines:]]
+        return {"file": path, "lines": lines}
+    except OSError:
+        return {"file": path, "lines": []}
+
+
+def collect_diagnostics(web_port):
+    running = probe_running_dashboards(web_port)
+    held_ports = {
+        entry["state"].get("board_path")
+        for entry in running
+        if entry["state"].get("board_path")
+    }
+    ports, warnings = stand_serial.discover_ports()
+    boards = []
+    for path in ports:
+        if path in held_ports:
+            boards.append({"port": path, "role": "in_use_by_dashboard", "status_lines": []})
+            continue
+        board = None
+        try:
+            board = Board(path)
+            role = board.role()
+            board.lines(STATUS_QUIET_SECONDS)
+            board.send("status")
+            status_lines = board.lines(STATUS_SECONDS)
+            boards.append({"port": path, "role": role, "status_lines": status_lines})
+        except OSError as exc:
+            boards.append({"port": path, "role": "error", "error": str(exc), "status_lines": []})
+        finally:
+            if board is not None:
+                with contextlib.suppress(OSError):
+                    board.close()
+    recorded_hash = stand_web.read_build_hash()
+    actual_hash = stand_web.sources_hash()
+    sessions = stand_sessions.list_sessions()
+    return {
+        "platform": platform.platform(),
+        "python": sys.version.split()[0],
+        "repo": stand_web.REPOSITORY,
+        "git": git_info(),
+        "dashboard": {
+            "built": os.path.isfile(stand_web.BUILT_PAGE),
+            "current": stand_web.dashboard_is_current(),
+            "recorded_hash": recorded_hash[:12] if recorded_hash else None,
+            "sources_hash": actual_hash[:12],
+            "npm_installed": stand_web.npm_executable() is not None,
+        },
+        "running_dashboards": running,
+        "serial": {
+            "ports": ports,
+            "warnings": warnings,
+            "boards": boards,
+        },
+        "sessions": {
+            "count": len(sessions),
+            "recent": sessions[:5],
+        },
+        "latest_log": latest_log_tail(),
+    }
+
+
+def print_diagnostics(report):
+    print("=== Stand Diagnostics ===")
+    print("Platform:   %s (Python %s)" % (report["platform"], report["python"]))
+    print("Repo:       %s" % report["repo"])
+    print("Git HEAD:   %s (dirty: %d)" % (
+        report["git"]["head"] or "not a git checkout", len(report["git"]["dirty"])
+    ))
+    for line in report["git"]["dirty"]:
+        print("            %s" % line)
+    dash = report["dashboard"]
+    print("Dashboard:  built=%s current=%s hash=%s/%s npm=%s" % (
+        dash["built"], dash["current"], dash["recorded_hash"] or "none",
+        dash["sources_hash"], dash["npm_installed"]
+    ))
+    running = report["running_dashboards"]
+    if running:
+        for entry in running:
+            st = entry["state"]
+            print("Running:    %s (board=%s path=%s control_fresh=%s edge_alive=%s inputs_on=%s session=%s)" % (
+                entry["url"], st.get("board"), st.get("board_path") or "-",
+                st.get("control_fresh"), st.get("edge_alive"), st.get("inputs_on"),
+                st.get("session"),
+            ))
+    else:
+        print("Running:    none on %s:%d-%d" % (
+            stand_web.WEB_HOST, stand_web.DEFAULT_WEB_PORT,
+            stand_web.DEFAULT_WEB_PORT + stand_web.PORTS_TO_TRY - 1,
+        ))
+    serial_info = report["serial"]
+    print("USB Ports:  %s" % (", ".join(serial_info["ports"]) or "none"))
+    for warning in serial_info["warnings"]:
+        print("Warning:    %s" % warning)
+    for item in serial_info["boards"]:
+        extra = (" error=%s" % item["error"]) if item.get("error") else ""
+        print("Board:      %s -> %s%s" % (item["port"], item["role"], extra))
+        for line in item["status_lines"]:
+            print("            %s" % line)
+    print("Sessions:   %d saved" % report["sessions"]["count"])
+    for s in report["sessions"]["recent"]:
+        print("            %s (%.1fs, peak=%s rpm, samples=%s)" % (
+            s.get("id"), s.get("duration_s", 0.0), s.get("peak_rpm", 0), s.get("samples", 0)
+        ))
+    log_info = report["latest_log"]
+    if log_info["file"]:
+        print("Latest Log: %s (last %d lines)" % (log_info["file"], len(log_info["lines"])))
+        for line in log_info["lines"]:
+            print("            %s" % line)
 def marked(text):
     alert = any(word in text for word in ALERT_WORDS)
     return ("  ! " if alert else "  < ") + text
@@ -1061,12 +1217,14 @@ def main():
     parser = argparse.ArgumentParser(
         description="Run the engine stand from one panel, or talk to one of its boards over USB.")
     parser.add_argument("action", nargs="?", default="panel",
-                        choices=["panel", "dashboard", "console", "send", "list"],
+                        choices=["panel", "dashboard", "console", "send", "list", "diagnose"],
                         help="panel: the whole stand on single keys, through the control board (default). "
                              "dashboard: the panel, and the browser screen opened automatically. "
                              "console: type commands to one board and read its replies. "
-                             "send: one command. list: show connected boards.")
-    parser.add_argument("command", nargs="*", help="words of the command for 'send'")
+                             "send: one command. list: show connected boards. "
+                             "diagnose: print a read-only hardware/software debug report.")
+    parser.add_argument("--json", action="store_true",
+                        help="emit machine-readable JSON (used with 'diagnose')")
     parser.add_argument("--board", default="control", choices=["control", "edge"],
                         help="which board 'console' and 'send' talk to (default: control)")
     parser.add_argument("--port", help="serial port, if you do not want auto-detection")
@@ -1092,6 +1250,13 @@ def main():
             print("No boards on USB.")
         for path, role in boards:
             print("%s  %s" % (path, role))
+        return
+    if arguments.action == "diagnose":
+        report = collect_diagnostics(arguments.web_port or stand_web.DEFAULT_WEB_PORT)
+        if arguments.json:
+            print(json.dumps(report, indent=2))
+        else:
+            print_diagnostics(report)
         return
 
     if arguments.action in ("panel", "dashboard") and arguments.board == "control":
