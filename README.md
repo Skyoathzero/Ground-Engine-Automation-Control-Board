@@ -8,6 +8,8 @@ ESP32-S3 control and monitoring system for a two-stroke boxer-twin engine on a s
 
 ## Quick Start (Boards Already Flashed — 3 Steps)
 
+> **Presenting without the engine (Control Box + Edge Board on a table)?** Read the 1-page [**Live Demo Guide (`DEMO_GUIDE.md`)**](DEMO_GUIDE.md) first.
+
 If both ESP32-S3 boards are already flashed and paired, you do **not** need Arduino IDE, Node.js, `npm`, `pip`, external packages, accounts, or an internet connection.
 
 ### What you need on your computer
@@ -25,26 +27,22 @@ cd Ground-Engine-Automation-Control-Board
 ```
 
 ### Step 2 — Connect the hardware
-1. Make sure the **physical CDI rocker switch is at `O` (OFF)**, the **throttle knob is turned all the way down (0% / idle)**, and the engine/propeller area is clear.
-2. Plug **only the Control Board** (the remote box with the rocker switch, starter button, and throttle knob) into your computer with a **USB-C data cable** (avoid charge-only cables).
-3. Power on the **Engine (Edge) Board** on the test stand. The two boards talk directly over ESP-NOW wireless radio — no Wi-Fi router or password is needed.
+1. Make sure the **physical CDI rocker switch is at `O` (OFF)**, the **throttle knob is turned all the way down (0% / idle)**, and any connected moving parts are clear.
+2. Plug the **Control Board** (the remote box with the rocker switch, starter button, and throttle knob) into your computer with a **USB-C data cable** (avoid charge-only cables).
+3. Power on the **Engine (Edge) Board** (either via a second USB port on the **same computer**, a USB power bank, or bench power). Both boards can stay plugged into the same computer at the same time — the program automatically finds the Control Board and leaves the Edge USB port alone. The two boards talk wirelessly over ESP-NOW with no Wi-Fi router needed.
 
 ### Step 3 — Launch the web dashboard
-- **macOS / Linux:**
-  ```shell
-  ./start-dashboard.sh
-  ```
-- **Windows:**
-  Double-click **`start-dashboard.bat`** (or run `start-dashboard.bat` in Command Prompt / PowerShell).
+- **Windows:** Double-click **`start-dashboard.bat`**
+- **macOS:** Double-click **`Start-Dashboard.command`** (or run `./start-dashboard.sh` in Terminal)
+- **Linux:** Run `./start-dashboard.sh`
 - **Direct command (any OS):**
   ```shell
   python3 scripts/stand.py dashboard
   ```
 
-Your browser opens **`http://127.0.0.1:8791/`** automatically. The website is served from the prebuilt static bundle in `dashboard/dist/` using Python's built-in HTTP server — **no build step, no Node.js, works 100% offline**.
+Your browser opens **`http://127.0.0.1:8791/`** automatically. The website is served from the prebuilt static bundle in `dashboard/dist/` using Python's built-in HTTP server — **no build step, no Node.js, works 100% offline**. If you accidentally launch it twice, it safely re-opens your already-running dashboard instead of fighting over the USB port.
 
 > **Want to test the website before plugging in any hardware?** Run the same command without any boards plugged in and click **Demo** in the top-left bar to try the built-in simulator.
-
 ---
 
 ## Complete Operator Guide

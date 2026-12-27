@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import contextlib
+import json
 import os
 import queue
 import select
@@ -8,6 +9,8 @@ import shutil
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 import webbrowser
 
 import stand_serial
@@ -26,6 +29,8 @@ ANSWER_WORDS = ("accepted", "refused", "no answer")
 PANEL_TICK_SECONDS = 0.05
 POLL_SECONDS = 0.2
 FRESH_SECONDS = 1.5
+CONNECT_GRACE_SECONDS = 1.5
+SILENT_RECONNECT_SECONDS = 4.5
 SCAN_SECONDS = 2.0
 QUEUE_STEP_SECONDS = 2.5
 CRANK_RELEASE_SECONDS = 0.7
@@ -194,14 +199,28 @@ class Board:
                 collected.extend(self.read_ready())
         return collected
     def role(self):
-        self.send("status")
-        text = "\n".join(self.lines(IDENTIFY_SECONDS))
-        if "pending=" in text:
-            return "control"
-        if "[starter]" in text:
-            return "edge"
-        return "unknown"
-
+        with contextlib.suppress(OSError):
+            self.read_ready()
+        self.serial.write(b"\nstatus\n")
+        deadline = time.monotonic() + IDENTIFY_SECONDS
+        resent = False
+        seen = []
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return "unknown"
+            if not resent and remaining <= IDENTIFY_SECONDS - 0.45:
+                self.serial.write(b"\nstatus\n")
+                resent = True
+            if self.serial.wait_readable(min(0.03, remaining)):
+                batch = self.read_ready()
+                if batch:
+                    seen.extend(batch)
+                    joined = "\n".join(seen)
+                    if "pending=" in joined:
+                        return "control"
+                    if "[starter]" in joined:
+                        return "edge"
     def status(self):
         self.send("status")
         sections = {}
@@ -253,14 +272,39 @@ def find_boards_with_warnings():
     ports, warnings = stand_serial.discover_ports()
     found = []
     for path in ports:
+        board = None
         try:
             board = Board(path)
             role = board.role()
-            board.close()
         except OSError:
             continue
+        finally:
+            if board is not None:
+                with contextlib.suppress(OSError):
+                    board.close()
         found.append((path, role))
     return found, warnings
+
+
+def connect_control_board():
+    ports, warnings = stand_serial.discover_ports()
+    others = []
+    for path in ports:
+        board = None
+        try:
+            board = Board(path)
+            role = board.role()
+        except OSError:
+            if board is not None:
+                with contextlib.suppress(OSError):
+                    board.close()
+            continue
+        if role == "control":
+            return board, others, warnings
+        with contextlib.suppress(OSError):
+            board.close()
+        others.append((path, role))
+    return None, others, warnings
 
 
 def find_boards():
@@ -279,6 +323,17 @@ def choose_port(wanted_port, wanted_role):
     extra = ("\n" + "\n".join(warnings)) if warnings else ""
     sys.exit("No %s board found on USB. Boards seen: %s%s" % (wanted_role, listed, extra))
 
+
+def existing_dashboard_url(port):
+    url = "http://%s:%d/" % (stand_web.WEB_HOST, port)
+    try:
+        with urllib.request.urlopen(url + "state", timeout=0.4) as response:
+            if response.status != 200:
+                return None
+            payload = json.loads(response.read().decode("utf-8"))
+            return url if isinstance(payload, dict) and "status_count" in payload else None
+    except (OSError, ValueError, urllib.error.URLError):
+        return None
 def marked(text):
     alert = any(word in text for word in ALERT_WORDS)
     return ("  ! " if alert else "  < ") + text
@@ -314,6 +369,7 @@ class Panel:
         self.idle_us = idle_us
         self.max_us = max_us
         self.board = None
+        self.connected_at = 0.0
         self.scanned_at = 0.0
         self.polled_at = 0.0
         self.sections = {}
@@ -395,11 +451,17 @@ class Panel:
         self.say(marked(text))
 
     def control_fresh(self):
-        return self.board is not None and (time.time() - self.control_heard_at) < FRESH_SECONDS
+        if self.board is None:
+            return False
+        now = time.time()
+        if (now - self.control_heard_at) < FRESH_SECONDS:
+            return True
+        return self.control_heard_at == 0.0 and (now - self.connected_at) < CONNECT_GRACE_SECONDS
 
     def edge_alive(self):
-        return self.control_fresh() and self.sections.get("link", {}).get("alive") == "1"
-
+        return (self.board is not None
+                and (time.time() - self.control_heard_at) < FRESH_SECONDS
+                and self.sections.get("link", {}).get("alive") == "1")
     def inputs_on(self):
         return self.sections.get("inputs", {}).get("enabled") == "1"
 
@@ -545,9 +607,14 @@ class Panel:
                 self.web_port, self.web_port + stand_web.PORTS_TO_TRY - 1))
             return
         self.say("  Dashboard: %s" % self.web.address)
+        self.connect()
+        if self.board is not None:
+            with contextlib.suppress(OSError):
+                for text in self.board.lines(0.25):
+                    self.take_line(text)
+            self.shown = self.view()
         if self.open_browser:
             webbrowser.open(self.web.address)
-
     def open_dashboard(self):
         if self.web is None:
             self.say("  ! The dashboard is not running, so there is nothing to open.")
@@ -589,15 +656,14 @@ class Panel:
 
     def drop_board(self, reason):
         if self.board is not None:
-            try:
+            with contextlib.suppress(OSError):
                 self.board.close()
-            except OSError:
-                pass
         self.board = None
+        self.connected_at = 0.0
+        self.control_heard_at = 0.0
         self.queue = []
         self.cranking = False
         self.say("  ! " + reason)
-
     def send(self, command):
         if self.board is None:
             self.say("  ! Not sent, the control board is not on USB: %s" % command)
@@ -616,31 +682,39 @@ class Panel:
         if self.board is not None or (now - self.scanned_at) < SCAN_SECONDS:
             return
         self.scanned_at = now
-        path = self.wanted_port
+        board = None
         others = []
         warnings = []
-        if path is None:
-            boards, warnings = find_boards_with_warnings()
-            matching = [found for found, role in boards if role == "control"]
-            others = ["%s (%s)" % entry for entry in boards if entry[1] != "control"]
-            path = matching[0] if matching else None
+        if self.wanted_port is not None:
+            try:
+                board = Board(self.wanted_port)
+            except OSError:
+                board = None
+        else:
+            board, others, warnings = connect_control_board()
         self.scanned_at = time.time()
-        if path is None:
+        if board is None:
             if others:
-                self.note("Only this is on USB: %s. The panel works through the control board." %
-                          ", ".join(others))
+                edge_ports = [path for path, role in others if role == "edge"]
+                if edge_ports:
+                    self.note("Found Engine (Edge) board on %s. Plug in the Control Board USB cable too (both can stay plugged in)."
+                              % ", ".join(edge_ports))
+                else:
+                    listed = ", ".join("%s (%s)" % entry for entry in others)
+                    self.note("Only this is on USB: %s. The panel works through the control board." % listed)
             elif warnings:
                 self.note(warnings[0])
             return
-        try:
-            self.board = Board(path)
-        except OSError:
-            self.board = None
-            return
+        self.board = board
+        self.connected_at = time.time()
+        self.control_heard_at = 0.0
+        self.polled_at = 0.0
         self.sections = {}
         self.fuel_points = []
         self.last_note = None
-        self.say("  Control board on %s." % path)
+        self.say("  Control board on %s." % board.path)
+        with contextlib.suppress(OSError):
+            self.board.send("status")
 
     def take_line(self, text):
         parsed = status_fields(text)
@@ -840,6 +914,10 @@ class Panel:
         self.count_turning()
         if (now - self.throttle_key_at) > THROTTLE_RESYNC_SECONDS and self.edge_alive():
             self.percent = self.reported_percent()
+        if self.board is not None:
+            last_ok = max(self.control_heard_at, self.connected_at)
+            if last_ok > 0.0 and (now - last_ok) > SILENT_RECONNECT_SECONDS:
+                self.drop_board("Control board stopped replying; reconnecting...")
         self.connect()
         self.run_queue()
         self.poll()
@@ -971,6 +1049,13 @@ def main():
 
     if arguments.action in ("panel", "dashboard") and arguments.board == "control":
         with_screen = arguments.action == "dashboard"
+        if with_screen and arguments.web_port and not arguments.rebuild:
+            running_url = existing_dashboard_url(arguments.web_port)
+            if running_url is not None:
+                print("Dashboard is already running at %s" % running_url)
+                if not arguments.no_browser:
+                    webbrowser.open(running_url)
+                return
         keyboard = sys.stdin.fileno() if sys.stdin.isatty() else None
         if keyboard is None and not with_screen:
             sys.exit("The panel needs a terminal. For the browser screen use: stand.py dashboard. "

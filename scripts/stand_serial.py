@@ -25,9 +25,97 @@ LINUX_PATTERNS = (
     "/dev/ttyACM*",
     "/dev/ttyUSB*",
 )
-WINDOWS_USB_HINTS = ("usbser", "vcp", "silabser", "ch340", "ftdi", "prolific", "cdc")
+WINDOWS_CDC_HINTS = ("usbser", "cdc")
+WINDOWS_USB_HINTS = ("vcp", "silabser", "ch340", "ftdi", "prolific")
 WINDOWS_SKIP_HINTS = ("bthmodem", "bluetooth")
 WRITE_TIMEOUT_SECONDS = 1.0
+
+if os.name == "nt":
+    GENERIC_READ = 0x80000000
+    GENERIC_WRITE = 0x40000000
+    OPEN_EXISTING = 3
+    INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
+    PURGE_RXCLEAR = 0x0008
+    PURGE_TXCLEAR = 0x0004
+    DCB_FLAGS_8N1_DTR = 0x00000011
+    SETDTR = 5
+    CLRRTS = 4
+    STD_OUTPUT_HANDLE = wintypes.DWORD(-11 & 0xFFFFFFFF)
+    ENABLE_VIRTUAL_TERMINAL_PROCESSING = 0x0004
+
+    class DCB(ctypes.Structure):
+        _fields_ = [
+            ("DCBlength", wintypes.DWORD),
+            ("BaudRate", wintypes.DWORD),
+            ("flags", wintypes.DWORD),
+            ("wReserved", wintypes.WORD),
+            ("XonLim", wintypes.WORD),
+            ("XoffLim", wintypes.WORD),
+            ("ByteSize", wintypes.BYTE),
+            ("Parity", wintypes.BYTE),
+            ("StopBits", wintypes.BYTE),
+            ("XonChar", ctypes.c_char),
+            ("XoffChar", ctypes.c_char),
+            ("ErrorChar", ctypes.c_char),
+            ("EofChar", ctypes.c_char),
+            ("EvtChar", ctypes.c_char),
+            ("wReserved1", wintypes.WORD),
+        ]
+
+    class COMMTIMEOUTS(ctypes.Structure):
+        _fields_ = [
+            ("ReadIntervalTimeout", wintypes.DWORD),
+            ("ReadTotalTimeoutMultiplier", wintypes.DWORD),
+            ("ReadTotalTimeoutConstant", wintypes.DWORD),
+            ("WriteTotalTimeoutMultiplier", wintypes.DWORD),
+            ("WriteTotalTimeoutConstant", wintypes.DWORD),
+        ]
+
+    _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    _kernel32.GetStdHandle.argtypes = [wintypes.DWORD]
+    _kernel32.GetStdHandle.restype = wintypes.HANDLE
+    _kernel32.GetConsoleMode.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    _kernel32.GetConsoleMode.restype = wintypes.BOOL
+    _kernel32.SetConsoleMode.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    _kernel32.SetConsoleMode.restype = wintypes.BOOL
+    _kernel32.CreateFileW.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.HANDLE,
+    ]
+    _kernel32.CreateFileW.restype = wintypes.HANDLE
+    _kernel32.GetCommState.argtypes = [wintypes.HANDLE, ctypes.POINTER(DCB)]
+    _kernel32.GetCommState.restype = wintypes.BOOL
+    _kernel32.SetCommState.argtypes = [wintypes.HANDLE, ctypes.POINTER(DCB)]
+    _kernel32.SetCommState.restype = wintypes.BOOL
+    _kernel32.SetCommTimeouts.argtypes = [wintypes.HANDLE, ctypes.POINTER(COMMTIMEOUTS)]
+    _kernel32.SetCommTimeouts.restype = wintypes.BOOL
+    _kernel32.EscapeCommFunction.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    _kernel32.EscapeCommFunction.restype = wintypes.BOOL
+    _kernel32.ReadFile.argtypes = [
+        wintypes.HANDLE,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD),
+        wintypes.LPVOID,
+    ]
+    _kernel32.ReadFile.restype = wintypes.BOOL
+    _kernel32.WriteFile.argtypes = [
+        wintypes.HANDLE,
+        wintypes.LPCVOID,
+        wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD),
+        wintypes.LPVOID,
+    ]
+    _kernel32.WriteFile.restype = wintypes.BOOL
+    _kernel32.PurgeComm.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    _kernel32.PurgeComm.restype = wintypes.BOOL
+    _kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    _kernel32.CloseHandle.restype = wintypes.BOOL
 
 
 def configure_console():
@@ -39,19 +127,25 @@ def configure_console():
     if os.name != "nt":
         return
     with contextlib.suppress(AttributeError, OSError):
-        kernel32 = ctypes.windll.kernel32
-        handle = kernel32.GetStdHandle(-11)
-        mode = wintypes.DWORD()
-        if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
-            kernel32.SetConsoleMode(handle, mode.value | 0x0004)
+        handle = _kernel32.GetStdHandle(STD_OUTPUT_HANDLE)
+        if handle and handle != INVALID_HANDLE_VALUE:
+            mode = wintypes.DWORD()
+            if _kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+                _kernel32.SetConsoleMode(handle, mode.value | ENABLE_VIRTUAL_TERMINAL_PROCESSING)
+
 
 def windows_port_sort_key(entry):
     name, port = entry
     lowered = name.lower()
-    usb_priority = 0 if any(hint in lowered for hint in WINDOWS_USB_HINTS) else 1
+    if any(hint in lowered for hint in WINDOWS_CDC_HINTS):
+        priority = 0
+    elif any(hint in lowered for hint in WINDOWS_USB_HINTS):
+        priority = 1
+    else:
+        priority = 2
     digits = port[3:] if port.upper().startswith("COM") else ""
     number = int(digits) if digits.isdigit() else 9999
-    return (usb_priority, number, port)
+    return (priority, number, port)
 
 
 def discover_ports():
@@ -96,95 +190,6 @@ def discover_ports():
                 continue
             ports.append(path)
     return ports, warnings
-
-
-if os.name == "nt":
-    GENERIC_READ = 0x80000000
-    GENERIC_WRITE = 0x40000000
-    OPEN_EXISTING = 3
-    INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
-    PURGE_RXCLEAR = 0x0008
-    PURGE_TXCLEAR = 0x0004
-    DCB_FLAGS_8N1_DTR = 0x00000011
-
-    class DCB(ctypes.Structure):
-        _fields_ = [
-            ("DCBlength", wintypes.DWORD),
-            ("BaudRate", wintypes.DWORD),
-            ("flags", wintypes.DWORD),
-            ("wReserved", wintypes.WORD),
-            ("XonLim", wintypes.WORD),
-            ("XoffLim", wintypes.WORD),
-            ("ByteSize", wintypes.BYTE),
-            ("Parity", wintypes.BYTE),
-            ("StopBits", wintypes.BYTE),
-            ("XonChar", ctypes.c_char),
-            ("XoffChar", ctypes.c_char),
-            ("ErrorChar", ctypes.c_char),
-            ("EofChar", ctypes.c_char),
-            ("EvtChar", ctypes.c_char),
-            ("wReserved1", wintypes.WORD),
-        ]
-
-    class COMMTIMEOUTS(ctypes.Structure):
-        _fields_ = [
-            ("ReadIntervalTimeout", wintypes.DWORD),
-            ("ReadTotalTimeoutMultiplier", wintypes.DWORD),
-            ("ReadTotalTimeoutConstant", wintypes.DWORD),
-            ("WriteTotalTimeoutMultiplier", wintypes.DWORD),
-            ("WriteTotalTimeoutConstant", wintypes.DWORD),
-        ]
-
-    class COMSTAT(ctypes.Structure):
-        _fields_ = [
-            ("flags", wintypes.DWORD),
-            ("cbInQue", wintypes.DWORD),
-            ("cbOutQue", wintypes.DWORD),
-        ]
-
-    _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    _kernel32.CreateFileW.argtypes = [
-        wintypes.LPCWSTR,
-        wintypes.DWORD,
-        wintypes.DWORD,
-        wintypes.LPVOID,
-        wintypes.DWORD,
-        wintypes.DWORD,
-        wintypes.HANDLE,
-    ]
-    _kernel32.CreateFileW.restype = wintypes.HANDLE
-    _kernel32.GetCommState.argtypes = [wintypes.HANDLE, ctypes.POINTER(DCB)]
-    _kernel32.GetCommState.restype = wintypes.BOOL
-    _kernel32.SetCommState.argtypes = [wintypes.HANDLE, ctypes.POINTER(DCB)]
-    _kernel32.SetCommState.restype = wintypes.BOOL
-    _kernel32.SetCommTimeouts.argtypes = [wintypes.HANDLE, ctypes.POINTER(COMMTIMEOUTS)]
-    _kernel32.SetCommTimeouts.restype = wintypes.BOOL
-    _kernel32.ClearCommError.argtypes = [
-        wintypes.HANDLE,
-        ctypes.POINTER(wintypes.DWORD),
-        ctypes.POINTER(COMSTAT),
-    ]
-    _kernel32.ClearCommError.restype = wintypes.BOOL
-    _kernel32.ReadFile.argtypes = [
-        wintypes.HANDLE,
-        wintypes.LPVOID,
-        wintypes.DWORD,
-        ctypes.POINTER(wintypes.DWORD),
-        wintypes.LPVOID,
-    ]
-    _kernel32.ReadFile.restype = wintypes.BOOL
-    _kernel32.WriteFile.argtypes = [
-        wintypes.HANDLE,
-        wintypes.LPCVOID,
-        wintypes.DWORD,
-        ctypes.POINTER(wintypes.DWORD),
-        wintypes.LPVOID,
-    ]
-    _kernel32.WriteFile.restype = wintypes.BOOL
-    _kernel32.PurgeComm.argtypes = [wintypes.HANDLE, wintypes.DWORD]
-    _kernel32.PurgeComm.restype = wintypes.BOOL
-    _kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
-    _kernel32.CloseHandle.restype = wintypes.BOOL
 
 
 def normalize_windows_port(path):
@@ -256,6 +261,8 @@ class SerialPort:
             timeouts = COMMTIMEOUTS(0xFFFFFFFF, 0, 0, 0, 500)
             if not _kernel32.SetCommTimeouts(handle, ctypes.byref(timeouts)):
                 raise ctypes.WinError(ctypes.get_last_error())
+            _kernel32.EscapeCommFunction(handle, CLRRTS)
+            _kernel32.EscapeCommFunction(handle, SETDTR)
             _kernel32.PurgeComm(handle, PURGE_RXCLEAR | PURGE_TXCLEAR)
         except BaseException:
             _kernel32.CloseHandle(handle)
@@ -264,18 +271,6 @@ class SerialPort:
 
     def fileno(self):
         return self._fd
-
-    def bytes_waiting(self):
-        if self._closed:
-            return 0
-        if os.name != "nt":
-            ready, _, _ = select.select([self._fd], [], [], 0.0)
-            return 1 if ready else 0
-        errors = wintypes.DWORD()
-        stat = COMSTAT()
-        if not _kernel32.ClearCommError(self._handle, ctypes.byref(errors), ctypes.byref(stat)):
-            raise OSError("the board is gone")
-        return int(stat.cbInQue)
 
     def read_ready(self):
         if self._closed:
@@ -288,13 +283,9 @@ class SerialPort:
             if received == b"":
                 raise OSError("the board is gone")
             return received
-        waiting = self.bytes_waiting()
-        if waiting <= 0:
-            return b""
-        size = min(4096, waiting)
-        buf = ctypes.create_string_buffer(size)
+        buf = ctypes.create_string_buffer(4096)
         count = wintypes.DWORD()
-        if not _kernel32.ReadFile(self._handle, buf, size, ctypes.byref(count), None):
+        if not _kernel32.ReadFile(self._handle, buf, 4096, ctypes.byref(count), None):
             raise OSError("the board is gone")
         return buf.raw[:count.value]
 
@@ -336,14 +327,9 @@ class SerialPort:
         if os.name != "nt":
             ready, _, _ = select.select([self._fd], [], [], max(0.0, timeout))
             return bool(ready)
-        deadline = time.monotonic() + max(0.0, timeout)
-        while True:
-            if self.bytes_waiting() > 0:
-                return True
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                return False
-            time.sleep(min(0.01, remaining))
+        if timeout > 0:
+            time.sleep(min(0.015, timeout))
+        return True
 
     def close(self):
         if self._closed:
@@ -391,21 +377,11 @@ class TerminalSession:
             key_ready = self._fd is not None and self._fd in ready
             return board_ready, key_ready
 
-        deadline = time.monotonic() + max(0.0, timeout)
-        while True:
-            key_ready = self.enabled and msvcrt.kbhit()
-            board_ready = False
-            if serial_port is not None:
-                try:
-                    board_ready = serial_port.bytes_waiting() > 0
-                except OSError:
-                    board_ready = True
-            if key_ready or board_ready:
-                return board_ready, key_ready
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                return False, False
-            time.sleep(min(0.01, remaining))
+        if self.enabled and msvcrt.kbhit():
+            return serial_port is not None, True
+        if timeout > 0:
+            time.sleep(min(0.015, timeout))
+        return serial_port is not None, (self.enabled and msvcrt.kbhit())
 
     def read_keys(self):
         if not self.enabled:
